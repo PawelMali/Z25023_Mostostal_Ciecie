@@ -276,6 +276,34 @@ public partial class DetailVisualizerControl : UserControl
         Canvas.SetTop(timeInfoBorder, BarY - 190);
 
         DrawingCanvas.Children.Add(timeInfoBorder);
+
+
+        //double totalProductionTime = stepsCount * machine.CycleTimeSeconds;
+
+        var additionalInfoTextBlock = new TextBlock
+        {
+            Text = $"DODATKOWE INFORMACJE:\n" +
+                   $"• Wymagane płaskowniki łączne: {visualStdHoles.Count}\n",
+            FontSize = 13,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brushes.DarkSlateGray,
+            Padding = new Thickness(12),
+            FontStyle = FontStyles.Italic
+        };
+
+        var additionalInfoBorder = new Border
+        {
+            Child = additionalInfoTextBlock,
+            Background = new SolidColorBrush(Color.FromArgb(25, 0, 90, 158)), // Delikatne niebieskawe tło technologiczne
+            BorderBrush = new SolidColorBrush(Color.FromRgb(182, 212, 234)),
+            BorderThickness = new Thickness(1)
+        };
+
+        // Pozycjonujemy blok wysoko nad rysunkiem i górnymi wymiarami (wymiary górne kończą się na ok. BarY - 65)
+        Canvas.SetLeft(additionalInfoBorder, 310);
+        Canvas.SetTop(additionalInfoBorder, BarY - 190);
+
+        DrawingCanvas.Children.Add(additionalInfoBorder);
     }
 
     /// <summary>
