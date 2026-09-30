@@ -97,7 +97,7 @@ public class ProductionLogic
 
         double centerMarginRight = detail.MarginRight;
         double centerMarginLeft = detail.MarginLeft;
-        double availableLength = detail.Length - centerMarginRight - centerMarginLeft;
+        double availableLength = Math.Round(detail.Length - centerMarginRight - centerMarginLeft, 2);
 
         if (availableLength < 0) return positions;
         if (detail.HolePitch <= 0) throw new ArgumentException("Skok otworów musi być większy od zera.");
