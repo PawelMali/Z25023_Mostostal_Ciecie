@@ -26,8 +26,8 @@ public record MachineConfig
     public int SerrationMaxPunches { get; init; } = 16;     // Liczba narzędzi w strefie seratacji
 
     // Właściwość obliczana automatycznie - brak konieczności konfiguracji przez operatora
-    public double SerrationOffset => SerrationPitch / 2.0;
-
+    //public double SerrationOffset => SerrationPitch / 2.0;
+    public double SerrationOffset { get; init; } = 5.5;
 
     //Czas trwania jednego pełnego cyklu prasy (w sekundach)
     public double CycleTimeSeconds { get; init; } = 2.01;
