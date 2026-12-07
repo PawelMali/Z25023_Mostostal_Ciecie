@@ -17,11 +17,12 @@ public class OptimizationBenchmark
         _machine = machine;
     }
 
-    public string Run(string reportPath)
+    public string Run(string reportPath, bool phaseOnly = false)
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
         var optimizer = new CpSatReferenceOptimizer(_machine);
+        var phaseOptimizer = new CpSatPhaseOptimizer(_machine);
 
         var testCases = BuildTestCases();
 
@@ -74,11 +75,17 @@ public class OptimizationBenchmark
 
                 var candidates = generator.Generate(detail, operations);
 
-                var result = optimizer.Optimize(detail, operations, candidates);
+                var result = phaseOnly
+                    ? phaseOptimizer.Optimize(detail, operations, candidates)
+                    : optimizer.Optimize(detail, operations, candidates);
 
                 watch.Stop();
 
                 bool coverageOK = result.HasSolution && CheckOperationCoverage(operations, result);
+
+                bool isOptimal = phaseOnly ? result.CycleCountOptimal : result.Status == OptimizationStatus.Optimal;
+
+                var validationErrors = result.HasSolution ? ValidateResult(detail, result) : new List<string>();
 
                 string classification = "OK";
 
@@ -92,7 +99,12 @@ public class OptimizationBenchmark
                     errors++;
                     classification = "COVERAGE_ERROR";
                 }
-                else if (result.Status != OptimizationStatus.Optimal)
+                else if (validationErrors.Count > 0)
+                {
+                    errors++;
+                    classification = "VALIDATION_ERROR";
+                }
+                else if (!isOptimal)
                 {
                     classification = "NOT_OPTIMAL";
                 }
@@ -102,7 +114,7 @@ public class OptimizationBenchmark
                 }
 
                 // Liczniki niezależne od klasyfikacji.
-                if (result.HasSolution && result.Status != OptimizationStatus.Optimal)
+                if (result.HasSolution && !isOptimal)
                 {
                     nonOptimalCases++;
                 }
@@ -132,7 +144,7 @@ public class OptimizationBenchmark
                     watch.Elapsed.TotalSeconds,
                     coverageOK,
                     classification,
-                    "");
+                    string.Join(" | ", validationErrors));
             }
             catch (Exception ex)
             {
@@ -183,6 +195,45 @@ public class OptimizationBenchmark
         var assignedIds = result.Cycles.SelectMany(c => c.Assignments).Select(a => a.OperationId).ToList();
 
         return requiredIds.Count == operations.Count && assignedIds.Count == operations.Count && requiredIds.SetEquals(assignedIds);
+    }
+
+    private List<string> ValidateResult(DetailConfig detail, OptimizationResult result)
+    {
+        if (result.Cycles.Count == 0 || !result.KnifePosition.HasValue)
+            return new List<string> { "Niekompletny harmonogram produkcyjny." };
+
+        var cycles = result.Cycles.OrderBy(c => c.PhaseTicks).ToList();
+        var steps = new List<SimulationStep>();
+
+        long previousDelta = cycles.Last().PhaseTicks - result.PeriodTicks;
+        double knifeX = result.KnifePosition.Value;
+
+        foreach (var cycle in cycles)
+        {
+            double delta = PositionMath.ToMillimeters(cycle.PhaseTicks);
+            double displacement = PositionMath.ToMillimeters(cycle.PhaseTicks - previousDelta);
+
+            steps.Add(new SimulationStep(
+                StepNumber: steps.Count + 1,
+                Delta: delta,
+                StepDisplacement: displacement,
+                FrontPosition: 0,
+                PunchesMask: cycle.PunchesMask,
+                IsCutActive: cycle.IsCutActive,
+                CutTargetX: knifeX,
+                Info: "CP-SAT"));
+
+            previousDelta = cycle.PhaseTicks;
+        }
+
+        var validator = new ProductionValidator(_machine);
+        var errors = new List<string>();
+
+        errors.AddRange(validator.ValidatePeriod(detail, steps));
+        errors.AddRange(validator.ValidateDisplacements(detail, steps));
+        errors.AddRange(validator.ValidateKnife(detail, steps));
+
+        return errors;
     }
 
     private List<DetailConfig> BuildTestCases()
