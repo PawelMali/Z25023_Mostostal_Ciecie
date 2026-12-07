@@ -17,7 +17,7 @@ public class OptimizationBenchmark
         _machine = machine;
     }
 
-    public string Run(string reportPath, bool phaseOnly = false)
+    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false)
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
@@ -63,7 +63,9 @@ public class OptimizationBenchmark
             "TotalSeconds",
             "CoverageOK",
             "Classification",
-            "Error");
+            "Error",
+            "InitialBalanceScore",
+            "FixedPhaseBalanceOptimal");
 
         foreach (var detail in testCases)
         {
@@ -76,7 +78,7 @@ public class OptimizationBenchmark
                 var candidates = generator.Generate(detail, operations);
 
                 var result = phaseOnly
-                    ? phaseOptimizer.Optimize(detail, operations, candidates)
+                    ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases)
                     : optimizer.Optimize(detail, operations, candidates);
 
                 watch.Stop();
@@ -144,7 +146,9 @@ public class OptimizationBenchmark
                     watch.Elapsed.TotalSeconds,
                     coverageOK,
                     classification,
-                    string.Join(" | ", validationErrors));
+                    string.Join(" | ", validationErrors),
+                    result.InitialBalanceScore,
+                    result.FixedPhaseBalanceOptimal);
             }
             catch (Exception ex)
             {
@@ -163,7 +167,9 @@ public class OptimizationBenchmark
                     watch.Elapsed.TotalSeconds,
                     false,
                     "ERROR",
-                    ex.Message);
+                    ex.Message,
+                    null,
+                    null);
             }
 
             completed++;

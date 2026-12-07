@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Google.OrTools.Sat;
+using System.Diagnostics;
 
 namespace Z25023_Mostostal_Cięcie.Core.Optimization;
 
@@ -14,8 +15,10 @@ public class CpSatPhaseOptimizer
         _machine = machine;
     }
 
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5, bool balanceFixedPhases = false)
     {
+        var watch = Stopwatch.StartNew();
+
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
 
         // Kontrola założeń modelu geometrycznego.
@@ -123,6 +126,25 @@ public class CpSatPhaseOptimizer
 
         cycles = cycles.OrderBy(c => c.PhaseTicks).ToList();
 
+        // Równoważenie przypisań w ustalonych fazach.
+        var balancer = new FixedPhaseBalancer(_machine);
+
+        long initialBalanceScore = balancer.CalculateBalanceScore(cycles);
+        bool fixedPhaseBalanceOptimal = false;
+
+        if (balanceFixedPhases)
+        {
+            var balanced = balancer.Balance(cycles, candidates, watch, maxTotalSeconds: 1.8);
+
+            cycles = balanced.Cycles;
+            solverTime += balanced.SolverSeconds;
+            fixedPhaseBalanceOptimal = balanced.Optimal;
+        }
+
+        long finalBalanceScore = balancer.CalculateBalanceScore(cycles);
+
+        Debug.WriteLine($"BALANS: {initialBalanceScore} -> {finalBalanceScore} | Czas: {watch.Elapsed.TotalMilliseconds:F2} ms");
+
         // 8. Zwrócenie wyniku.
         return new OptimizationResult(
             Status: OptimizationStatus.Feasible,
@@ -134,7 +156,10 @@ public class CpSatPhaseOptimizer
             SolverTimeSeconds: solverTime)
         {
             CycleCountOptimal = status == CpSolverStatus.Optimal || cycles.Count == theoreticalMinimum,
-            BalanceOptimal = false
+            BalanceOptimal = finalBalanceScore == 0,
+            BalanceScore = finalBalanceScore,
+            InitialBalanceScore = initialBalanceScore,
+            FixedPhaseBalanceOptimal = fixedPhaseBalanceOptimal
         };
     }
 

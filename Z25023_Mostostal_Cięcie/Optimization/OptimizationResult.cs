@@ -45,4 +45,8 @@ public record OptimizationResult(OptimizationStatus Status, long PeriodTicks, lo
     public long? BalanceScore { get; init; }
 
     public int? TheoreticalMinimumBalance { get; init; }
+
+    public long? InitialBalanceScore { get; init; }
+
+    public bool FixedPhaseBalanceOptimal { get; init; }
 }
