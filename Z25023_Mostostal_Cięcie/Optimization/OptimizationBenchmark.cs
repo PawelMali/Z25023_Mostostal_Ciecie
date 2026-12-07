@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using Z25023_Mostostal_Cięcie.Optimization.Reference;
 
 namespace Z25023_Mostostal_Cięcie.Core.Optimization;
 
@@ -20,7 +21,7 @@ public class OptimizationBenchmark
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
-        var optimizer = new ProductionOptimizer(_machine);
+        var optimizer = new CpSatReferenceOptimizer(_machine);
 
         var testCases = BuildTestCases();
 
@@ -228,5 +229,160 @@ public class OptimizationBenchmark
         }
 
         return cases.Distinct().ToList();
+    }
+
+    public string RunBaseline(string reportPath)
+    {
+        var logic = new ProductionLogic(_machine);
+        var validator = new ProductionValidator(_machine);
+
+        var testCases = BuildTestCases();
+
+        int passed = 0;
+        int failed = 0;
+
+        var totalWatch = Stopwatch.StartNew();
+
+        using var writer = new StreamWriter(reportPath, false, System.Text.Encoding.UTF8);
+
+        void WriteRow(params object?[] values)
+        {
+            writer.WriteLine(string.Join(";", values.Select(value => "\"" + (Convert.ToString(value, CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\"")));
+            writer.Flush();
+        }
+
+        WriteRow(
+            "Length",
+            "MarginLeft",
+            "MarginRight",
+            "Pitch",
+            "Type",
+            "Cycles",
+            "CombinedCycles",
+            "Operations",
+            "StandardOperations",
+            "SerrationOperations",
+            "KnifePosition",
+            "StandardChunks",
+            "MinDisplacement",
+            "MaxDisplacement",
+            "GeometryOK",
+            "DisplacementsOK",
+            "KnifeOK",
+            "PlanningMs",
+            "Status",
+            "Errors");
+
+        foreach (var detail in testCases)
+        {
+            var watch = Stopwatch.StartNew();
+
+            try
+            {
+                // 1. Uruchomienie algorytmu bazowego.
+                double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int optimalChunks);
+
+                var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, optimalChunks);
+
+                // 2. Wyznaczenie okresu produkcyjnego.
+                var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
+
+                if (cutIndices.Count < 2)
+                {
+                    throw new InvalidOperationException("Brak pełnego okresu produkcyjnego.");
+                }
+
+                int startIndex = cutIndices.Count >= 3
+                    ? cutIndices[1] + 1
+                    : cutIndices[0] + 1;
+
+                int endIndex = cutIndices.Count >= 3
+                    ? cutIndices[2]
+                    : cutIndices[1];
+
+                var steps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
+
+                watch.Stop();
+
+                // 3. Niezależna walidacja.
+                var geometryErrors = validator.ValidatePeriod(detail, steps);
+
+                var displacementErrors = validator.ValidateDisplacements(detail, steps);
+
+                var knifeErrors = validator.ValidateKnife(detail, steps);
+
+                bool geometryOK = geometryErrors.Count == 0;
+                bool displacementsOK = displacementErrors.Count == 0;
+                bool knifeOK = knifeErrors.Count == 0;
+
+                bool isValid = geometryOK && displacementsOK && knifeOK;
+
+                // 4. Statystyki wykorzystania stempli.
+                uint serrationMask = logic.GetSerrationZoneMask();
+
+                int serrationCount = steps.Sum(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & serrationMask));
+
+                int standardCount = steps.Sum(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & ~serrationMask));
+
+                int combinedCycles = steps.Count(s => (s.PunchesMask & serrationMask) != 0 && (s.PunchesMask & ~serrationMask) != 0);
+
+                var errors = geometryErrors.Concat(displacementErrors).Concat(knifeErrors).ToList();
+
+                if (isValid)
+                    passed++;
+                else
+                    failed++;
+
+                // 5. Zapis wyniku.
+                WriteRow(
+                    detail.Length,
+                    detail.MarginLeft,
+                    detail.MarginRight,
+                    detail.HolePitch,
+                    detail.Type,
+                    steps.Count,
+                    combinedCycles,
+                    standardCount + serrationCount,
+                    standardCount,
+                    serrationCount,
+                    knifePosition,
+                    optimalChunks,
+                    steps.Min(s => s.StepDisplacement),
+                    steps.Max(s => s.StepDisplacement),
+                    geometryOK,
+                    displacementsOK,
+                    knifeOK,
+                    watch.Elapsed.TotalMilliseconds,
+                    isValid ? "OK" : "VALIDATION_ERROR",
+                    string.Join(" | ", errors));
+            }
+            catch (Exception ex)
+            {
+                watch.Stop();
+                failed++;
+
+                WriteRow(
+                    detail.Length,
+                    detail.MarginLeft,
+                    detail.MarginRight,
+                    detail.HolePitch,
+                    detail.Type,
+                    null, null, null, null, null,
+                    null, null, null, null,
+                    null, null, null,
+                    watch.Elapsed.TotalMilliseconds,
+                    "ERROR",
+                    ex.Message);
+            }
+        }
+
+        totalWatch.Stop();
+
+        return
+            $"Przetestowano: {testCases.Count}\n" +
+            $"Poprawne: {passed}\n" +
+            $"Błędne: {failed}\n" +
+            $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F3} s\n\n" +
+            $"Raport: {reportPath}";
     }
 }

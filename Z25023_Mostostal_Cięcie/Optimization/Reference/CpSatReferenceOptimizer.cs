@@ -2,17 +2,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using Google.OrTools.Sat;
+using Z25023_Mostostal_Cięcie.Core;
+using Z25023_Mostostal_Cięcie.Core.Optimization;
 
-namespace Z25023_Mostostal_Cięcie.Core.Optimization;
+namespace Z25023_Mostostal_Cięcie.Optimization.Reference;
 
 /// <summary>
 /// Wspólny optymalizator taktów wykrawania i seratacji. Wykorzystuje solver CP-SAT.
 /// </summary>
-public class ProductionOptimizer
+public class CpSatReferenceOptimizer
 {
     private readonly MachineConfig _machine;
 
-    public ProductionOptimizer(MachineConfig machine)
+    public CpSatReferenceOptimizer(MachineConfig machine)
     {
         _machine = machine;
     }

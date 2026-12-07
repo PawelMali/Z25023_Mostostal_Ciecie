@@ -101,9 +101,29 @@ public partial class StepVisualizerControl : UserControl
             bool isActive = (currentStep.PunchesMask & (1u << i)) != 0;
             bool isSerrationZone = machine.EnableSerration && i < machine.SerrationMaxPunches;
 
-            double punchMachineX = (i - machine.MachineCenterIndex) * machine.Pitch;
+            double nominalPunchX = machine.GetNominalPunchPosition(i);
+            double punchMachineX = machine.GetPhysicalPunchPosition(i);
             double punchCanvasX = GetCanvasX(punchMachineX);
+            double nominalCanvasX = GetCanvasX(nominalPunchX);
+
             double punchWidth = 2;//isSerrationZone ? machine.SerrationWidth : machine.PunchWidth;
+
+            if (machine.IsSerrationPunch(i) && Math.Abs(punchMachineX - nominalPunchX) > 0.001)
+            {
+                var nominalAxis = new Line
+                {
+                    X1 = nominalCanvasX,
+                    X2 = nominalCanvasX,
+                    Y1 = AxisY - 110,
+                    Y2 = AxisY - 70,
+                    Stroke = Brushes.Gray,
+                    StrokeThickness = 0.8,
+                    StrokeDashArray = new DoubleCollection { 3, 3 },
+                    Opacity = 0.6
+                };
+
+                DrawingCanvas.Children.Add(nominalAxis);
+            }
 
             // Narzędzie seratacji rysujemy na zielono, standardowe na czerwono
             Brush activeBrush = isSerrationZone ? Brushes.LimeGreen : Brushes.Red;
@@ -220,7 +240,7 @@ public partial class StepVisualizerControl : UserControl
             {
                 if ((pastStep.PunchesMask & (1u << i)) != 0)
                 {
-                    double pastPunchMachineX = (i - machine.MachineCenterIndex) * machine.Pitch;
+                    double pastPunchMachineX = machine.GetPhysicalPunchPosition(i);
                     double currentHoleMachineX = pastPunchMachineX + (currentStep.Delta - pastStep.Delta);
                     double holeCanvasX = GetCanvasX(currentHoleMachineX);
 

@@ -25,10 +25,6 @@ public record MachineConfig
     public double SerrationPitch { get; init; } = 11.1;     
     public int SerrationMaxPunches { get; init; } = 16;     // Liczba narzędzi w strefie seratacji
 
-    // Przesunięcie technologiczne seratacji względem siatki otworowania
-    [System.Text.Json.Serialization.JsonIgnore]
-    public double SerrationOffset => SerrationPitch / 2.0;
-
     // Fizyczne przesunięcie narzędzi seratacji w osi X maszyny
     // Wartość dodatnia: zgodnie z kierunkiem ruchu materiału (w prawo)
     // Wartość ujemna: przeciwnie do kierunku ruchu materiału (w lewo)

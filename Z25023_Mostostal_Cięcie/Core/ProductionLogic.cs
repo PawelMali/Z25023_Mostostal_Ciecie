@@ -186,18 +186,14 @@ public class ProductionLogic
                     stdHoleIndex += chunkSize;
                 }
 
-                // Optymalizacja seratacji względem zaplanowanego
-                // wykrawania standardowego.
-                var optimizedSerrationPasses = OptimizeSerrationPasses(serrationPasses, standardPasses, detail, d, detailCount, optimalKnifeX);
-
                 // Przekazanie wykrawania do globalnego harmonogramu.
                 foreach (var pass in standardPasses)
                 {
                     allGlobalPasses.Add((pass, absoluteDetailFrontX));
                 }
 
-                // Przekazanie zoptymalizowanej seratacji.
-                foreach (var pass in optimizedSerrationPasses)
+                // Przekazanie seratacji do globalnego harmonogramu.
+                foreach (var pass in serrationPasses)
                 {
                     allGlobalPasses.Add((pass, absoluteDetailFrontX));
                 }
@@ -321,153 +317,7 @@ public class ProductionLogic
     /// </summary>
     private double CalculateMachineDelta(double absoluteDetailFrontX, double holeXOnDetail, int punchIndex)
     {
-        // Pozycja stempla względem zera maszyny (indeks 0-31)
-        double punchAxisPosition = _machine.GetPhysicalPunchPosition(punchIndex);
-        // Absolutna pozycja otworu w materiale
-        double absoluteHolePosition = absoluteDetailFrontX + holeXOnDetail;
-        // Delta maszyny: ile materiału musi zostać wciągnięte, aby stempel trafił w otwór
-        return absoluteHolePosition + punchAxisPosition;
-    }
-
-    /// <summary>
-    /// Poszukuje stempla seratacji, który może wykonać
-    /// wymagane nacięcie w istniejącym takcie wykrawania.
-    /// Uwzględnia również sąsiednie detale.
-    /// </summary>
-    private int FindMatchingSerrationPunch(double serrationX, List<double> standardDeltas, double detailTotalLength, int detailIndex, int detailCount)
-    {
-        const double tolerance = 0.000001;
-
-        int bestPunch = -1;
-        double bestDetailShift = double.PositiveInfinity;
-        double bestCenterDistance = double.PositiveInfinity;
-
-        double centerIndex = (_machine.SerrationMaxPunches - 1) / 2.0;
-
-        for (int punchIndex = 0; punchIndex < _machine.SerrationMaxPunches; punchIndex++)
-        {
-            double candidateDelta = CalculateMachineDelta( 0, serrationX, punchIndex);
-
-            foreach (double standardDelta in standardDeltas)
-            {
-                double difference = candidateDelta - standardDelta;
-
-                // Sprawdzenie synchronizacji również
-                // z poprzednim lub kolejnym detalem.
-                double detailShift = Math.Round(difference / detailTotalLength);
-
-                double error = Math.Abs(difference - detailShift * detailTotalLength);
-
-                if (error > tolerance)
-                    continue;
-
-                // Sprawdzamy, czy detal docelowy rzeczywiście
-                // istnieje w symulowanej partii.
-                double targetDetailIndex = detailIndex + detailShift;
-
-                if (targetDetailIndex < 0 || targetDetailIndex >= detailCount)
-                {
-                    continue;
-                }
-
-                double shiftDistance = Math.Abs(detailShift);
-
-                double centerDistance = Math.Abs(punchIndex - centerIndex);
-
-                // Preferujemy synchronizację w obrębie tego
-                // samego detalu, a następnie środek narzędzia.
-                if (shiftDistance < bestDetailShift || (shiftDistance == bestDetailShift && centerDistance < bestCenterDistance))
-                {
-                    bestPunch = punchIndex;
-                    bestDetailShift = shiftDistance;
-                    bestCenterDistance = centerDistance;
-                }
-            }
-        }
-
-        return bestPunch;
-    }
-
-    /// <summary>
-    /// Przenosi możliwe nacięcia seratacji do istniejących
-    /// taktów wykrawania standardowego.
-    /// Pozostałe nacięcia zachowują pierwotne takty.
-    /// </summary>
-    private List<PunchPass> OptimizeSerrationPasses(List<PunchPass> serrationPasses, List<PunchPass> standardPasses, DetailConfig detail, int detailIndex, int detailCount, double optimalKnifeX)
-    {
-        if (standardPasses.Count == 0 || serrationPasses.Count == 0)
-        {
-            return serrationPasses;
-        }
-
-        var optimizedPasses = new List<PunchPass>();
-
-        double detailTotalLength = detail.Length + _machine.BladeWidth;
-
-        // Lista zaplanowanych pozycji wykrawania standardowego.
-        var standardDeltas = standardPasses.Select(pass => CalculateMachineDelta(0, pass.ReferenceHoleX, pass.ReferencePunchIndex) ).ToList();
-
-        foreach (var pass in serrationPasses)
-        {
-            double originalDelta = CalculateMachineDelta(0, pass.ReferenceHoleX, pass.ReferencePunchIndex);
-
-            // Absolutna pozycja materiału dla aktualnego detalu.
-            double absoluteDelta = Math.Round(detailIndex * detailTotalLength + originalDelta, 2);
-
-            // Sprawdzenie synchronizacji gilotyny.
-            // Zgodnie z istniejącą logiką GenerateProductionSteps().
-            double shifted = absoluteDelta - optimalKnifeX + _machine.BladeWidth / 2.0;
-            double nearestKerf = Math.Round(shifted / detailTotalLength) * detailTotalLength;
-            bool isSynchronizedCut = !pass.IsMicrostep && Math.Abs(shifted - nearestKerf) < 0.1;
-
-            // Nie optymalizujemy taktu, w którym
-            // może zostać wykonane cięcie gilotyną.
-            if (isSynchronizedCut)
-            {
-                optimizedPasses.Add(pass);
-                continue;
-            }
-
-            var remainingPunches = new List<int>();
-            var candidatePasses = new List<PunchPass>();
-
-            foreach (int punchIndex in pass.ActivePunchIndices)
-            {
-                // Odtworzenie fizycznego punktu seratacji
-                // na podstawie pierwotnego taktu.
-                double serrationX = originalDelta - _machine.GetPhysicalPunchPosition(punchIndex);
-
-                int matchingPunch = FindMatchingSerrationPunch(serrationX, standardDeltas, detailTotalLength, detailIndex, detailCount);
-
-                if (matchingPunch >= 0)
-                {
-                    candidatePasses.Add(new PunchPass(
-                        new List<int> { matchingPunch },
-                        serrationX,
-                        matchingPunch,
-                        true));
-                }
-                else
-                {
-                    remainingPunches.Add(punchIndex);
-                }
-            }
-
-            // Akceptujemy optymalizację tylko wtedy,
-            // gdy możemy przenieść cały pakiet seratacji.
-            if (remainingPunches.Count == 0)
-            {
-                optimizedPasses.AddRange(candidatePasses);
-            }
-            else
-            {
-                // Nie udało się wyeliminować całego taktu.
-                // Zachowujemy pierwotny, zrównoważony pakiet.
-                optimizedPasses.Add(pass);
-            }
-        }
-
-        return optimizedPasses;
+        return absoluteDetailFrontX + holeXOnDetail + _machine.GetPhysicalPunchPosition(punchIndex);
     }
 
     private record PunchPass(List<int> ActivePunchIndices, double ReferenceHoleX, int ReferencePunchIndex, bool IsMicrostep);
@@ -686,13 +536,15 @@ public class ProductionLogic
             return serrations;
 
         double pitch = _machine.SerrationPitch;
-        double offset = _machine.SerrationOffset;
         double radius = _machine.SerrationWidth / 2.0;
 
         if (!double.IsFinite(pitch) || pitch <= 0)
         {
             throw new ArgumentException("Nieprawidłowa podziałka seratacji.");
         }
+
+        // Faza siatki seratacji wynikająca z fizycznego przesunięcia narzędzia.
+        double offset = PositionMath.ToMillimeters(PositionMath.PositiveModulo(-PositionMath.ToTicks(_machine.SerrationToolOffsetX),PositionMath.ToTicks(pitch)));
 
         if (standardPositions.Count > 1)
         {
@@ -740,13 +592,13 @@ public class ProductionLogic
 
         for (int k = firstIndex; k < endIndex; k++)
         {
-            double physicalX = anchorFirst + k * pitch + offset;
+            double serrationX = anchorFirst + k * pitch + offset;
 
             // Kontrola fizycznych krawędzi detalu
-            if (physicalX >= radius &&
-                physicalX <= detail.Length - radius)
+            if (serrationX >= radius &&
+                serrationX <= detail.Length - radius)
             {
-                serrations.Add(physicalX);
+                serrations.Add(serrationX);
             }
         }
 

@@ -142,92 +142,6 @@ namespace Z25023_Mostostal_Cięcie
 
                 var logic = new ProductionLogic(machineConfig);
 
-                var requiredOperations = logic.BuildRequiredOperations(detailConfig);
-
-                var candidateGenerator = new CycleCandidateGenerator(machineConfig);
-
-                var candidates = candidateGenerator.Generate(detailConfig, requiredOperations);
-
-                var optimizer = new ProductionOptimizer(machineConfig);
-
-                var optimizationResult = optimizer.Optimize(detailConfig, requiredOperations, candidates);
-
-
-
-
-
-
-                System.Diagnostics.Debug.WriteLine(
-    "===== WYNIK OPTYMALIZACJI =====");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Status: {optimizationResult.Status}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Czas solverów: " +
-                    $"{optimizationResult.SolverTimeSeconds:F4} s");
-
-                if (optimizationResult.HasSolution)
-                {
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Okres: {optimizationResult.PeriodLength:F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Gilotyna: {optimizationResult.KnifePosition:F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba taktów: {optimizationResult.CycleCount}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Wspólne takty: " +
-                        $"{optimizationResult.CombinedCycleCount}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Operacje: " +
-                        $"{optimizationResult.AssignedOperationCount}/" +
-                        $"{optimizationResult.RequiredOperationCount}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Optymalna liczba taktów: " +
-                        $"{optimizationResult.CycleCountOptimal}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Optymalne równoważenie: " +
-                        $"{optimizationResult.BalanceOptimal}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Wskaźnik równoważenia: " +
-                        $"{optimizationResult.BalanceScore}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Teoretyczne minimum równoważenia: " +
-                        $"{optimizationResult.TheoreticalMinimumBalance}");
-
-                    int stepNumber = 1;
-
-                    foreach (var cycle in optimizationResult.Cycles)
-                    {
-                        System.Diagnostics.Debug.WriteLine(
-                            $"Takt {stepNumber++:D2} | " +
-                            $"Faza: {cycle.PhaseX,8:F2} mm | " +
-                            $"Standard: {cycle.StandardPunchCount,2} | " +
-                            $"Seratacja: {cycle.SerrationPunchCount,2} | " +
-                            $"Maska: 0x{cycle.PunchesMask:X8}" +
-                            (cycle.IsCutActive ? " | CUT" : ""));
-                    }
-                }
-
-
-
-
-
-
-
-
-
-
-
-
                 int optimalChunks;
                 double optimalKnifePosition = logic.CalculateOptimalKnifePosition(detailConfig, out optimalChunks);
 
@@ -259,6 +173,125 @@ namespace Z25023_Mostostal_Cięcie
                     int startIndex = cutIndices[0] + 1;
                     int endIndex = cutIndices[1];
                     steadyStateSteps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
+                }
+
+                // Tymczasowa diagnostyka geometrii produkcyjnej.
+                if (steadyStateSteps != null)
+                {
+                    var validator = new ProductionValidator(machineConfig);
+
+                    var validationErrors = validator.ValidatePeriod(
+                        detailConfig,
+                        steadyStateSteps);
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "===== WALIDACJA GEOMETRII =====");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba taktów: {steadyStateSteps.Count}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba uderzeń: {steadyStateSteps.Sum(s =>
+                            System.Numerics.BitOperations.PopCount(s.PunchesMask))}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Wymagane operacje: " +
+                        $"{logic.BuildRequiredOperations(detailConfig).Count}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba błędów: {validationErrors.Count}");
+
+                    foreach (var error in validationErrors)
+                    {
+                        System.Diagnostics.Debug.WriteLine(error);
+                    }
+
+                    System.Diagnostics.Debug.WriteLine(
+                        validationErrors.Count == 0
+                            ? "GEOMETRIA OK"
+                            : "BŁĄD GEOMETRII");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "==============================");
+
+                    var displacementErrors = validator.ValidateDisplacements(detailConfig, steadyStateSteps);
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "===== WALIDACJA PRZESUWÓW =====");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Suma przesuwów: " +
+                        $"{steadyStateSteps.Sum(s => s.StepDisplacement):F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Oczekiwana suma: " +
+                        $"{detailConfig.Length + machineConfig.BladeWidth:F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Najmniejszy przesuw: " +
+                        $"{steadyStateSteps.Min(s => s.StepDisplacement):F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Największy przesuw: " +
+                        $"{steadyStateSteps.Max(s => s.StepDisplacement):F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba błędów: {displacementErrors.Count}");
+
+                    foreach (var error in displacementErrors)
+                    {
+                        System.Diagnostics.Debug.WriteLine(error);
+                    }
+
+                    System.Diagnostics.Debug.WriteLine(
+                        displacementErrors.Count == 0
+                            ? "PRZESUWY OK"
+                            : "BŁĄD PRZESUWÓW");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "==============================");
+
+
+                    var knifeErrors = validator.ValidateKnife(detailConfig, steadyStateSteps);
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "===== WALIDACJA GILOTYNY =====");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Pozycja gilotyny: " +
+                        $"{steadyStateSteps[0].CutTargetX:F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Zakres gilotyny: " +
+                        $"{machineConfig.ShearMin:F2} - " +
+                        $"{machineConfig.ShearMax:F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba cięć: " +
+                        $"{steadyStateSteps.Count(s => s.IsCutActive)}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba błędów: {knifeErrors.Count}");
+
+                    foreach (var error in knifeErrors)
+                    {
+                        System.Diagnostics.Debug.WriteLine(error);
+                    }
+
+                    System.Diagnostics.Debug.WriteLine(
+                        knifeErrors.Count == 0
+                            ? "GILOTYNA OK"
+                            : "BŁĄD GILOTYNY");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "==============================");
+
+
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        "WALIDACJA NIEMOŻLIWA: brak pełnego okresu produkcyjnego.");
                 }
 
                 // Generowanie widoku dla Zgeneralizowanej Pętli
@@ -452,7 +485,7 @@ namespace Z25023_Mostostal_Cięcie
                     EnableSerration = true
                 };
 
-                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"OptimizationBenchmark_ {DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
+                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"BaselineBenchmark_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
 
                 // Zachowujemy dokładną konfigurację maszyny.
                 System.IO.File.WriteAllText(
@@ -468,8 +501,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
-                string summary = await System.Threading.Tasks.Task.Run(
-                    () => benchmark.Run(reportPath));
+                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.RunBaseline(reportPath));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }
