@@ -15,6 +15,8 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Z25023_Mostostal_Cięcie.Core;
 using Z25023_Mostostal_Cięcie.UI;
+using Z25023_Mostostal_Cięcie.Core.Optimization;
+using Google.OrTools.Sat;
 
 namespace Z25023_Mostostal_Cięcie
 {
@@ -140,6 +142,92 @@ namespace Z25023_Mostostal_Cięcie
 
                 var logic = new ProductionLogic(machineConfig);
 
+                var requiredOperations = logic.BuildRequiredOperations(detailConfig);
+
+                var candidateGenerator = new CycleCandidateGenerator(machineConfig);
+
+                var candidates = candidateGenerator.Generate(detailConfig, requiredOperations);
+
+                var optimizer = new ProductionOptimizer(machineConfig);
+
+                var optimizationResult = optimizer.Optimize(detailConfig, requiredOperations, candidates);
+
+
+
+
+
+
+                System.Diagnostics.Debug.WriteLine(
+    "===== WYNIK OPTYMALIZACJI =====");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Status: {optimizationResult.Status}");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Czas solverów: " +
+                    $"{optimizationResult.SolverTimeSeconds:F4} s");
+
+                if (optimizationResult.HasSolution)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Okres: {optimizationResult.PeriodLength:F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Gilotyna: {optimizationResult.KnifePosition:F2} mm");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Liczba taktów: {optimizationResult.CycleCount}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Wspólne takty: " +
+                        $"{optimizationResult.CombinedCycleCount}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Operacje: " +
+                        $"{optimizationResult.AssignedOperationCount}/" +
+                        $"{optimizationResult.RequiredOperationCount}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Optymalna liczba taktów: " +
+                        $"{optimizationResult.CycleCountOptimal}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Optymalne równoważenie: " +
+                        $"{optimizationResult.BalanceOptimal}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Wskaźnik równoważenia: " +
+                        $"{optimizationResult.BalanceScore}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Teoretyczne minimum równoważenia: " +
+                        $"{optimizationResult.TheoreticalMinimumBalance}");
+
+                    int stepNumber = 1;
+
+                    foreach (var cycle in optimizationResult.Cycles)
+                    {
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Takt {stepNumber++:D2} | " +
+                            $"Faza: {cycle.PhaseX,8:F2} mm | " +
+                            $"Standard: {cycle.StandardPunchCount,2} | " +
+                            $"Seratacja: {cycle.SerrationPunchCount,2} | " +
+                            $"Maska: 0x{cycle.PunchesMask:X8}" +
+                            (cycle.IsCutActive ? " | CUT" : ""));
+                    }
+                }
+
+
+
+
+
+
+
+
+
+
+
+
                 int optimalChunks;
                 double optimalKnifePosition = logic.CalculateOptimalKnifePosition(detailConfig, out optimalChunks);
 
@@ -199,10 +287,40 @@ namespace Z25023_Mostostal_Cięcie
                 // 4. Aktualizacja interfejsu użytkownika (UI)
                 ResultsDataGrid.ItemsSource = allSteps;
 
-                SummaryTextBlock.Text = $"Symulacja zakończona sukcesem. Przetworzono 4 płaskowniki. " +
-                                        $"Łączna ilość uderzeń narzędzi: {totalHoles} | " +
-                                        $"Marginesy: L:{marginLeft} P:{marginRight} | " +
-                                        $"Zakres nożyc: {shearMin} - {shearMax} mm.";
+                uint serrationZoneMask = logic.GetSerrationZoneMask();
+
+                // Analizujemy stan ustalony, a jeśli nie został znaleziony,
+                // wszystkie kroki wygenerowanej symulacji.
+                var analyzedSteps = steadyStateSteps ?? allSteps;
+
+                int standardOnlyCycles = analyzedSteps.Count(s =>
+                    (s.PunchesMask & ~serrationZoneMask) != 0 &&
+                    (s.PunchesMask & serrationZoneMask) == 0);
+
+                int serrationOnlyCycles = analyzedSteps.Count(s =>
+                    (s.PunchesMask & serrationZoneMask) != 0 &&
+                    (s.PunchesMask & ~serrationZoneMask) == 0);
+
+                int combinedCycles = analyzedSteps.Count(s =>
+                    (s.PunchesMask & serrationZoneMask) != 0 &&
+                    (s.PunchesMask & ~serrationZoneMask) != 0);
+
+                double estimatedSavedTime =
+                    combinedCycles * machineConfig.CycleTimeSeconds;
+
+                string analysisScope = steadyStateSteps != null
+                    ? "Pętla produkcyjna"
+                    : "Cała symulacja";
+
+                SummaryTextBlock.Text =
+                    $"Symulacja zakończona sukcesem. " +
+                    $"Przetworzono 4 płaskowniki.\n" +
+                    $"Łączna liczba otworów (stępli): {totalHoles}\n" +
+                    $"{analysisScope}: {analyzedSteps.Count} taktów | " +
+                    $"Wykrawanie: {standardOnlyCycles} | " +
+                    $"Seratacja: {serrationOnlyCycles} | " +
+                    $"Wspólne: {combinedCycles}\n" +
+                    $"Szacowana oszczędność czasu: {estimatedSavedTime:F2} s";
 
                 // Rysowanie kolejnych kroków
                 foreach (var step in allSteps)
@@ -249,7 +367,7 @@ namespace Z25023_Mostostal_Cięcie
             }
         }
 
-        private void RunFuzzTestButton_Click(object sender, RoutedEventArgs e)
+        private void RunLegacyFuzzTestButton_Click(object sender, RoutedEventArgs e)
         {
             var errors = new List<string>();
             double[] testPitches = { 11.1, 22.2, 33.3, 44.4, 55.5, 66.6, 77.7, 88.8, 99.9 };
@@ -311,6 +429,58 @@ namespace Z25023_Mostostal_Cięcie
             {
                 MessageBox.Show($"Skaner zakończył pracę. Brak błędów!\nPrzetestowano {counter} kombinacji.",
                                 "Raport ze Skanera", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        private async void RunFuzzTestButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as System.Windows.Controls.Button;
+
+            if (button != null)
+                button.IsEnabled = false;
+
+            try
+            {
+                var culture = CultureInfo.GetCultureInfo("pl-PL");
+
+                var machineConfig = MachineConfig.Load() with
+                {
+                    ShearMin = double.Parse(txtShearMin.Text, culture),
+
+                    ShearMax = double.Parse(txtShearMax.Text, culture),
+
+                    EnableSerration = true
+                };
+
+                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"OptimizationBenchmark_ {DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
+
+                // Zachowujemy dokładną konfigurację maszyny.
+                System.IO.File.WriteAllText(
+                    reportPath + ".json",
+
+                    System.Text.Json.JsonSerializer.Serialize(
+                        machineConfig,
+
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            WriteIndented = true
+                        }));
+
+                var benchmark = new OptimizationBenchmark(machineConfig);
+
+                string summary = await System.Threading.Tasks.Task.Run(
+                    () => benchmark.Run(reportPath));
+
+                MessageBox.Show(summary, "Benchmark optymalizatora");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Błąd benchmarku");
+            }
+            finally
+            {
+                if (button != null)
+                    button.IsEnabled = true;
             }
         }
 

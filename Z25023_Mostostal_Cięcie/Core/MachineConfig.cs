@@ -25,12 +25,52 @@ public record MachineConfig
     public double SerrationPitch { get; init; } = 11.1;     
     public int SerrationMaxPunches { get; init; } = 16;     // Liczba narzędzi w strefie seratacji
 
-    // Właściwość obliczana automatycznie - brak konieczności konfiguracji przez operatora
-    //public double SerrationOffset => SerrationPitch / 2.0;
-    public double SerrationOffset { get; init; } = 5.5;
+    // Przesunięcie technologiczne seratacji względem siatki otworowania
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double SerrationOffset => SerrationPitch / 2.0;
+
+    // Fizyczne przesunięcie narzędzi seratacji w osi X maszyny
+    // Wartość dodatnia: zgodnie z kierunkiem ruchu materiału (w prawo)
+    // Wartość ujemna: przeciwnie do kierunku ruchu materiału (w lewo)
+    public double SerrationToolOffsetX { get; init; } = 5.55;
 
     //Czas trwania jednego pełnego cyklu prasy (w sekundach)
     public double CycleTimeSeconds { get; init; } = 2.01;
+
+    /// <summary>
+    /// Określa, czy stempel należy do aktywnej strefy seratacji.
+    /// </summary>
+    public bool IsSerrationPunch(int punchIndex)
+    {
+        return EnableSerration
+            && punchIndex >= 0
+            && punchIndex < SerrationMaxPunches;
+    }
+
+    /// <summary>
+    /// Zwraca nominalną pozycję stempla w osi X maszyny,
+    /// bez uwzględnienia fizycznego przesunięcia narzędzia.
+    /// </summary>
+    public double GetNominalPunchPosition(int punchIndex)
+    {
+        return (punchIndex - MachineCenterIndex) * Pitch;
+    }
+
+    /// <summary>
+    /// Zwraca rzeczywistą pozycję roboczą stempla w osi X maszyny.
+    /// Uwzględnia fizyczne przesunięcie narzędzi seratacji.
+    /// </summary>
+    public double GetPhysicalPunchPosition(int punchIndex)
+    {
+        double position = GetNominalPunchPosition(punchIndex);
+
+        if (IsSerrationPunch(punchIndex))
+        {
+            position += SerrationToolOffsetX;
+        }
+
+        return position;
+    }
 
     /// <summary>
     /// Pobiera konfigurację z pliku machine_config.json. 

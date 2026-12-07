@@ -1,0 +1,232 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace Z25023_Mostostal_Cięcie.Core.Optimization;
+
+public class OptimizationBenchmark
+{
+    private readonly MachineConfig _machine;
+
+    public OptimizationBenchmark(MachineConfig machine)
+    {
+        _machine = machine;
+    }
+
+    public string Run(string reportPath)
+    {
+        var logic = new ProductionLogic(_machine);
+        var generator = new CycleCandidateGenerator(_machine);
+        var optimizer = new ProductionOptimizer(_machine);
+
+        var testCases = BuildTestCases();
+
+        int completed = 0;
+        int slowCases = 0;
+        int nonOptimalCases = 0;
+        int noSolutionCases = 0;
+        int errors = 0;
+
+        var totalWatch = Stopwatch.StartNew();
+
+        using var writer = new StreamWriter(reportPath, false, System.Text.Encoding.UTF8);
+
+        void WriteRow(params object?[] values)
+        {
+            writer.WriteLine(string.Join(";", values.Select(value => "\"" + (Convert.ToString(value, CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\"")));
+            writer.Flush();
+        }
+
+        // Nagłówki raportu CSV.
+        WriteRow(
+            "Length",
+            "MarginLeft",
+            "MarginRight",
+            "Pitch",
+            "Type",
+            "Operations",
+            "Candidates",
+            "Cycles",
+            "CombinedCycles",
+            "KnifePosition",
+            "Status",
+            "CycleCountOptimal",
+            "BalanceOptimal",
+            "BalanceScore",
+            "MinimumBalance",
+            "SolverSeconds",
+            "TotalSeconds",
+            "CoverageOK",
+            "Classification",
+            "Error");
+
+        foreach (var detail in testCases)
+        {
+            var watch = Stopwatch.StartNew();
+
+            try
+            {
+                var operations = logic.BuildRequiredOperations(detail);
+
+                var candidates = generator.Generate(detail, operations);
+
+                var result = optimizer.Optimize(detail, operations, candidates);
+
+                watch.Stop();
+
+                bool coverageOK = result.HasSolution && CheckOperationCoverage(operations, result);
+
+                string classification = "OK";
+
+                if (!result.HasSolution)
+                {
+                    noSolutionCases++;
+                    classification = "NO_SOLUTION";
+                }
+                else if (!coverageOK)
+                {
+                    errors++;
+                    classification = "COVERAGE_ERROR";
+                }
+                else if (result.Status != OptimizationStatus.Optimal)
+                {
+                    classification = "NOT_OPTIMAL";
+                }
+                else if (watch.Elapsed.TotalSeconds > 2.0)
+                {
+                    classification = "SLOW";
+                }
+
+                // Liczniki niezależne od klasyfikacji.
+                if (result.HasSolution && result.Status != OptimizationStatus.Optimal)
+                {
+                    nonOptimalCases++;
+                }
+
+                if (watch.Elapsed.TotalSeconds > 2.0)
+                {
+                    slowCases++;
+                }
+
+                WriteRow(
+                    detail.Length,
+                    detail.MarginLeft,
+                    detail.MarginRight,
+                    detail.HolePitch,
+                    detail.Type,
+                    operations.Count,
+                    candidates.Count,
+                    result.CycleCount,
+                    result.CombinedCycleCount,
+                    result.KnifePosition,
+                    result.Status,
+                    result.CycleCountOptimal,
+                    result.BalanceOptimal,
+                    result.BalanceScore,
+                    result.TheoreticalMinimumBalance,
+                    result.SolverTimeSeconds,
+                    watch.Elapsed.TotalSeconds,
+                    coverageOK,
+                    classification,
+                    "");
+            }
+            catch (Exception ex)
+            {
+                watch.Stop();
+                errors++;
+
+                WriteRow(
+                    detail.Length,
+                    detail.MarginLeft,
+                    detail.MarginRight,
+                    detail.HolePitch,
+                    detail.Type,
+                    null, null, null, null, null,
+                    "Exception",
+                    null, null, null, null, null,
+                    watch.Elapsed.TotalSeconds,
+                    false,
+                    "ERROR",
+                    ex.Message);
+            }
+
+            completed++;
+
+            Debug.WriteLine(
+                $"Benchmark {completed}/{testCases.Count} | " +
+                $"L={detail.Length:F2} | " +
+                $"P={detail.HolePitch:F2} | " +
+                $"Typ={detail.Type} | " +
+                $"Czas={watch.Elapsed.TotalSeconds:F3} s");
+        }
+
+        totalWatch.Stop();
+
+        return
+            $"Przetestowano: {completed}\n" +
+            $"Wolne przypadki: {slowCases}\n" +
+            $"Nieudowodniona optymalność: {nonOptimalCases}\n" +
+            $"Brak rozwiązania: {noSolutionCases}\n" +
+            $"Błędy: {errors}\n" +
+            $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\n\n" +
+            $"Raport: {reportPath}";
+    }
+
+    private bool CheckOperationCoverage(IReadOnlyList<RequiredOperation> operations, OptimizationResult result)
+    {
+        var requiredIds = operations.Select(o => o.Id).ToHashSet();
+
+        var assignedIds = result.Cycles.SelectMany(c => c.Assignments).Select(a => a.OperationId).ToList();
+
+        return requiredIds.Count == operations.Count && assignedIds.Count == operations.Count && requiredIds.SetEquals(assignedIds);
+    }
+
+    private List<DetailConfig> BuildTestCases()
+    {
+        var cases = new List<DetailConfig>();
+
+        // Znane przypadki regresji.
+        cases.Add(new DetailConfig(993, 30.3, 30.3, 33.3, CuttingType.T));
+
+        cases.Add(new DetailConfig(1193, 30.4, 30.4, 33.3, CuttingType.T));
+
+        double[] lengths =
+        {
+            300,
+            993,
+            994,
+            1193,
+            1492.5,
+            2500
+        };
+
+        double[] pitches =
+        {
+            11.1, 22.2, 33.3,
+            44.4, 55.5, 66.6,
+            77.7, 88.8, 99.9
+        };
+
+        CuttingType[] types =
+        {
+            CuttingType.P,
+            CuttingType.T
+        };
+
+        foreach (double length in lengths)
+        {
+            foreach (double pitch in pitches)
+            {
+                foreach (var type in types)
+                {
+                    cases.Add(new DetailConfig(length, 30.4, 30.4, pitch, type));
+                }
+            }
+        }
+
+        return cases.Distinct().ToList();
+    }
+}
