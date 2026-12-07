@@ -231,7 +231,7 @@ public class OptimizationBenchmark
         return cases.Distinct().ToList();
     }
 
-    public string RunBaseline(string reportPath)
+    public string RunBaseline(string reportPath, bool optimizePackages = false)
     {
         var logic = new ProductionLogic(_machine);
         var validator = new ProductionValidator(_machine);
@@ -282,7 +282,7 @@ public class OptimizationBenchmark
                 // 1. Uruchomienie algorytmu bazowego.
                 double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int optimalChunks);
 
-                var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, optimalChunks);
+                var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, optimalChunks, optimizePackages);
 
                 // 2. Wyznaczenie okresu produkcyjnego.
                 var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
@@ -345,7 +345,7 @@ public class OptimizationBenchmark
                     standardCount + serrationCount,
                     standardCount,
                     serrationCount,
-                    knifePosition,
+                    steps[0].CutTargetX,
                     optimalChunks,
                     steps.Min(s => s.StepDisplacement),
                     steps.Max(s => s.StepDisplacement),

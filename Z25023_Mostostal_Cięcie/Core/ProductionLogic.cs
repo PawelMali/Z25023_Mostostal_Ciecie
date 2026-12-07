@@ -143,8 +143,11 @@ public class ProductionLogic
     /// Rozwiązuje problem Tłocznika Postępowego: Seratacja (narzędzia lewe) musi zgrać się
     /// z Otworowaniem (narzędzia prawe) na ciągłym strumieniu materiału.
     /// </summary>
-    public List<SimulationStep> GenerateProductionSteps(DetailConfig detail, int detailCount, double optimalKnifeX, int forcedChunks)
+    public List<SimulationStep> GenerateProductionSteps(DetailConfig detail, int detailCount, double optimalKnifeX, int forcedChunks, bool optimizePackages = false)
     {
+        List<PunchPass>? selectedStandardPasses = null;
+        List<PunchPass>? selectedSerrationPasses = null;
+
         var allGlobalPasses = new List<(PunchPass Pass, double AbsoluteFrontX)>();
 
         // 6A: Generowanie "surowych" map uderzeń (Passes) dla całej zleconej partii.
@@ -184,6 +187,22 @@ public class ProductionLogic
                     var passes = CalculatePassesForChunk(standardHoles.GetRange(stdHoleIndex, chunkSize), detail.HolePitch, _machine.SerrationMaxPunches, _machine.MaxPunches - 1);
                     standardPasses.AddRange(passes);
                     stdHoleIndex += chunkSize;
+                }
+
+                if (optimizePackages)
+                {
+                    if (d == 0)
+                    {
+                        TryOptimizePasses(standardPasses, serrationPasses, detail, ref optimalKnifeX);
+
+                        selectedStandardPasses = standardPasses;
+                        selectedSerrationPasses = serrationPasses;
+                    }
+                    else
+                    {
+                        standardPasses = selectedStandardPasses!;
+                        serrationPasses = selectedSerrationPasses!;
+                    }
                 }
 
                 // Przekazanie wykrawania do globalnego harmonogramu.
@@ -305,6 +324,40 @@ public class ProductionLogic
         return steps;
     }
 
+    private double? FindKnifeForPhases(List<long> cutPhases, long periodTicks, double originalKnifeX)
+    {
+        long halfBlade = PositionMath.ToTicks(_machine.BladeWidth / 2.0);
+
+        long shearMin = PositionMath.ToTicks(_machine.ShearMin);
+
+        long shearMax = PositionMath.ToTicks(_machine.ShearMax);
+
+        long originalKnife = PositionMath.ToTicks(originalKnifeX);
+
+        long originalPhase = PositionMath.PositiveModulo(originalKnife - halfBlade, periodTicks);
+
+        // Preferujemy zachowanie dotychczasowej
+        // pozycji gilotyny, jeśli jest to możliwe.
+        if (originalKnife >= shearMin && originalKnife <= shearMax && cutPhases.Contains(originalPhase))
+        {
+            return originalKnifeX;
+        }
+
+        // Szukamy nowej pozycji gilotyny.
+        foreach (long phase in cutPhases)
+        {
+            long knife = shearMin + PositionMath.PositiveModulo(phase + halfBlade - shearMin, periodTicks);
+
+            if (knife <= shearMax)
+            {
+                return PositionMath.ToMillimeters(knife);
+            }
+        }
+
+        return null;
+    }
+
+
     /// <summary>
     /// [7] KINEMATYKA MASZYNY (WYZNACZANIE DELTY): Równanie transformacji osi.
     /// 
@@ -321,6 +374,242 @@ public class ProductionLogic
     }
 
     private record PunchPass(List<int> ActivePunchIndices, double ReferenceHoleX, int ReferencePunchIndex, bool IsMicrostep);
+    private record PassPlacement(PunchPass Pass, int Shift, long PhaseTicks, uint Mask);
+    private record PassConnection(int StandardIndex, int SerrationIndex, PassPlacement Standard, PassPlacement Serration);
+
+    /// <summary>
+    /// Generuje wszystkie dopuszczalne położenia całego pakietu w obrębie jego strefy. Nie zmienia geometrii wykonywanych otworów.
+    /// </summary>
+    private List<PassPlacement> GeneratePassPlacements(PunchPass pass, int minPunch, int maxPunch, DetailConfig detail)
+    {
+        var placements = new List<PassPlacement>();
+
+        if (pass.ActivePunchIndices.Count == 0)
+            return placements;
+
+        long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+        int currentMin = pass.ActivePunchIndices.Min();
+        int currentMax = pass.ActivePunchIndices.Max();
+
+        int minShift = minPunch - currentMin;
+        int maxShift = maxPunch - currentMax;
+
+        for (int shift = minShift; shift <= maxShift; shift++)
+        {
+            // Przesuwamy wszystkie stemple pakietu.
+            var shiftedIndices = pass.ActivePunchIndices.Select(i => i + shift).ToList();
+
+            var shiftedPass = new PunchPass(
+                ActivePunchIndices: shiftedIndices,
+                ReferenceHoleX: pass.ReferenceHoleX,
+                ReferencePunchIndex: pass.ReferencePunchIndex + shift,
+                IsMicrostep: pass.IsMicrostep);
+
+            // Wyznaczamy nową pozycję materiału.
+            double delta = CalculateMachineDelta(0, shiftedPass.ReferenceHoleX, shiftedPass.ReferencePunchIndex);
+
+            long deltaTicks = PositionMath.ToTicks(delta);
+
+            long phaseTicks = PositionMath.PositiveModulo(deltaTicks, periodTicks);
+
+            placements.Add(new PassPlacement(
+                Pass: shiftedPass,
+                Shift: shift,
+                PhaseTicks: phaseTicks,
+                Mask: GeneratePunchMask(shiftedIndices)));
+        }
+
+        return placements;
+    }
+
+    /// <summary>
+    /// Wyszukuje wszystkie możliwe połączenia całych pakietów wykrawania i seratacji.
+    /// </summary>
+    private List<PassConnection> FindPassConnections(List<PunchPass> standardPasses, List<PunchPass> serrationPasses, DetailConfig detail)
+    {
+        var connections = new List<PassConnection>();
+
+        var standardPlacements = standardPasses.Select(pass => GeneratePassPlacements(pass, _machine.SerrationMaxPunches, _machine.MaxPunches - 1, detail)).ToList();
+
+        var serrationPlacements = serrationPasses.Select(pass => GeneratePassPlacements(pass, 0, _machine.SerrationMaxPunches - 1, detail)).ToList();
+
+        for (int i = 0; i < standardPlacements.Count; i++)
+        {
+            for (int j = 0; j < serrationPlacements.Count; j++)
+            {
+                foreach (var standard in standardPlacements[i])
+                {
+                    foreach (var serration in serrationPlacements[j])
+                    {
+                        if (standard.PhaseTicks != serration.PhaseTicks)
+                        {
+                            continue;
+                        }
+
+                        if ((standard.Mask & serration.Mask) != 0)
+                        {
+                            continue;
+                        }
+
+                        connections.Add(new PassConnection(
+                            StandardIndex: i,
+                            SerrationIndex: j,
+                            Standard: standard,
+                            Serration: serration));
+                    }
+                }
+            }
+        }
+
+        return connections;
+    }
+
+    /// <summary>
+    /// Wybiera maksymalną liczbę niezależnych
+    /// połączeń pakietów standardowych i seratacji.
+    /// </summary>
+    private List<PassConnection> SelectBestConnections(List<PassConnection> connections, int standardCount, int serrationCount)
+    {
+        // Lista możliwych połączeń każdego pakietu STD.
+        var adjacency = connections.GroupBy(c => c.StandardIndex).ToDictionary(g => g.Key, g => g.OrderBy(c => Math.Abs(c.Standard.Shift) + Math.Abs(c.Serration.Shift)).ToList());
+
+        // Każdy pakiet seratacji może mieć maksymalnie jednego partnera.
+        var matchedSerration = new PassConnection?[serrationCount];
+
+        bool TryMatch(int standardIndex, bool[] visited)
+        {
+            if (!adjacency.TryGetValue(standardIndex, out var candidates))
+            {
+                return false;
+            }
+
+            foreach (var connection in candidates)
+            {
+                int serrationIndex = connection.SerrationIndex;
+
+                if (visited[serrationIndex])
+                    continue;
+
+                visited[serrationIndex] = true;
+
+                var previous = matchedSerration[serrationIndex];
+
+                // Pakiet SER jest wolny lub możemy znaleźć inne połączenie dla jego dotychczasowego partnera.
+                if (previous == null || TryMatch(previous.StandardIndex, visited))
+                {
+                    matchedSerration[serrationIndex] = connection;
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Szukamy połączenia dla każdego pakietu STD.
+        for (int i = 0; i < standardCount; i++)
+        {
+            var visited = new bool[serrationCount];
+
+            TryMatch(i, visited);
+        }
+
+        return matchedSerration.OfType<PassConnection>().OrderBy(c => c.StandardIndex).ToList();
+    }
+
+    private bool TryOptimizePasses(List<PunchPass> standardPasses, List<PunchPass> serrationPasses, DetailConfig detail, ref double knifeX)
+    {
+        var connections = FindPassConnections(standardPasses, serrationPasses, detail);
+
+        var selected = SelectBestConnections(connections, standardPasses.Count, serrationPasses.Count);
+
+        if (selected.Count == 0)
+            return false;
+
+        long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+        long GetPhase(PunchPass pass)
+        {
+            double delta = CalculateMachineDelta(0, pass.ReferenceHoleX, pass.ReferencePunchIndex);
+
+            return PositionMath.PositiveModulo(PositionMath.ToTicks(delta), periodTicks);
+        }
+
+        // Rzeczywista liczba taktów bazowych.
+        int originalCycles = standardPasses.Concat(serrationPasses).Select(GetPhase).Distinct().Count();
+
+        // Pracujemy na kopiach list.
+        var newStandard = standardPasses.ToList();
+        var newSerration = serrationPasses.ToList();
+
+        foreach (var connection in selected)
+        {
+            newStandard[connection.StandardIndex] = connection.Standard.Pass;
+
+            newSerration[connection.SerrationIndex] = connection.Serration.Pass;
+        }
+
+        // Grupujemy wszystkie pakiety według fazy.
+        var groups = newStandard.Concat(newSerration).GroupBy(GetPhase).OrderBy(g => g.Key).ToList();
+
+        // Optymalizacja musi rzeczywiście zmniejszyć liczbę taktów.
+        if (groups.Count >= originalCycles)
+            return false;
+
+        // Sprawdzenie konfliktów masek stempli.
+        foreach (var group in groups)
+        {
+            uint combinedMask = 0;
+
+            foreach (var pass in group)
+            {
+                uint mask = GeneratePunchMask(pass.ActivePunchIndices);
+
+                if ((combinedMask & mask) != 0)
+                    return false;
+
+                combinedMask |= mask;
+            }
+        }
+
+        // Zachowujemy dotychczasową zasadę: cięcie nie może odbywać się w takcie składającym się wyłącznie z mikrokroków.
+        var cutPhases = groups.Where(g => g.Any(p => !p.IsMicrostep)).Select(g => g.Key).ToList();
+
+        double? newKnifeX = FindKnifeForPhases(cutPhases,periodTicks,knifeX);
+
+        if (!newKnifeX.HasValue)
+            return false;
+
+        // Kontrola, czy dotychczasowa tolerancja synchronizacji nie spowoduje kilku cięć.
+        long cutPhase = PositionMath.PositiveModulo(PositionMath.ToTicks(newKnifeX.Value) - PositionMath.ToTicks(_machine.BladeWidth / 2.0), periodTicks);
+
+        foreach (long phase in cutPhases)
+        {
+            if (phase == cutPhase)
+                continue;
+
+            long distance = Math.Abs(phase - cutPhase);
+
+            distance = Math.Min(distance, periodTicks - distance);
+
+            if (distance <= 10)
+                return false;
+        }
+
+        // Dopiero teraz zatwierdzamy zmiany.
+        standardPasses.Clear();
+        standardPasses.AddRange(newStandard);
+
+        serrationPasses.Clear();
+        serrationPasses.AddRange(newSerration);
+
+        knifeX = newKnifeX.Value;
+
+        System.Diagnostics.Debug.WriteLine($"OPTYMALIZACJA: {originalCycles} -> {groups.Count} taktów | Gilotyna: {knifeX:F2} mm");
+
+        return true;
+    }
 
     /// <summary>
     /// [8] ALGORYTM PRZEPLOTU (INTERLEAVING): Mapowanie fizycznych otworów na uderzenia matrycy.
