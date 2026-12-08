@@ -37,14 +37,14 @@ namespace Z25023_Mostostal_Cięcie
                 var machineConfig = MachineConfig.Load();
 
                 //Wpisanie domyślnych wartości do pól interfejsu (z użyciem przecinka)
-                txtShearMin.Text = machineConfig.ShearMin.ToString("F1", culture);
-                txtShearMax.Text = machineConfig.ShearMax.ToString("F1", culture);
+                txtShearMin.Text = machineConfig.ShearMin.ToString("F2", culture);
+                txtShearMax.Text = machineConfig.ShearMax.ToString("F2", culture);
             }
-            catch (Exception ex)
+            catch
             {
-                //Zabezpieczenie awaryjne, gdyby plik JSON był zablokowany lub uszkodzony
-                txtShearMin.Text = "1850,7";
-                txtShearMax.Text = "2650,7";
+                var machineConfig = new MachineConfig();
+                txtShearMin.Text = machineConfig.ShearMin.ToString("F2", culture);
+                txtShearMax.Text = machineConfig.ShearMax.ToString("F2", culture);
             }
         }
 
@@ -409,10 +409,18 @@ namespace Z25023_Mostostal_Cięcie
             double marginL = 29.55;
             double marginR = 29.55;
 
+            var culture = CultureInfo.GetCultureInfo("pl-PL");
+
+            if (!double.TryParse(txtShearMin.Text, culture, out double shearMin) || !double.TryParse(txtShearMax.Text, culture, out double shearMax))
+            {
+                MessageBox.Show("Nieprawidłowy zakres gilotyny.");
+                return;
+            }
+
             var machineConfig = MachineConfig.Load() with
             {
-                ShearMin = 1850.7,
-                ShearMax = 2650.7,
+                ShearMin = shearMin,
+                ShearMax = shearMax,
                 EnableSerration = true
             };
             var logic = new ProductionLogic(machineConfig);

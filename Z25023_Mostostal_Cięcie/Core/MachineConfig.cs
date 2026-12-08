@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.IO;
 using System.Text.Json;
+using Z25023_Mostostal_Cięcie.Core.Optimization;
 
 namespace Z25023_Mostostal_Cięcie.Core;
 
@@ -32,6 +33,9 @@ public record MachineConfig
 
     //Czas trwania jednego pełnego cyklu prasy (w sekundach)
     public double CycleTimeSeconds { get; init; } = 2.01;
+
+    // Maksymalny dopuszczalny przesuw materiału pomiędzy kolejnymi taktami (mm)
+    public double MaxDisplacement { get; init; } = 900.0;
 
     /// <summary>
     /// Określa, czy stempel należy do aktywnej strefy seratacji.
