@@ -30,7 +30,7 @@ Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, l
 
 W poprzednich pracach powstawały raporty fazowe, balansu ustalonych faz, globalnego balansu i trybu bez limitu z 2026-12-07. Raportów CSV nie udało się odczytać w bieżącym etapie, dlatego nie wpisujemy liczbowych statystyk czasowych ani liczby uzyskanych optimum. W szczególności nie twierdzimy, że osiągnięto 109/109 optimum.
 
-Wyniki sprzed wprowadzenia limitu przesuwu 900 mm odnoszą się do niepełnego modelu technologicznego i nie są dowodem optimum dla nowego modelu. Mogą stanowić materiał porównawczy po oznaczeniu wersji modelu i konfiguracji. Po M1 należy utworzyć nowy punkt odniesienia.
+Wyniki sprzed wprowadzenia limitu przesuwu 900 mm odnoszą się do niepełnego modelu technologicznego i nie są dowodem optimum dla nowego modelu. Mogą stanowić materiał porównawczy po oznaczeniu wersji modelu i konfiguracji. Po M1 należy utworzyć nowy punkt odniesienia w C#. Kontrolę wykonaną poza aplikacją opisuje sekcja 7.
 
 ## 4. Testy obowiązkowe po M0
 
@@ -65,7 +65,7 @@ Dla każdego przypadku rozdzielać:
 - Czasy generowania, modelowania, solvera/algorytmu, odtworzenia harmonogramu, walidacji i całości. Osobno opcjonalny balans.
 - Minimalny i maksymalny przesuw (również cykliczny), liczbę operacji, pozycję gilotyny, liczbę taktów wspólnych, obciążenie całkowite i opcjonalne wskaźniki symetrii.
 
-Zbiorczo raportować liczbę poprawnych harmonogramów, udowodnionych minimów, niewykonalności, przypadków nierozstrzygniętych i błędów; medianę, P95, maksimum i liczbę przypadków ponad 2 s. Wyniki porównywać przy identycznej konfiguracji i wymaganiach, nie mylić czasu obliczeń z czasem produkcji.
+Zbiorczo raportować liczbę poprawnych harmonogramów, udowodnionych minimów, niewykonalności, przypadków nierozstrzygniętych i błędów; medianę, P95, P99, maksimum i liczbę przypadków ponad 2 s. Wyniki porównywać przy identycznej konfiguracji i wymaganiach, nie mylić czasu obliczeń z czasem produkcji.
 
 ## 6. Kryteria odbioru
 
@@ -75,3 +75,47 @@ Zbiorczo raportować liczbę poprawnych harmonogramów, udowodnionych minimów, 
 - Niewykonalność musi być udowodniona, jeśli jest tak klasyfikowana; w przeciwnym razie raportować brak rozstrzygnięcia.
 - Cel wydajnościowy ok. 2 s nie jest wymogiem odrzucenia dłużej liczonego udowodnionego optimum. Politykę czasu oczekiwania uzgodnić przed wdrożeniem.
 - Nie wycofywać algorytmu referencyjnego przed weryfikacją następcy na tych samych wymaganiach.
+
+## 7. Niezależna kontrola po M0
+
+**8 grudnia 2026 r.** Dla parametrów z `1505788` przeliczono 109 różnych przypadków `BuildTestCases()` w Pythonie, w tickach 0,01 mm. Użyto wartości domyślnych z [MACHINE.md](MACHINE.md), SER włączonej i `Dmax = 900 mm`. [Wyniki porównawcze w CSV](benchmarks/Mostostal_regresja_109.csv) zawierają po jednym wierszu na przypadek. Nie uruchamiano WPF ani solvera C#.
+
+| Sprawdzenie | Wynik |
+|---|---:|
+| Zgodność minimum pokrycia z cięciem, model binarny MILP i algorytm łukowy | 109/109 |
+| Odtworzono niepuste fazy, poprawne operacje i jedno cięcie przy zachowaniu limitu | 109/109 |
+| Suma liczby taktów dla pojedynczego okresu każdego przypadku | 1027 |
+| Największy przesuw w znalezionych wariantach | 533,80 mm |
+
+**Jak powtórzyć sprawdzenie**
+
+1. Wyliczyć geometrię w tickach z długości i marginesów. Wygenerować pary operacja–stempel, pogrupować według dodatniej fazy modulo `T`. Zachować listę dostępnych narzędzi i fazy, dla których istnieje pozycja noża.
+2. Zminimalizować liczbę wybranych faz przez MILP (SciPy 1.17.0, HiGHS, zmienne binarne, zerowa względna luka). Wymagać pokrycia każdej operacji i co najmniej jednej fazy z możliwością cięcia. Porównać wynik z niezależnym minimum przedziałowym z [sekcji 9](OPTIMIZATION.md). Obie procedury korzystają z tych samych założeń geometrii.
+3. Dla wariantu MILP przydzielić po jednej różnej operacji do każdej wybranej fazy przez skojarzenie. Pozostałe operacje przydzielić pojedynczo. Wybrać jedno dopuszczalne cięcie. Sprawdzić niepuste maski, zgodność operacji i stempli, kolejność fizyczną, granicę okresów oraz zakres i fazę cięcia. Dodatkowo odtworzyć z masek pozycje i porównać ich liczności z ponownie obliczoną geometrią.
+4. We wszystkich 109 przypadkach już pierwszy sprawdzony wariant MILP osiągnął dolną granicę i przeszedł kontrole. Wystarcza to do wykazania minimalnej liczby taktów dla tych danych w odtworzonym modelu. Nie gwarantuje powodzenia pierwszego wariantu przy innych parametrach, w szczególności bez SER. W CSV porównywać K i poprawność, dopuszczając inne fazy, maski i maksymalny przesuw przy remisie.
+
+## 8. Regresje, które rozróżniają modele
+
+W poniższych przypadkach obowiązują wartości domyślne maszyny, `Dmax = 900 mm`, rzaz 6 mm, typ T i wyłączona SER. Marginesy są równe. Dla G01 sprawdzamy tylko geometrię. Wszystkie wartości długości w tabeli są w mm.
+
+| ID | L | ML = MP | Podziałka | Oczekiwany wynik |
+|---|---:|---:|---:|---|
+| G01 | 360,50 | 30,40 | 99,90 | Cztery osie STD na 30,40, 130,30, 230,20 i 330,10. Wykrywa ryzyko `Floor` na `double`. |
+| D01 | 894,00 | 440,00 | 33,30 | Jedna operacja, jeden takt i przesuw dokładnie 900,00. Istnieje prawidłowe cięcie. |
+| D02 | 894,01 | 440,00 | 33,30 | Jedna operacja i okres 900,01. Dwa niepuste takty są niemożliwe. Pełny model niewykonalny. |
+| D03 | 895,00 | 420,00 | 33,30 | Osie STD 441,70 i 475,00. Pokrycie bez limitu wymaga jednego taktu. Pełne minimum to dwa takty. |
+| D04 | 895,00 | 440,00 | 33,30 | Jedna operacja i okres 901,00. Brak planu zgodnego z P0. Samodzielne cięcie nie jest rozwiązaniem. |
+
+D01–D04 sprawdzono niezależnie przez enumerację wszystkich 32 lub 32² przypisań. W D03 przykładowe fazy fizyczne 23,55 i 458,35 dają przesuwy 434,80 i 466,20. Dopuszczalna pozycja noża dla fazy 458,35 wynosi 2263,35. Po rotacji kończącej się cięciem pierwszy przesuw wynosi 466,20. Wynik `K = 2` osiąga granicę `ceil(901/900)`.
+
+**Próby ujemne dla przypisań** w małym sztucznym grafie, niezależnie od geometrii maszyny
+
+- Fazy A, B i operacje 1, 2. A może wykonać 1 i 2, B tylko 2. Przydział obu operacji do A opróżnia B. Poprawne przypisanie A→1, B→2 zachowuje obie fazy.
+- Fazy A, B, C i operacje 1, 2, 3. A i B mogą wykonać wyłącznie 1. C może wykonać 2 i 3. Mimo pełnego pokrycia nie istnieje przydział obsługujący wszystkie trzy fazy. Odrzucić ten wybór faz, a o całym problemie rozstrzygać po sprawdzeniu pozostałych możliwości.
+
+## 9. Kolejność wykonywania testów
+
+- **M1A–M1D.** Oddzielić testy zachowania istniejącego kodu od oczekiwań technologicznych. Oznaczyć wykryte rozbieżności i poprawiać je z testem regresyjnym. Objąć starszy JSON, błędny JSON i obieg granicy noża z dwiema cyframi po przecinku.
+- **M1E–M1G.** D01–D04, małe instancje z enumeracją, 109 przypadków SER i osobna seria STD. Wykonywać referencję bez obowiązkowego balansu, osobno mierzyć poprawę lokalną i globalną. Wiersz wyjątku musi mieć tyle samo pól co nagłówek.
+- **M2–M3.** Zaplanować 10 000 powtarzalnych lekkich testów geometrii, transformacji faz i walidacji. Zapisać seed oraz parametry pierwszej rozbieżności. Na reprezentatywnym podzbiorze porównać z pełnym CP-SAT, w małych przypadkach także z enumeracją. Nie zakładać, że każda kombinacja parametrów ma rozwiązanie.
+- **M4–M6.** Ponawiać walidację po zmianie faz, balansie i rotacji. Przed odbiorem sprawdzić również symulację WPF z błędem i bez dowodu P1. Raport ma rozróżniać wynik poprawny, nierozstrzygnięty, niewykonalny i błąd programu.

@@ -1,71 +1,51 @@
 # Plan rozwoju optymalizatora
 
-Stan: 2026-12-08, po ustaleniach M0. Kolejność M1–M6 jest propozycją do realizacji interaktywnie. Nie implementować przyszłych etapów bez uzgodnienia z użytkownikiem.
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Dalsze kroki są planem. Pierwszy prompt to [M1A](PROMPTS.md#m1a).
 
-## M0 — Analiza i dokumentacja technologiczna
+## Co zmieniło się po M0
 
-Status: ustalenia A–E zakończone; dokumentacja przygotowana do ręcznego dodania i przeglądu. Brak zmian C# i brak nowego benchmarku. Kryterium zamknięcia: użytkownik akceptuje dokumenty i wykonuje commit.
+| Pierwotny plan rozmowy | Obecny etap | Decyzja po weryfikacji |
+|---|---|---|
+| M0 | M0 | Ustalenia użytkownika z [MACHINE.md](MACHINE.md) są wiążące. Zachować zależność położenia SER od offsetu. |
+| M1–M4 | M1A–M1G | Najpierw testy i dokładna geometria. Limit 900 mm obejmuje granicę okresów i każdy model zmieniający fazy. |
+| M5–M7 | M2A–M2C oraz M3A | Badać algorytm łukowy jako dolną granicę i źródło kandydata. O akceptacji decydują pełna walidacja i dowód minimum. |
+| M8 | M1E–M1F oraz M3B | Konieczne poprawki modelu poprzedzają pomiary wydajności. Redukcje dobierać po profilowaniu. |
+| M9–M10 | M4A–M4B | Opcjonalne kryteria obciążenia. Istnieje `RefineBalance`. Pominąć zużycie stempli i arbitralny próg 8. |
+| M11–M13 | M5A–M5B | Integracja standardowej pętli z WPF bez zmiany kontraktu PLC. Rozruch i zakończenie pozostają poza optymalizacją. |
+| M14 | M6 | Audyt, regresje, wydajność i dokumentacja. Osobno odbiór urządzenia przez użytkownika. |
 
-## M1 — Uzupełnienie twardych ograniczeń i model referencyjny
+## Kolejność pracy
 
-Cel: model zgodny z pełnymi wymaganiami M0, przed dalszym przyspieszaniem.
+Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdzeniu podetapu zapisać stan i wynik w ostatniej sekcji. Nie zakładać, że kod z lokalnej sesji został już wypchnięty na GitHub.
 
-Kolejność małych kroków:
+| Prompt | Zakres | Warunek zakończenia |
+|---|---|---|
+| [M1A](PROMPTS.md#m1a) | Testy przed zmianą kodu | Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki. |
+| [M1B](PROMPTS.md#m1b) | Konfiguracja przesuwu i dokładność wejścia | Poprawny stary JSON zachowuje zgodność. Nieprawidłowa wartość jest wykrywana. Zakres noża zachowuje setne mm. |
+| [M1C](PROMPTS.md#m1c) | Geometria w tickach | G01 oraz niezależne testy obu typów, progów, krawędzi i znaku offsetu przechodzą. |
+| [M1D](PROMPTS.md#m1d) | Walidacja harmonogramu | Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. |
+| [M1E](PROMPTS.md#m1e) | Pełny model referencyjny | D01–D04 i małe instancje zgadzają się z enumeracją. Optimize i RefineBalance mają wspólne warunki P0. |
+| [M1F](PROMPTS.md#m1f) | Niepuste fazy w modelu uproszczonym | Żadna faza nie znika przy rekonstrukcji. Niepowodzenie jednego wariantu nie jest raportowane jako niewykonalność całego problemu. |
+| [M1G](PROMPTS.md#m1g) | Porównywalny benchmark C# | Raport rozdziela P0, P1 i balans. Powstał punkt odniesienia z konfiguracją i identyfikatorem wersji. |
+| [M2A](PROMPTS.md#m2a) | Transformacja faz na łuki | Dla każdej operacji zbiór faz po transformacji jest zgodny z generatorem. Zachowano wszystkie alternatywne przypisania. |
+| [M2B](PROMPTS.md#m2b) | Minimum pokrycia z cięciem | Dla małych problemów LB_arc zgadza się z pełną enumeracją pokryć. Wynik zawiera również wybrane fazy. |
+| [M2C](PROMPTS.md#m2c) | Weryfikacja kandydata i pełny model | Dowód z granicy wymaga planu P0 z K równym granicy. D03 i D04 kierują do prawidłowych rozstrzygnięć. |
+| [M3A](PROMPTS.md#m3a) | Testy różnicowe i profilowanie | Raport obejmuje oba tryby, rozbieżności, medianę, P95, P99, maksimum i odtwarzalne dane wejściowe. |
+| [M3B](PROMPTS.md#m3b) | Wybór rozwiązania i budżet czasu | Wybrano ścieżkę na podstawie pomiarów i uzgodniono sposób obsługi braku dowodu. |
+| [M4A](PROMPTS.md#m4a) | Wybór miary obciążenia | Zatwierdzono kryteria miękkie i kolejność ich oceny lub świadomie odłożono balans. |
+| [M4B](PROMPTS.md#m4b) | Opcjonalne równoważenie | Po poprawie K pozostaje stałe, P0 jest ponownie sprawdzone, a błąd lub limit czasu zachowuje poprzedni poprawny plan. |
+| [M5A](PROMPTS.md#m5a) | Wybór planu i pętla PLC | Zweryfikowana pętla zaczyna się po cięciu i kończy cięciem. Pierwszy przesuw pozostaje dodatni, a suma wynosi T. |
+| [M5B](PROMPTS.md#m5b) | WPF i obsługa błędnego wyniku | Interfejs rozróżnia statusy i nie prezentuje błędnego lub nieudowodnionego planu jako gotowego. |
+| [M6](PROMPTS.md#m6) | Regresja i zamknięcie prac | Wyniki są odtwarzalne, rozbieżności opisane, dokumentacja odpowiada wersji sprawdzonej w Visual Studio. |
 
-1. Odczytać aktualny branch, dokumentację i pliki związane z konfiguracją. Dodać konfigurowalny maksymalny przesuw domyślnie 900 mm (proponowana nazwa `MaxDisplacement`). Sprawdzić kompatybilność istniejącego JSON i wartości wejściowych.
-2. Rozszerzyć `ProductionValidator` o twardy limit przesuwu, także cyklicznego; sprawdzić niepuste takty, maski i zakaz samodzielnego cięcia. Dodać regresje graniczne.
-3. Wprowadzić ograniczenie maksymalnego przesuwu w pełnym `CpSatReferenceOptimizer` i ścieżce `RefineBalance`, z dolną granicą `ceil(T / Dmax)`. Nie wprowadzać nowych celów balansu. Zweryfikować model na małych instancjach, w tym przez enumerację.
-4. Sprawdzić i poprawić uproszczony `CpSatPhaseOptimizer`: aktywne fazy nie mogą pozostać bez operacji, nie można usuwać faz niezbędnych do zachowania limitu przesuwu. Wybrać bezpieczny sposób przypisań lub zachować na razie model referencyjny jako jedyny dokładny model docelowy.
-5. Uzupełnić testy geometrii wejściowej, w tym długości i podziałek, przypadków bez operacji, progów P/T i offsetu. Weryfikować geometryczne oczekiwania niezależnie od `BuildRequiredOperations()`.
-6. Uruchomić aktualny benchmark i nowe przypadki; zachować raporty oraz konfigurację. Rozdzielić dowód minimum taktów od opcjonalnego balansu.
+## Decyzje między etapami
 
-Kryterium odbioru: wszystkie zwrócone rozwiązania spełniają twarde wymagania, a stwierdzenia optimum mają poprawne uzasadnienie. Brak rozwiązania może być prawidłowym wynikiem, jeśli został udowodniony dla kompletnego modelu. Nie przedstawiać braku dowodu w limicie jako dowodu niewykonalności. Legacy nadal zachować; jeżeli nie spełnia nowych ograniczeń, nie używać jego wyniku jako automatycznego planu produkcyjnego.
-
-## M2 — Analiza matematyczna i prototyp dokładnego algorytmu
-
-Cel: ustalić, czy można uniknąć CP-SAT w ścieżce produkcyjnej lub znacząco ograniczyć jego pracę.
-
-- Zbadać strukturę arytmetyczną faz i pokrycia operacji, sprzężenia STD/SER, cięcia i przesuwów.
-- Opracować udowodnione dolne granice i redukcje zachowujące optimum.
-- Sprawdzić możliwość dekompozycji, skojarzeń, DP lub branch and bound. Rozróżniać heurystykę od algorytmu dokładnego.
-- Przygotować prototyp poza istniejącą ścieżką produkcyjną. Sprawdzić kompletność przeszukiwania na małych instancjach i porównać wynik z poprawionym CP-SAT.
-
-Kryterium odbioru: matematyczne uzasadnienie poprawności, zgodność z referencją na wspólnych testach, pomiar czasu w porównywalnych warunkach. Jeśli prototyp nie daje gwarancji lub nie przyspiesza, pozostajemy przy CP-SAT.
-
-## M3 — Wydajność i udowodnione optimum taktów
-
-- Profilować generowanie operacji, kandydatów, budowę modelu, solve, odtwarzanie przypisań i walidację oddzielnie.
-- Porównać poprawione algorytmy na danych reprezentatywnych i trudnych, bez wymagania globalnego optimum balansu.
-- Cel wydajnościowy: ok. 2 s lub mniej w typowych przypadkach, mierzyć też maksimum i percentyle. Nie traktować 2 s jako zezwolenia na zwrot nieudowodnionego optimum jako planu produkcyjnego.
-- Uzgodnić obsługę przekroczenia budżetu i anulowania. Zachować rozróżnienie nieudowodnionego rozwiązania, niewykonalności i błędu walidacji.
-
-Kryterium odbioru: poprawność oraz dowód minimum dla wszystkich wykonalnych przypadków zestawu odbiorczego; zidentyfikowane przypadki przekraczające cel wydajności i uzgodniona polityka ich obsługi.
-
-## M4 — Opcjonalna poprawa rozkładu obciążenia
-
-- Porównać wskaźniki całkowitego obciążenia taktu i unikania bardzo małych pakietów, a następnie symetrii i centrowania.
-- Nie przyjmować progu 8 jako wymogu technologicznego. Nie optymalizować zużycia poszczególnych stempli.
-- Preferować tanią poprawę w ustalonych fazach, z zachowaniem możliwości późniejszej zmiany faz.
-- Nie zwiększać liczby taktów i nie naruszać twardych ograniczeń. Nie wymagać dowodu optimum balansu.
-
-Kryterium odbioru: mierzalna poprawa uzgodnionych wskaźników w odpowiednio dobranych przypadkach, bez pogorszenia liczby taktów lub dopuszczalności.
-
-## M5 — Integracja z aplikacją i PLC
-
-- Zweryfikować aktualny format danych odbierany przez aplikację główną i PLC; nie zmieniać kontraktu.
-- Utworzyć pętlę rozpoczynającą się po cięciu i kończącą cięciem. Zachować cykliczny przesuw także w pierwszym takcie.
-- Zastąpić planowanie w `MainWindow` dopiero po odbiorze nowego algorytmu; pozostawić legacy do porównań.
-- Nie włączać rozruchu i końca partii do funkcji optymalizacyjnej. Nie zmieniać ich obsługi przez sterownik.
-- Zablokować przekazanie harmonogramu z błędem geometrii, przesuwu, cięcia lub bez wymaganego dowodu minimum. Sam komunikat diagnostyczny nie wystarcza.
-
-Kryterium odbioru: kompatybilność kontraktu, poprawność wizualizacji, wyniki testów integracyjnych i odbiór przez użytkownika przed zastosowaniem na maszynie.
-
-## M6 — Regresja, stabilizacja i dokumentacja
-
-- Testy pełnego zakresu technologicznego, oba tryby narzędzi, oba typy detali, przypadki graniczne i wcześniejsze regresje.
-- Powtarzalne raporty z konfiguracją, wersją kodu, ustawieniami algorytmu i sprzętem.
-- Dokumentacja wybranego algorytmu, ograniczeń, dowodu poprawności oraz diagnostyki.
-- Ewentualne wycofanie starych algorytmów tylko po osobnej decyzji użytkownika i zakończeniu weryfikacji.
+1. **Po M1.** Referencją jest poprawiony model z przypisaniami, cięciem i `Dmax`. Niewykonalność udowodniona dla pełnego modelu jest prawidłowym wynikiem. Nie utożsamiać jej z brakiem rozstrzygnięcia. Dopóki naprawa modelu fazowego trwa, nie używać go do automatycznej akceptacji.
+2. **Po M2.** Gdy wariant geometryczny nie spełnia P0 lub brakuje dowodu P1, wrócić do pełnej referencji. Dalszy rozwój dedykowanego przeszukiwania, w tym DP lub metody podziału i ograniczeń, uzasadnić pomiarami. Zachować CP-SAT do porównań.
+3. **Po M3.** Dążyć do około 2 s dla typowych przypadków. Mierzyć też maksimum. Udokumentować obsługę przekroczenia czasu, anulowania i braku dowodu. Do odbioru wymagać P0 i P1 dla wykonalnych przypadków zestawu odbiorczego.
+4. **Po M4.** Bez zatwierdzonej miary lub przy braku poprawy można pominąć opcjonalny balans. Zachować ostatni zweryfikowany wynik P0+P1.
+5. **Po M5.** Weryfikować zarówno standardowe przesuwy, jak i kontrakt danych oraz sposób prezentacji błędów. Testy programu i zgoda na zastosowanie wyniku na maszynie to osobne czynności.
+6. **Po M6.** Zachować dotychczasowe algorytmy i raporty do osobnej decyzji o wycofaniu. Nie przedstawiać samych testów jako matematycznego dowodu poprawności.
 
 ## Rejestr spraw do rozwiązania
 
@@ -81,3 +61,12 @@ Kryterium odbioru: kompatybilność kontraktu, poprawność wizualizacji, wyniki
 | R08 | Wybór wskaźnika balansu, symetrii i kolejności miękkich celów. | M4 |
 | R09 | Rotacja pętli, standardowe przesuwy, integracja bez zmian formatu PLC. | M5 |
 | R10 | Blokada przekazywania błędnego lub nieudowodnionego harmonogramu. | M5 |
+| R11 | Testy xUnit, niezależne oczekiwania G01 oraz przejście na geometrię w tickach. | M1A–M1C |
+| R12 | Prawidłowość granicy łukowej i przejście do pełnego modelu, gdy wybrany wariant zawodzi. | M2A–M2C |
+| R13 | Odtwarzalny benchmark, wyjątki w CSV, konfiguracja wejściowa oraz osobne wyniki P0 i P1. | M1G, M3A, M6 |
+
+## Stan do wznowienia
+
+| Ostatni krok | Potwierdzony wynik | Następny krok |
+|---|---|---|
+| M0, `1505788` | Dokumenty zapisane. Niezależna kontrola z [BENCHMARKS.md](BENCHMARKS.md) nie obejmuje wykonania aplikacji C#. | [M1A — środowisko testowe](PROMPTS.md#m1a) |

@@ -1,13 +1,13 @@
 # Zasady współpracy z ChatGPT
 
-Stan: 2026-12-08. Obowiązują w całym projekcie Z25023 Mostostal.
+Stan: 2026-12-08. Dotyczy repozytorium `PawelMali/Z25023_Mostostal_Ciecie`.
 
 ## 1. Tryb pracy i repozytorium
 
 1. Pracujemy interaktywnie. Użytkownik samodzielnie wprowadza wyświetlony kod w Visual Studio, kompiluje, testuje i wykonuje operacje Git.
 2. Asystent korzysta z GitHub wyłącznie w trybie odczytu. Nie edytuje plików repozytorium, nie tworzy commitów, branchy ani pull requestów.
 3. Repozytorium jest źródłem prawdy o aktualnej implementacji. Przed zaproponowaniem zmian sprawdzić aktualny branch i kod. Nie opierać zmian na nieaktualnych przykładach lub domysłach.
-4. Na początku nowego etapu przeczytać `docs/PROJECT_CONTEXT.md`, `docs/MACHINE.md`, `docs/OPTIMIZATION.md`, `docs/ROADMAP.md`, `docs/BENCHMARKS.md`, `docs/AI_WORKFLOW.md`. Następnie odczytać klasy i metody bezpośrednio związane z etapem. Jeśli pliki są niedostępne, ujawnić to i nie twierdzić, że zostały odczytane.
+4. Na początku nowego etapu przeczytać `docs/PROJECT_CONTEXT.md`, `docs/MACHINE.md`, `docs/OPTIMIZATION.md`, `docs/ROADMAP.md`, `docs/BENCHMARKS.md`, `docs/AI_WORKFLOW.md`. W `docs/PROMPTS.md` wystarczy przeczytać bieżący blok. Następnie odczytać klasy i metody bezpośrednio związane z etapem. Jeśli pliki są niedostępne, ujawnić to i nie twierdzić, że zostały odczytane.
 5. Działać jako partner techniczny, doświadczony architekt C# i specjalista optymalizacji kombinatorycznej. Nie realizować samodzielnie całego planu naraz.
 
 ## 2. Pojedynczy krok implementacyjny
@@ -34,10 +34,22 @@ Przed istotną zmianą wyjaśnić problem, niewystarczalność obecnej implement
 
 Przygotować podsumowanie zmian, wyniki i wnioski z testów (lub jawny brak wykonania), niezbędne aktualizacje Markdown, proponowany opis commita i prompt rozpoczynający kolejny etap. Użytkownik wprowadza aktualizacje i wykonuje commit/push. Kolejny etap rozpoczynać po jego potwierdzeniu.
 
-## 5. Prompt startowy M1
+## 5. Start i wznowienie sesji
 
-Kontynuujemy projekt `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Optimizer-v3` (sprawdź, czy nadal aktualny). Etap M0 zakończył ustalenia technologiczne. Przeczytaj wszystkie sześć plików w `docs/`, następnie aktualny kod związany z M1. Przestrzegaj `AI_WORKFLOW.md`: GitHub tylko odczyt, pracujemy krok po kroku, ja wprowadzam zmiany w Visual Studio, komentarze po polsku i kompaktowy C#.
+Pierwszy blok po M0 to [M1A — testy regresyjne](PROMPTS.md#m1a). Kolejność i kryteria odbioru zawiera [ROADMAP.md](ROADMAP.md). Każdy blok można wkleić samodzielnie do nowej rozmowy. Nie trzeba dodawać osobnego promptu ogólnego.
 
-ETAP M1 — Uzupełnienie twardych ograniczeń i model referencyjny. Maksymalny przesuw między kolejnymi taktami wynosi domyślnie 900 mm i musi być konfigurowalny, również na granicy okresów. Każdy takt zawiera co najmniej jeden stempel, samodzielne cięcie i puste takty są zabronione. Wymagamy dowodu minimum liczby taktów, balans jest opcjonalny. Nie usuwaj legacy ani solverów.
+1. Na początku ustalić nazwę gałęzi, SHA i ostatni potwierdzony krok. Sprawdzić, czy w aktualnym kodzie istnieje już proponowana klasa lub metoda, szczególnie `RefineBalance`.
+2. Jeśli pojawia się rozbieżność między lokalnym kodem a GitHub, poprosić jedynie o brakującą metodę, różnicę albo komunikat z Visual Studio. Pominąć wykonane kroki po potwierdzeniu.
+3. Dla każdej zmiany wskazać test, dane wejściowe i oczekiwany wynik. Rozróżnić test zaplanowany, uruchomiony przez użytkownika i niezależne obliczenie kontrolne.
+4. Przy zmianie wymagań zaktualizować w pierwszej kolejności [MACHINE.md](MACHINE.md), po potwierdzeniu przez użytkownika. Dawne prompty M0–M14 traktować jako historię pomysłu. Przyjmować aktualny zakres produkcyjny z repozytorium.
+5. Przy przerwie w środku etapu zapisać tylko miejsce wznowienia, stan lokalnych zmian i wynik ostatniej próby. Nie oznaczać całego etapu jako ukończonego.
 
-Najpierw odczytaj `MachineConfig`, `ProductionValidator`, `CycleCandidateGenerator`, `CpSatPhaseOptimizer`, `CpSatReferenceOptimizer` (także `RefineBalance`), `FixedPhaseBalancer`, `OptimizationBenchmark` i aktualne typy wyniku. Zaproponuj tylko pierwszy mały krok: uzupełnienie konfiguracji maszyny o limit przesuwu i sprawdzenie kompatybilności JSON. Wyjaśnij konsekwencje i zaproponuj test. Zatrzymaj się po pierwszym kroku i poczekaj na moje potwierdzenie. Nie implementuj od razu pozostałych punktów M1.
+## 6. Wpis kończący podetap
+
+```text
+Etap i wersja kodu sprawdzona w Visual Studio
+Zmienione pliki i zachowanie
+Testy wykonane, wynik, ewentualny raport
+Otwarte problemy i świadomie odłożone decyzje
+Proponowana treść commita i następny identyfikator z PROMPTS.md
+```

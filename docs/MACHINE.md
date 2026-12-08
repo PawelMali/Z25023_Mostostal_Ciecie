@@ -90,3 +90,14 @@ Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości pr
 - Starszy komentarz `CalculateHolePositions()` opisuje dodawanie promienia stempla, czego aktualny kod nie robi. Nie traktować komentarza jako wymagania.
 - Referencyjny parametr `allowCutOnly` jest opcją eksperymentalną, nie dopuszczalnym trybem produkcji.
 - Walidator musi docelowo sprawdzać także brak pustych taktów, maski zgodne z konfiguracją i pełne wymagania wejściowe. Komunikaty diagnostyczne UI nie zastępują blokady przekazania niepoprawnego planu.
+
+## 7. Jak sprawdzać zgodność implementacji
+
+Ustalenia M0 pozostają w mocy. Poniższe punkty opisują miejsca kontroli w kodzie z commita `1505788`.
+
+- **Precyzja wejścia.** `MainWindow.xaml.cs` formatuje granice gilotyny przez `F1`, po czym je parsuje. Dla wartości z dokładnością 0,01 mm testować pełny obieg JSON → UI → konfiguracja. Oczekiwany zakres ma być identyczny w symulacji i benchmarku.
+- **Konfiguracja awaryjna.** `MachineConfig.Load()` po błędzie odczytu zwraca konfigurację domyślną. Konstruktor okna zawiera również dawny zakres awaryjny, a `RunLegacyFuzzTestButton_Click` wpisuje go wprost. Rozróżnić nowy plik, brak nowego pola w poprawnym starszym JSON oraz błąd odczytu lub wartości. Raportować faktycznie użyte wartości.
+- **Przesuw.** Sprawdzać kolejność faz na osi fizycznej. Kolejność indeksów po transformacji modularnej algorytmu przedziałowego służy wyłącznie do pokrywania operacji.
+- **Interfejs.** `StandardDisplacement` pierwszego kroku musi zachować rzeczywisty przesuw przez granicę okresu. `StartupDisplacement` jest oddzielnym polem. Przed zmianami potwierdzić istniejące mapowanie w odbiorcy. Zakres M5 obejmuje pętlę produkcyjną i test zgodności formatu.
+
+Przypadki kontrolne dla granicy przesuwu i dokładności geometrii są w [BENCHMARKS.md](BENCHMARKS.md).

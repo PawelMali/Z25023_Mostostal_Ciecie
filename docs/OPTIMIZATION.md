@@ -67,7 +67,7 @@ Dla `T > Dmax`, każda aktywna faza musi mieć co najmniej jedną inną aktywną
 | `CycleCandidateGenerator` | Enumeracja faz i przypisań z zachowaniem typów narzędzi. Nie rozstrzyga dopuszczalności pełnego harmonogramu. |
 | `CpSatReferenceOptimizer.Optimize` | Model boolowski faz, cięcia i przypisań, dokładnie jedno przypisanie każdej operacji. Dwa etapy, limity 10 s na każdy solve w aktualnym kodzie. Nie uwzględnia jeszcze maksymalnego przesuwu. |
 | `CpSatPhaseOptimizer` | Model pokrycia zbioru operacji przez fazy; sprawdza brak konfliktów stempli, odtwarza przypisania zachłannie, zaczynając od fazy cięcia. Limit pierwszego solve domyślnie 1,5 s i budżet dalszych etapów 1,8 s lub tryb `unlimited`. |
-| `FixedPhaseBalancer` | Zmienia przypisania, zachowuje wszystkie fazy, liczbę taktów i fazę cięcia. Optimum lokalne względem ustalonych faz. |
+| `FixedPhaseBalancer` | Zmienia przypisania, zachowuje wszystkie fazy, liczbę taktów i fazę cięcia. Może udowodnić optimum dla ustalonych faz. Sprawdzić `FixedPhaseBalanceOptimal`. |
 | `CpSatReferenceOptimizer.RefineBalance` | Zmienia fazy i przypisania przy ustalonej minimalnej liczbie taktów, z ograniczeniem pogorszenia funkcji balansu. |
 
 Aktualna funkcja balansu to `(MaxPunches + 1) * suma kar za małe samodzielne pakiety + rozpiętość STD + rozpiętość SER`. Progi wynoszą połowę pojemności strefy zaokrągloną w górę. Rozpiętości liczone są tylko dla niezerowych pakietów danej strefy. Wynik nie mierzy wprost sił, ich momentów ani zużycia poszczególnych narzędzi. Zachować funkcję jako historyczny punkt odniesienia, nie jako docelowy wymóg.
@@ -80,7 +80,7 @@ Dla wybranego zbioru faz, przy potwierdzonym braku konfliktów fizycznego stempl
 
 Model referencyjny, również w `RefineBalance`, musi otrzymać identyczne twarde ograniczenia przesuwów. Balancer ustalonych faz nie zmienia odległości, ale jego wejście i wynik muszą być prawidłowe.
 
-## 6. Alternatywa bez CP-SAT
+## 6. Możliwości przyspieszenia modelu
 
 Badamy strukturę problemu i możliwość wyspecjalizowanego algorytmu dokładnego. CP-SAT pozostaje punktem odniesienia, nie wymogiem produkcyjnym. Propozycje do oceny:
 
@@ -104,6 +104,50 @@ STD i SER generują porównywalne siły. Propozycje wskaźników do porównania,
 
 ## 8. Interpretacja wyników i dowód
 
-`Feasible` oznacza rozwiązanie modelu, a nie potwierdzenie prawidłowości procesu. Niezależna walidacja technologiczna jest obowiązkowa. `CycleCountOptimal` oznacza dowód minimalnej liczby taktów dla właściwego kompletnego modelu (status solvera albo osiągnięcie udowodnionej granicy). `FixedPhaseBalanceOptimal` nie jest dowodem globalnego optimum balansu. Obecne `OptimizationStatus.Optimal` łączy dowody liczby taktów i balansu; docelowo raport musi rozdzielać te właściwości, nie uzależniać dopuszczenia planu od globalnego balansu.
+`Feasible` oznacza rozwiązanie modelu, a nie potwierdzenie prawidłowości procesu. Niezależna walidacja technologiczna jest obowiązkowa. W M0 `CycleCountOptimal` dotyczy modelu, który nie uwzględnia jeszcze `Dmax`. Docelowo oznacza dowód minimalnej liczby taktów dla kompletnych wymagań, uzyskany z wyniku solvera lub osiągnięcia udowodnionej granicy przez poprawny plan. `FixedPhaseBalanceOptimal` nie jest dowodem globalnego optimum balansu. Obecne `OptimizationStatus.Optimal` łączy dowody liczby taktów i balansu; docelowo raport musi rozdzielać te właściwości, nie uzależniać dopuszczenia planu od globalnego balansu.
 
 Wersja produkcyjna wymaga poprawnego harmonogramu i dowodu P1. Jeżeli limit obliczeń zostanie osiągnięty bez dowodu, nie wolno przedstawiać wyniku jako optimum ani automatycznie dopuszczać go do produkcji. Dokładna polityka komunikatu, ewentualnego dalszego obliczania i anulowania pozostaje do uzgodnienia przed integracją. Cel ok. 2 s jest celem wydajności, nie bezwzględnym timeoutem pozwalającym pominąć dowód.
+
+## 9. Algorytm przedziałowy i dowód minimum w pełnym modelu
+
+### Dwa porządki faz
+
+Dla jednej operacji, pierwszego zgodnego narzędzia i `m` kolejnych pozycji w strefie dopuszczalne fazy mają postać `(a + j·s) mod T` dla `0 ≤ j < m`. Wartość `a` zawiera fizyczny offset, a `s` oznacza skok **narzędzi**. Wymagane są dodatnie `T` i `s`, wspólny skok oraz spójne zakresy indeksów w strefach. Dla każdej operacji zweryfikować równość zbioru faz z `CycleCandidateGenerator` oraz zachować wszystkie możliwe przypisania fizyczne.
+
+1. Wyliczyć `g = NWD(T, s)`, `N = T/g` i klasę reszty `r = a mod g`. Stosować dodatnią resztę.
+2. Dla `N > 1` wyliczyć odwrotność modularną `u` liczby `s/g` modulo `N`. Istnieje, gdyż `NWD(s/g, N) = 1`.
+3. Fazę fizyczną `f` przeliczyć na indeks `q = (((f − r)/g)·u) mod N`. Powrót do osi fizycznej daje `f = (r + q·s) mod T`. Kolejny stempel zwiększa indeks o jeden. Używać kontrolowanej arytmetyki całkowitej.
+4. Operacja zajmuje na okręgu `min(m, N)` kolejnych punktów, wliczając początek. Dla `N = 1` istnieje tylko indeks 0. Jeśli `m ≥ N`, powtórzone fazy scalić do celów pokrycia, zachowując alternatywy stempli do przypisania dokładnie jednej operacji.
+
+Przykład w tickach dla `T = 99 900` i `s = 3330` daje `N = 30`. Dla `T = 100 000` ten sam skok daje `g = 10` i `N = 10 000`. Przeskok o jeden indeks na okręgu nie określa następnego fizycznego taktu. Po odtworzeniu faz zawsze sortować je w rosnącym porządku fizycznym i kontrolować przerwę przez zero.
+
+### Co rozwiązuje sam algorytm
+
+W problemie uproszczonym wymagamy pokrycia każdej operacji i obecności fazy dopuszczającej cięcie. Pomijamy `Dmax` i na tym etapie nie wymuszamy odrębnej operacji dla każdej wybranej fazy. Każdy plan spełniający P0 spełnia również te słabsze warunki. Dlatego dokładne minimum uproszczonego problemu jest **dolną granicą** dla pełnego modelu.
+
+- **Bez wymuszenia cięcia w grupie.** Wybrać dowolny wymagany łuk, rozważyć każdy jego punkt jako ustalony i usunąć wszystkie trafione łuki. Każde pokrycie zawiera któryś z tych punktów. Po rozcięciu okręgu w ustalonym punkcie pozostałe łuki są przedziałami liniowymi.
+- **Na prostej.** Wybrać najwcześniejszy prawy koniec i usunąć trafione przedziały. W dowolnym optimum punkt trafiający przedział o tym końcu można przesunąć do jego prawego końca bez utraty trafienia pozostałych przedziałów zawierających ten punkt. Powtórzenie daje minimum.
+- **Z wymuszeniem cięcia.** W roli punktu ustalonego sprawdzić każdą kandydacką fazę grupy pozwalającą na cięcie. Faza musi mieć dostępny stempel. Jeżeli grupa nie zawiera takiej fazy, nie może obsłużyć cięcia.
+- **Złożenie.** Dla każdej grupy policzyć minimum `b_r` oraz minimum z cięciem `c_r`. Dolna granica z cięciem to `LB_arc = suma(b_r) + min(c_r − b_r)` po grupach z dopuszczalnym cięciem. Wystarczy jedna grupa z wyróżnionym cięciem. Pozostałe mogą zawierać fazy zdolne do cięcia przy wyłączonej gilotynie. Brak jakiejkolwiek fazy cięcia dowodzi niewykonalności tylko przy kompletnej enumeracji kandydatów i poprawnych danych.
+
+### Kiedy wolno zakończyć optymalizację
+
+Przyjąć `LB_full = max(LB, LB_arc)`, jeśli obie granice są udowodnione dla tych samych wymagań. Nie dodawać ich do siebie. Dla planu z `K` taktami sprawdzić pełne pokrycie, skojarzenie lub pełny przydział, maski, cięcie, geometrię i wszystkie przesuwy.
+
+| Wynik | Decyzja |
+|---|---|
+| P0 spełnione i `K = LB_full` | Minimum udowodnione, ponieważ żaden plan P0 nie ma mniej niż `LB_full` taktów. |
+| P0 spełnione i `K > LB_full` | Plan jest górną granicą lub podpowiedzią. Do P1 brakuje dowodu. |
+| Wybrany wariant łuków nie spełnia P0 | Zbadać inne warianty lub rozwiązać pełny model. Samo odrzucenie jednego pokrycia niczego nie dowodzi o wykonalności całego problemu. |
+| Transformacja nie obsługuje przypadku | Pominąć tę granicę i wykorzystać poprawiony model referencyjny. |
+| Przekroczony czas bez dowodu | Zachować diagnostykę. Wstrzymać akceptację produkcyjną. |
+
+**Przykład.** Bez SER, dla `L = 895 mm`, `ML = MP = 420 mm`, `HolePitch = 33,3 mm`, obie operacje można pokryć jednym taktem. Jego przesuw cykliczny wyniósłby jednak 901 mm. Pełny model potrzebuje dwóch taktów. Dla marginesów po 440 mm pozostaje jedna operacja, która nie może obsłużyć dwóch niepustych taktów. Szczegóły podaje [zestaw regresji](BENCHMARKS.md).
+
+### Uproszczony CP-SAT po wprowadzeniu limitu
+
+Do `CpSatReferenceOptimizer.Optimize` i `RefineBalance` dodać te same ograniczenia następnika z sekcji 3. Pełny model przypisań pozostaje drogą rozstrzygania przypadków, w których szybka ścieżka nie daje dowodu.
+
+W `CpSatPhaseOptimizer` po wyborze faz sprawdzić skojarzenie z sekcji 5. Przy braku skojarzenia nie usuwać fazy zachłannie. Można wrócić do pełnego modelu albo kontynuować wyszukiwanie po dodaniu poprawnego ograniczenia. Przykładowo, jeżeli zbiór faz `S` ma tylko `|N(S)| < |S|` dostępnych różnych operacji w całym grafie wejściowym, każdy poprawny plan spełnia `suma(active[f] dla f w S) ≤ |N(S)|`. Każda wybrana faza zużywa co najmniej jedną odrębną operację. Nie stosować ograniczenia na podstawie samego niepowodzenia zachłannego przydziału. Samo skojarzenie nie wystarcza w razie konfliktów fizycznych stempli.
+
+Algorytm zwracający jedynie minimum pokrycia nie może oznaczyć pełnego wyniku jako `CycleCountOptimal` bez sprawdzenia warunków powyżej. W `RefineBalance` nie wolno przenosić dowodu z błędnego wejścia. Po zmianie faz zweryfikować ponownie P0 i zachowanie K.
