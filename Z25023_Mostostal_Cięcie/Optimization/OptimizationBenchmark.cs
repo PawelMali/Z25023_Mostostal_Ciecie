@@ -17,7 +17,7 @@ public class OptimizationBenchmark
         _machine = machine;
     }
 
-    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false)
+    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false)
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
@@ -65,10 +65,15 @@ public class OptimizationBenchmark
             "Classification",
             "Error",
             "InitialBalanceScore",
-            "FixedPhaseBalanceOptimal");
+            "FixedPhaseBalanceOptimal",
+            "FixedPhaseBalanceScore",
+            "GlobalBalanceSolverSeconds",
+            "StandardLoads",
+            "SerrationLoads");
 
         foreach (var detail in testCases)
         {
+            Debug.WriteLine($"START {completed + 1}/{testCases.Count} | L={detail.Length:F2} | P={detail.HolePitch:F2} | Typ={detail.Type}");
             var watch = Stopwatch.StartNew();
 
             try
@@ -78,14 +83,14 @@ public class OptimizationBenchmark
                 var candidates = generator.Generate(detail, operations);
 
                 var result = phaseOnly
-                    ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases)
+                    ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited)
                     : optimizer.Optimize(detail, operations, candidates);
 
                 watch.Stop();
 
                 bool coverageOK = result.HasSolution && CheckOperationCoverage(operations, result);
 
-                bool isOptimal = phaseOnly ? result.CycleCountOptimal : result.Status == OptimizationStatus.Optimal;
+                bool isOptimal = phaseOnly && !unlimited ? result.CycleCountOptimal : result.CycleCountOptimal && result.BalanceOptimal;
 
                 var validationErrors = result.HasSolution ? ValidateResult(detail, result) : new List<string>();
 
@@ -148,7 +153,11 @@ public class OptimizationBenchmark
                     classification,
                     string.Join(" | ", validationErrors),
                     result.InitialBalanceScore,
-                    result.FixedPhaseBalanceOptimal);
+                    result.FixedPhaseBalanceOptimal,
+                    result.FixedPhaseBalanceScore,
+                    result.GlobalBalanceSolverSeconds,
+                    string.Join(",", result.Cycles.Select(c => c.StandardPunchCount)),
+                    string.Join(",", result.Cycles.Select(c => c.SerrationPunchCount)));
             }
             catch (Exception ex)
             {

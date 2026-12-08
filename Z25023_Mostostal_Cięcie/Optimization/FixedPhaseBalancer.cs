@@ -129,10 +129,10 @@ public class FixedPhaseBalancer
         if (remainingSeconds <= 0)
             return (originalCycles, 0, false);
 
-        var solver = new CpSolver
-        {
-            StringParameters = FormattableString.Invariant($"max_time_in_seconds:{remainingSeconds}")
-        };
+        var solver = new CpSolver();
+
+        if (!double.IsPositiveInfinity(remainingSeconds))
+            solver.StringParameters = FormattableString.Invariant($"max_time_in_seconds:{remainingSeconds}");
 
         var status = solver.Solve(model);
         double solverSeconds = solver.WallTime();

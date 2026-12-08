@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Google.OrTools.Sat;
 using System.Diagnostics;
+using Z25023_Mostostal_Cięcie.Optimization.Reference;
 
 namespace Z25023_Mostostal_Cięcie.Core.Optimization;
 
@@ -15,9 +16,10 @@ public class CpSatPhaseOptimizer
         _machine = machine;
     }
 
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5, bool balanceFixedPhases = false)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false)
     {
         var watch = Stopwatch.StartNew();
+        double maxTotalSeconds = unlimited ? double.PositiveInfinity : 1.8;
 
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
 
@@ -73,10 +75,10 @@ public class CpSatPhaseOptimizer
             throw new InvalidOperationException(validationError);
 
         // 5. Uruchomienie solvera.
-        var solver = new CpSolver
-        {
-            StringParameters = FormattableString.Invariant($"max_time_in_seconds:{maxSeconds}")
-        };
+        var solver = new CpSolver();
+
+        if (!unlimited)
+            solver.StringParameters = FormattableString.Invariant($"max_time_in_seconds:{maxSeconds}");
 
         var status = solver.Solve(model);
 
@@ -134,7 +136,7 @@ public class CpSatPhaseOptimizer
 
         if (balanceFixedPhases)
         {
-            var balanced = balancer.Balance(cycles, candidates, watch, maxTotalSeconds: 1.8);
+            var balanced = balancer.Balance(cycles, candidates, watch, maxTotalSeconds);
 
             cycles = balanced.Cycles;
             solverTime += balanced.SolverSeconds;
@@ -146,7 +148,7 @@ public class CpSatPhaseOptimizer
         Debug.WriteLine($"BALANS: {initialBalanceScore} -> {finalBalanceScore} | Czas: {watch.Elapsed.TotalMilliseconds:F2} ms");
 
         // 8. Zwrócenie wyniku.
-        return new OptimizationResult(
+        var result = new OptimizationResult(
             Status: OptimizationStatus.Feasible,
             PeriodTicks: periodTicks,
             KnifePositionTicks: knifePositions[cutIndex],
@@ -159,8 +161,23 @@ public class CpSatPhaseOptimizer
             BalanceOptimal = finalBalanceScore == 0,
             BalanceScore = finalBalanceScore,
             InitialBalanceScore = initialBalanceScore,
+            FixedPhaseBalanceScore = balanceFixedPhases ? finalBalanceScore : null,
             FixedPhaseBalanceOptimal = fixedPhaseBalanceOptimal
         };
+
+        // 9. Opcjonalne globalne równoważenie.
+        if (refineGlobalBalance && result.CycleCountOptimal && !result.BalanceOptimal)
+        {
+            var globalOptimizer = new CpSatReferenceOptimizer(_machine);
+            result = globalOptimizer.RefineBalance(result, operations, candidates, watch, maxTotalSeconds);
+        }
+
+        Debug.WriteLine($"FINAL BALANCE: {result.BalanceScore} | Łączny czas: {watch.Elapsed.TotalMilliseconds:F2} ms");
+
+        if (result.CycleCountOptimal && result.BalanceOptimal)
+            result = result with { Status = OptimizationStatus.Optimal };
+
+        return result;
     }
 
     private long? FindKnifePosition(long phaseTicks, long periodTicks)

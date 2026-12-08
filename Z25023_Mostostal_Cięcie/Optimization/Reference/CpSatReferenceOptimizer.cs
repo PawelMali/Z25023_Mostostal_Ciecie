@@ -4,6 +4,7 @@ using System.Linq;
 using Google.OrTools.Sat;
 using Z25023_Mostostal_Cięcie.Core;
 using Z25023_Mostostal_Cięcie.Core.Optimization;
+using System.Diagnostics;
 
 namespace Z25023_Mostostal_Cięcie.Optimization.Reference;
 
@@ -709,6 +710,136 @@ public class CpSatReferenceOptimizer
             BalanceScore = finalBalanceScore,
             TheoreticalMinimumBalance =
                 theoreticalMinimumBalance
+        };
+    }
+
+    public OptimizationResult RefineBalance(OptimizationResult incumbent, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, Stopwatch watch, double maxTotalSeconds)
+    {
+        if (!incumbent.HasSolution || !incumbent.CycleCountOptimal)
+            return incumbent;
+
+        if (watch.Elapsed.TotalSeconds >= maxTotalSeconds)
+            return incumbent;
+
+        var balancer = new FixedPhaseBalancer(_machine);
+
+        long initialScore = balancer.CalculateBalanceScore(incumbent.Cycles);
+        int minimumBalance = CalculateTheoreticalMinimumBalance(operations, candidates, incumbent.CycleCount);
+
+        // Jeżeli osiągnęliśmy matematyczną dolną granicę, solver nie jest potrzebny.
+        if (initialScore == minimumBalance)
+        {
+            return incumbent with
+            {
+                Status = OptimizationStatus.Optimal,
+                BalanceOptimal = true,
+                TheoreticalMinimumBalance = minimumBalance
+            };
+        }
+
+        var model = new CpModel();
+        var decisions = BuildDecisions(model, candidates);
+
+        AddCycleActivationConstraints(model, decisions, false);
+        AddPunchCapacityConstraints(model, decisions);
+        AddOperationCoverageConstraints(model, operations, decisions);
+
+        var knifePositions = AddKnifeConstraints(model, decisions, incumbent.PeriodTicks);
+
+        // Blokujemy wcześniej wyznaczoną optymalną liczbę taktów.
+        var totalCycles = LinearExpr.Sum(decisions.Select(c => c.Active));
+        model.Add(totalCycles == incumbent.CycleCount);
+
+        // Optymalizujemy wyłącznie zbalansowanie pakietów.
+        var objective = BuildBalanceObjective(model, decisions);
+
+        model.Add(objective >= minimumBalance);
+        model.Add(objective <= initialScore);
+        model.Minimize(objective);
+
+        // Gotowe rozwiązanie początkowe z drugiego etapu.
+        var incumbentByPhase = incumbent.Cycles.ToDictionary(c => c.PhaseTicks);
+
+        foreach (var decision in decisions)
+        {
+            bool isActive = incumbentByPhase.TryGetValue(decision.Candidate.PhaseTicks, out var cycle);
+
+            model.AddHint(decision.Active, isActive ? 1 : 0);
+            model.AddHint(decision.Cut, cycle?.IsCutActive == true ? 1 : 0);
+
+            var assigned = cycle?.Assignments.ToHashSet() ?? new HashSet<OperationAssignment>();
+
+            foreach (var assignment in decision.Assignments)
+                model.AddHint(assignment.Selected, assigned.Contains(assignment.Assignment) ? 1 : 0);
+        }
+
+        string validationError = model.Validate();
+
+        if (!string.IsNullOrEmpty(validationError))
+            throw new InvalidOperationException(validationError);
+
+        // Budowa modelu również zużywa dostępny budżet czasu.
+        double remainingSeconds = maxTotalSeconds - watch.Elapsed.TotalSeconds;
+
+        if (remainingSeconds <= 0)
+            return incumbent;
+
+        var solver = new CpSolver();
+
+        if (!double.IsPositiveInfinity(remainingSeconds))
+            solver.StringParameters = FormattableString.Invariant($"max_time_in_seconds:{remainingSeconds}");
+
+        var status = solver.Solve(model);
+        double solverSeconds = solver.WallTime();
+
+        var result = incumbent with
+        {
+            SolverTimeSeconds = incumbent.SolverTimeSeconds + solverSeconds,
+            GlobalBalanceSolverSeconds = solverSeconds,
+            TheoreticalMinimumBalance = minimumBalance
+        };
+
+        if (status != CpSolverStatus.Optimal && status != CpSolverStatus.Feasible)
+            return result;
+
+        // Odczyt nowego harmonogramu.
+        var cycles = decisions
+            .Where(c => solver.Value(c.Active) == 1)
+            .Select(c => new OptimizedCycle(
+                c.Candidate.PhaseTicks,
+                c.Assignments.Where(a => solver.Value(a.Selected) == 1).Select(a => a.Assignment).ToArray(),
+                solver.Value(c.Cut) == 1))
+            .OrderBy(c => c.PhaseTicks).ToArray();
+
+        long finalScore = balancer.CalculateBalanceScore(cycles);
+
+        // Nie akceptujemy pogorszenia wyniku.
+        if (cycles.Length != incumbent.CycleCount || finalScore > initialScore)
+            return result;
+
+        bool balanceOptimal = status == CpSolverStatus.Optimal || finalScore == minimumBalance;
+
+        Debug.WriteLine($"GLOBAL BALANCE: {initialScore} -> {finalScore} | Czas: {solverSeconds:F4} s | Status: {status}");
+
+        // Przy identycznej jakości zachowujemy dotychczasowy harmonogram.
+        if (finalScore == initialScore)
+        {
+            return result with
+            {
+                BalanceOptimal = balanceOptimal,
+                Status = balanceOptimal ? OptimizationStatus.Optimal : OptimizationStatus.Feasible
+            };
+        }
+
+        var cutCycle = cycles.Single(c => c.IsCutActive);
+
+        return result with
+        {
+            Cycles = cycles,
+            KnifePositionTicks = knifePositions[cutCycle.PhaseTicks],
+            BalanceScore = finalScore,
+            BalanceOptimal = balanceOptimal,
+            Status = balanceOptimal ? OptimizationStatus.Optimal : OptimizationStatus.Feasible
         };
     }
 
