@@ -94,45 +94,35 @@ public class ProductionLogic
     }
 
     /// <summary>
-    /// WYZNACZANIE WSPÓŁRZĘDNYCH OTWORÓW: Oblicza idealne rozmieszczenie otworów na detalu (względem jego własnego zera).
-    /// 
-    /// Matematyka:
-    /// Aby zachować fizyczny margines krawędzi (nie przeciąć obwodu detalu), środek stempla (TCP) 
-    /// musi być odsunięty o promień narzędzia: r = PunchWidth / 2.0.
-    /// 
-    /// Bezpieczny Margines = M + r.
-    /// Przestrzeń Robocza (L_dost) = L_detalu - (M_prawy + r) - (M_lewy + r).
-    /// Ilość Otworów (N) = Floor(L_dost / P_otworu) + 1.
-    /// Pozycja i-tego otworów: X(i) = (M_prawy + r) + (i * P_otworu).
+    /// Wyznacza pozycje otworów standardowych na detalu.
+    /// Lewy margines jest stały, a prawy przejmuje resztę podziałki.
+    /// Obliczenia wykonywane są w jednostkach 0,01 mm.
     /// </summary>
     public List<double> CalculateHolePositions(DetailConfig detail)
     {
         var positions = new List<double>();
 
-        double centerMarginRight = detail.MarginRight;
-        double centerMarginLeft = detail.MarginLeft;
-        double availableLength = Math.Round(detail.Length - centerMarginRight - centerMarginLeft, 2);
+        long length = PositionMath.ToTicks(detail.Length);
+        long marginLeft = PositionMath.ToTicks(detail.MarginLeft);
+        long marginRight = PositionMath.ToTicks(detail.MarginRight);
+
+        long availableLength = length - marginRight - marginLeft;
 
         if (availableLength < 0) return positions;
-        if (detail.HolePitch <= 0) throw new ArgumentException("Skok otworów musi być większy od zera.");
 
-        int numberOfIntervals = (int)Math.Floor(availableLength / detail.HolePitch);
-        int numberOfHoles = numberOfIntervals + 1;
+        long pitch = PositionMath.ToTicks(detail.HolePitch);
 
-        //for (int i = 0; i < numberOfHoles; i++)
-        //{
-        //    positions.Add(centerMarginRight + (i * detail.HolePitch));
-        //}
+        if (pitch <= 0) throw new ArgumentException("Skok otworów musi być większy od zera.");
 
-        // NOWA LOGIKA: Baza odwrócona. Sztywny jest lewy margines (na końcu detalu względem kierunku X maszyny).
-        // Najbardziej lewy otwór znajdzie się na pozycji: (Length - MarginLeft).
-        // Najpierw wyliczamy, o ile musi przesunąć się prawy margines, by przejąć całą resztę (remainder).
-        double actualMarginRight = detail.Length - centerMarginLeft - (numberOfIntervals * detail.HolePitch);
+        long numberOfIntervals = availableLength / pitch;
+        long numberOfHoles = numberOfIntervals + 1;
 
-        for (int i = 0; i < numberOfHoles; i++)
+        // Prawy margines przejmuje całą resztę podziałki.
+        long actualMarginRight = length - marginLeft - numberOfIntervals * pitch;
+
+        for (long i = 0; i < numberOfHoles; i++)
         {
-            // Startujemy od wyliczonego, powiększonego prawego marginesu
-            positions.Add(actualMarginRight + (i * detail.HolePitch));
+            positions.Add(PositionMath.ToMillimeters(actualMarginRight + i * pitch));
         }
 
         return positions;
@@ -816,6 +806,7 @@ public class ProductionLogic
     /// <summary>
     /// Generuje fizyczne pozycje seratacji na jednolitej siatce.
     /// Zachowuje reguły technologiczne marginesów dla typów P i T.
+    /// Obliczenia wykonywane są w jednostkach 0,01 mm.
     /// </summary>
     public List<double> CalculateSerrationPositions(DetailConfig detail, List<double> standardPositions)
     {
@@ -824,70 +815,53 @@ public class ProductionLogic
         if (standardPositions.Count == 0)
             return serrations;
 
-        double pitch = _machine.SerrationPitch;
-        double radius = _machine.SerrationWidth / 2.0;
+        long length = PositionMath.ToTicks(detail.Length);
+        long pitch = PositionMath.ToTicks(_machine.SerrationPitch);
+        long width = PositionMath.ToTicks(_machine.SerrationWidth);
 
-        if (!double.IsFinite(pitch) || pitch <= 0)
-        {
+        if (pitch <= 0)
             throw new ArgumentException("Nieprawidłowa podziałka seratacji.");
-        }
 
         // Faza siatki seratacji wynikająca z fizycznego przesunięcia narzędzia.
-        double offset = PositionMath.ToMillimeters(PositionMath.PositiveModulo(-PositionMath.ToTicks(_machine.SerrationToolOffsetX),PositionMath.ToTicks(pitch)));
+        long offset = PositionMath.PositiveModulo(-PositionMath.ToTicks(_machine.SerrationToolOffsetX), pitch);
 
         if (standardPositions.Count > 1)
         {
-            double ratio = detail.HolePitch / pitch;
+            long standardPitch = PositionMath.ToTicks(detail.HolePitch);
 
-            if (!double.IsFinite(ratio) ||
-                Math.Abs(ratio - Math.Round(ratio)) > 0.000001)
-            {
+            if (standardPitch % pitch != 0)
                 throw new ArgumentException("Podziałka otworowania nie jest wielokrotnością podziałki seratacji.");
-            }
         }
 
-        double anchorFirst = standardPositions.First();
-        double anchorLast = standardPositions.Last();
+        long anchorFirst = PositionMath.ToTicks(standardPositions.First());
+        long anchorLast = PositionMath.ToTicks(standardPositions.Last());
 
-        // Rzeczywiste marginesy otworowania standardowego
-        double actualMarginRight = anchorFirst;
-        double actualMarginLeft = detail.Length - anchorLast;
+        // Rzeczywiste marginesy otworowania standardowego.
+        long actualMarginRight = anchorFirst;
+        long actualMarginLeft = length - anchorLast;
 
-        // Progi technologiczne dla typów P i T
-        double baseThreshold = detail.Type == CuttingType.P
-            ? 10.0
-            : 20.5;
+        // Progi technologiczne dla typów P i T.
+        long baseThreshold = PositionMath.ToTicks(detail.Type == CuttingType.P ? 10.0 : 20.5);
 
-        // Dodajemy seratacje od prawej strony
-        int rightSerrationsCount = actualMarginRight < baseThreshold
-            ? 0
-            : (int)Math.Floor(
-                (actualMarginRight - baseThreshold) / pitch) + 1;
+        // Liczba oczek seratacji w marginesach.
+        long rightSerrationsCount = actualMarginRight < baseThreshold ? 0 : (actualMarginRight - baseThreshold) / pitch + 1;
+        long leftSerrationsCount = actualMarginLeft < baseThreshold ? 0 : (actualMarginLeft - baseThreshold) / pitch + 1;
 
-        // Lewa strona
-        int leftSerrationsCount = actualMarginLeft < baseThreshold
-            ? 0
-            : (int)Math.Floor(
-                (actualMarginLeft - baseThreshold) / pitch) + 1;
+        // Liczba oczek pomiędzy skrajnymi otworami standardowymi.
+        long middleSerrationsCount = (anchorLast - anchorFirst) / pitch;
 
-        // Liczba punktów seratacji pomiędzy skrajnymi
-        // otworami standardowymi
-        int middleSerrationsCount = (int)Math.Round(
-            (anchorLast - anchorFirst) / pitch);
+        // Jednolita siatka seratacji dla całego detalu.
+        long firstIndex = -rightSerrationsCount;
+        long endIndex = middleSerrationsCount + leftSerrationsCount;
 
-        // Jednolita siatka seratacji dla całego detalu
-        int firstIndex = -rightSerrationsCount;
-        int endIndex = middleSerrationsCount + leftSerrationsCount;
-
-        for (int k = firstIndex; k < endIndex; k++)
+        for (long k = firstIndex; k < endIndex; k++)
         {
-            double serrationX = anchorFirst + k * pitch + offset;
+            long serrationX = anchorFirst + k * pitch + offset;
 
-            // Kontrola fizycznych krawędzi detalu
-            if (serrationX >= radius &&
-                serrationX <= detail.Length - radius)
+            // Kontrola fizycznych krawędzi bez zaokrąglania połowy szerokości oczka.
+            if (2 * serrationX >= width && 2 * (length - serrationX) >= width)
             {
-                serrations.Add(serrationX);
+                serrations.Add(PositionMath.ToMillimeters(serrationX));
             }
         }
 
