@@ -27,13 +27,19 @@ public class ProductionValidator
             return errors;
         }
 
+        if (_machine.MaxPunches is < 1 or > 32)
+        {
+            errors.Add("Liczba stempli poza zakresem maski PLC.");
+            return errors;
+        }
+
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+        uint allowedMask = _machine.MaxPunches == 32 ? uint.MaxValue : (1u << _machine.MaxPunches) - 1u;
 
         // 1. Geometria wymagana.
         var logic = new ProductionLogic(_machine);
-
         var requiredOperations = logic.BuildRequiredOperations(detail);
-
         var expected = requiredOperations.GroupBy(o => (o.Kind, X: PositionMath.ToTicks(o.PhysicalX))).ToDictionary(g => g.Key, g => g.Count());
 
         // 2. Geometria rzeczywiście wykonana.
@@ -41,28 +47,38 @@ public class ProductionValidator
 
         foreach (var step in steps)
         {
+            // Zakaz pustych taktów, również samodzielnego cięcia.
+            if (step.PunchesMask == 0)
+            {
+                errors.Add(step.IsCutActive
+                    ? $"Takt {step.StepNumber}: cięcie bez aktywnych stempli."
+                    : $"Takt {step.StepNumber}: pusty takt.");
+            }
+
+            // Kontrola bitów spoza zakresu dostępnych stempli.
+            uint invalidMask = step.PunchesMask & ~allowedMask;
+
+            if (invalidMask != 0)
+            {
+                errors.Add($"Takt {step.StepNumber}: niedozwolone bity maski stempli 0x{invalidMask:X8}.");
+            }
+
             long deltaTicks = PositionMath.ToTicks(step.Delta);
 
             for (int i = 0; i < _machine.MaxPunches; i++)
             {
-                // Czy stempel jest aktywny?
                 if ((step.PunchesMask & (1u << i)) == 0)
                     continue;
 
                 long punchTicks = PositionMath.ToTicks(_machine.GetPhysicalPunchPosition(i));
-
                 long absoluteX = deltaTicks - punchTicks;
-
                 long detailX = PositionMath.PositiveModulo(absoluteX, periodTicks);
 
-                OperationKind kind =  _machine.IsSerrationPunch(i)
-                    ? OperationKind.Serration
-                    : OperationKind.Standard;
+                OperationKind kind = _machine.IsSerrationPunch(i) ? OperationKind.Serration : OperationKind.Standard;
 
                 var key = (Kind: kind, X: detailX);
 
                 actual.TryGetValue(key, out int count);
-
                 actual[key] = count + 1;
             }
         }
@@ -74,10 +90,7 @@ public class ProductionValidator
 
             if (actualCount < item.Value)
             {
-                errors.Add(
-                    $"Brakujące: {item.Key.Kind}, " +
-                    $"X={PositionMath.ToMillimeters(item.Key.X):F2} mm, " +
-                    $"brakuje: {item.Value - actualCount}");
+                errors.Add($"Brakujące: {item.Key.Kind}, X={PositionMath.ToMillimeters(item.Key.X):F2} mm, brakuje: {item.Value - actualCount}");
             }
         }
 
@@ -88,17 +101,11 @@ public class ProductionValidator
 
             if (expectedCount == 0)
             {
-                errors.Add(
-                    $"Nieplanowane: {item.Key.Kind}, " +
-                    $"X={PositionMath.ToMillimeters(item.Key.X):F2} mm, " +
-                    $"liczba: {item.Value}");
+                errors.Add($"Nieplanowane: {item.Key.Kind}, X={PositionMath.ToMillimeters(item.Key.X):F2} mm, liczba: {item.Value}");
             }
             else if (item.Value > expectedCount)
             {
-                errors.Add(
-                    $"Powielone: {item.Key.Kind}, " +
-                    $"X={PositionMath.ToMillimeters(item.Key.X):F2} mm, " +
-                    $"liczba: {item.Value}");
+                errors.Add($"Powielone: {item.Key.Kind}, X={PositionMath.ToMillimeters(item.Key.X):F2} mm, liczba: {item.Value}");
             }
         }
 
@@ -119,6 +126,13 @@ public class ProductionValidator
         }
 
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+        long maxDisplacementTicks = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        if (maxDisplacementTicks <= 0)
+        {
+            errors.Add("Maksymalny przesuw materiału musi być dodatni.");
+            return errors;
+        }
 
         long totalDisplacement = 0;
 
@@ -128,9 +142,7 @@ public class ProductionValidator
         foreach (var step in steps)
         {
             long currentDelta = PositionMath.ToTicks(step.Delta);
-
             long displacement = PositionMath.ToTicks(step.StepDisplacement);
-
             long expectedDisplacement = currentDelta - previousDelta;
 
             // 1. Zakaz cofania materiału i pustych przesuwów.
@@ -139,34 +151,32 @@ public class ProductionValidator
                 errors.Add($"Takt {step.StepNumber}: niedodatni przesuw materiału {step.StepDisplacement:F2} mm.");
             }
 
-            // 2. Kontrola kolejności delt.
+            // 2. Kontrola maksymalnego przesuwu materiału.
+            if (displacement > maxDisplacementTicks)
+            {
+                errors.Add($"Takt {step.StepNumber}: przesuw {step.StepDisplacement:F2} mm przekracza limit {_machine.MaxDisplacement:F2} mm.");
+            }
+
+            // 3. Kontrola kolejności delt.
             if (expectedDisplacement <= 0)
             {
                 errors.Add($"Takt {step.StepNumber}: nieprawidłowa kolejność delt.");
             }
 
-            // 3. Zgodność przesuwu z różnicą delt.
+            // 4. Zgodność przesuwu z różnicą delt.
             if (displacement != expectedDisplacement)
             {
-                errors.Add(
-                    $"Takt {step.StepNumber}: " +
-                    $"przesuw {step.StepDisplacement:F2} mm, " +
-                    $"oczekiwano " +
-                    $"{PositionMath.ToMillimeters(expectedDisplacement):F2} mm.");
+                errors.Add($"Takt {step.StepNumber}: przesuw {step.StepDisplacement:F2} mm, oczekiwano {PositionMath.ToMillimeters(expectedDisplacement):F2} mm.");
             }
 
             totalDisplacement += displacement;
             previousDelta = currentDelta;
         }
 
-        // 4. Kontrola długości pełnego okresu.
+        // 5. Kontrola długości pełnego okresu.
         if (totalDisplacement != periodTicks)
         {
-            errors.Add(
-                $"Nieprawidłowa suma przesuwów: " +
-                $"{PositionMath.ToMillimeters(totalDisplacement):F2} mm, " +
-                $"oczekiwano " +
-                $"{PositionMath.ToMillimeters(periodTicks):F2} mm.");
+            errors.Add($"Nieprawidłowa suma przesuwów: {PositionMath.ToMillimeters(totalDisplacement):F2} mm, oczekiwano {PositionMath.ToMillimeters(periodTicks):F2} mm.");
         }
 
         return errors;
