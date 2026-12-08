@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-08, M1B (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-08, M1C (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -27,7 +27,7 @@ Współrzędna detalu rośnie od jego prawej krawędzi (czoła) ku lewej. Dla ni
 - Pozycja seratacji na detalu wynika z fizycznego offsetu narzędzi. Nie istnieje niezależny technologiczny parametr fazy produktu ani możliwość przesuwania narzędzia w trakcie produkcji.
 - Przy domyślnym offsecie +5,55 mm siatka oczek jest przesunięta o pół podziałki względem standardowych otworów. W zwrocie osi detalu faza to `positiveModulo(-SerrationToolOffsetX, SerrationPitch)`. Przykład: offset maszyny +5,50 mm oznacza fazę -5,50 mm, równoważną +5,60 mm modulo 11,1 mm. Nie jest to zmiana fizycznego wymagania użytkownika, lecz konwencja znaku.
 
-Aktualne `CalculateSerrationPositions()` wyznacza siatkę względem pierwszego otworu standardowego. Jeżeli nie ma standardowych otworów, nie generuje seratacji. Przy więcej niż jednym otworze wymaga podziałki standardowej będącej wielokrotnością podziałki SER. Liczba oczek w każdym marginesie wynika z `0`, gdy margines jest poniżej progu, w przeciwnym razie `floor((margines - próg)/11,1) + 1`; następnie pozycje są filtrowane względem fizycznych krawędzi. Zachować te reguły jako bazę i zweryfikować niezależnymi testami geometrii, w tym w punktach granicznych.
+Aktualne `CalculateSerrationPositions()` wyznacza siatkę względem pierwszego otworu standardowego. Jeżeli nie ma standardowych otworów, nie generuje seratacji. Przy więcej niż jednym otworze wymaga podziałki standardowej będącej wielokrotnością podziałki SER. Liczba oczek w każdym marginesie wynika z `0`, gdy margines jest poniżej progu, w przeciwnym razie `floor((margines - próg)/11,1) + 1`; następnie pozycje są filtrowane względem fizycznych krawędzi. Reguły zachowano w M1C, przenosząc obliczenia STD i SER na ticki 0,01 mm; filtr krawędzi porównuje podwojoną odległość osi z pełną szerokością oczka. Wybrane progi i krawędzie sprawdzono w testach regresyjnych (BENCHMARKS.md).
 
 ## 2. Fizyczna geometria maszyny
 
@@ -87,7 +87,7 @@ Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości pr
 
 - W M0 limit 900 mm nie był zaimplementowany. Od M1B parametr istnieje w konfiguracji, lecz nadal nie jest egzekwowany w solverach ani walidatorze. Wymaga uzupełnienia w dalszych podetapach M1.
 - W legacy istnieje tolerancja cięcia < 0,1 mm i zaokrąglanie `double`; docelowy solver i walidacja stosują 0,01 mm bez tolerancji dodatkowej.
-- Starszy komentarz `CalculateHolePositions()` opisuje dodawanie promienia stempla, czego aktualny kod nie robi. Nie traktować komentarza jako wymagania.
+- W M1C poprawiono nieaktualny komentarz `CalculateHolePositions()` i usunięto błędy dzielenia zmiennoprzecinkowego przy granicach podziałki. Marginesy STD nadal oznaczają odległość do osi otworu, bez dodawania promienia.
 - Referencyjny parametr `allowCutOnly` jest opcją eksperymentalną, nie dopuszczalnym trybem produkcji.
 - Walidator musi docelowo sprawdzać także brak pustych taktów, maski zgodne z konfiguracją i pełne wymagania wejściowe. Komunikaty diagnostyczne UI nie zastępują blokady przekazania niepoprawnego planu.
 

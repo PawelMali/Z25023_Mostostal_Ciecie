@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1B, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1C, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -20,7 +20,7 @@ Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu tec
 - `RunBaseline(reportPath, optimizePackages: false/true)`: legacy bez/z optymalizacją pakietów. Symulacja czterech detali i wydzielenie okresu między kolejnymi cięciami; walidacja okresu.
 - `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, aktualnie także drugi etap balansu, jeśli potrzebny.
 - `phaseOnly: true`: model fazowy; opcjonalne `balanceFixedPhases` i `refineGlobalBalance`.
-- `MainWindow.RunFuzzTestButton_Click`: `phaseOnly: true`, `balanceFixedPhases: true`, `refineGlobalBalance: true`, `unlimited: true`; zapis CSV oraz towarzyszącego JSON konfiguracji.
+- Od M1C `MainWindow.RunFuzzTestButton_Click`: `Run(reportPath, phaseOnly: true)` (opcjonalny balans i unlimited wyłączone); zapis `GeometryBenchmark_*.csv` oraz towarzyszącego JSON konfiguracji. Poprzedni tryb unlimited pozostaje dostępny w kodzie benchmarku.
 - Próg klasyfikacji `SLOW`: ponad 2 s. Obecny stoper pojedynczego przypadku obejmuje generowanie operacji, kandydatów i optymalizację, lecz zatrzymuje się przed końcową walidacją i zapisem raportu.
 - W trybie fazowym z limitem za optimum uznaje się `CycleCountOptimal`; w trybie `unlimited` oraz pełnym modelu aktualna klasyfikacja wymaga również `BalanceOptimal`. Docelowo wymaganiem odbioru jest tylko udowodnione optimum taktów i poprawność technologiczna.
 
@@ -143,3 +143,28 @@ Kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e29
 | `Deserialize_CustomMaxDisplacement_UsesConfiguredValue` | 750,25 mm | Passed |
 
 Nie potwierdzono jednoczesnego wyniku 4/4 po wszystkich zmianach, uruchomienia WPF ani nowych benchmarków. Nie dodawano testów plikowych Load() ani walidacji konfiguracji. Zachowano dotychczasowe zachowanie awaryjne. Kod F2 i ujednolicony zakres gilotyny zweryfikowano przez odczyt commita. M1B nie wprowadza ograniczenia przesuwu do modeli optymalizacyjnych.
+
+### M1C — 2026-12-08
+
+Kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). Użytkownik potwierdził G01 (Passed), 7/7 przypadków parametryzowanych SER (progi P/T, offset +5,55/+5,50, krawędź 3,50/3,49 mm z testowymi offsetami +6,50/+6,51) oraz poprawność symulacji i testów manualnych (marginesy asymetryczne, jeden otwór, brak otworów). Zmian nie kompilowano poza środowiskiem użytkownika. Nie potwierdzono ponownego uruchomienia całego zestawu xUnit.
+
+#### Regresja fazowa C#
+
+Źródło: raport użytkownika `GeometryBenchmark_20261208_100512_754.csv` (109 wierszy danych), odczytany i przeliczony w rozmowie. Tryb `phaseOnly: true`, bez opcjonalnego balansu, SER włączona przez kod przycisku. Raport nie został dodany do repozytorium (commit obejmuje wyłącznie Markdown). Towarzyszący JSON, sprzęt, konfiguracja kompilacji i liczba wątków nie zostały potwierdzone.
+
+| Metryka | Wynik |
+|---|---:|
+| Przypadki OK | 109/109 |
+| CycleCountOptimal = true | 109/109 |
+| CoverageOK = true | 109/109 |
+| Błędy, brak rozwiązania | 0 |
+| Operacje STD / SER | 3707 / 11 948 |
+| Operacje łącznie | 15 655 |
+| Takty łącznie | 1027 |
+| Zakres liczby taktów | 4–18 |
+| Suma TotalSeconds | 12,914 s |
+| Min / mediana / średnia | 14 / 66 / 118 ms |
+| P95 / P99 / maksimum | 413 / 536 / 896 ms |
+| Przypadki > 2 s | 0 |
+
+Porównanie po długości, obu marginesach, podziałce i typie z [referencją M0](benchmarks/Mostostal_regresja_109.csv): zgodność liczby operacji STD, SER i taktów we wszystkich 109 przypadkach. Tablice obciążeń mają długość równą liczbie taktów; nie wykazują pustych taktów ani przekroczenia 16 stempli w żadnej strefie. `TotalSeconds` nie obejmuje końcowej walidacji i zapisu CSV; suma nie jest pomiarem czasu całego uruchomienia. Wynik optimum dotyczy obecnego modelu fazowego. CSV nie zawiera wszystkich współrzędnych, masek ani przesuwów; nie potwierdza pełnego P0, w szczególności limitu Dmax. Nie badano tu balansu, pełnego modelu referencyjnego ani kompletnej serii bez SER. M1C odebrany; kolejne zadanie: M1D.
