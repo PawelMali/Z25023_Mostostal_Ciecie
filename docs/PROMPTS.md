@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1C zakończony (G01, 7/7 SER, testy manualne OK, benchmark 109/109). Skopiuj blok [M1D](#m1d). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1D zakończony (22/22 testów walidatora Passed, WPF i benchmark OK). Skopiuj blok [M1E](#m1e). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -74,7 +74,7 @@ D01–D04 i małe instancje zgadzają się z enumeracją. Optimize i RefineBalan
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1E.
-GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
+GitHub tylko do odczytu podczas implementacji; commit Markdown wyłącznie na moje wyraźne polecenie. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i sekcję M1E w PROMPTS.md. M0–M1D zakończone; kod M1D: 2bd32d5, HEAD po scaleniu: a84ac7a. Walidator egzekwuje Dmax również cyklicznie, odrzuca puste takty i niedozwolone bity. 22/22 testów Passed, ręczna symulacja WPF i benchmark OK wg użytkownika. Solwery pozostają bez zmian. Nie wracaj do MachineConfig.Load(), geometrii M1C, przebudowy walidatora ani synchronizacji .slnx bez konkretnego wykazanego błędu. Zachowuj architekturę, kompaktowy C#, polskie komentarze, minimalne zmiany i grupuj istotne testy.
 
 Przeczytaj CpSatReferenceOptimizer.Optimize, RefineBalance i budowę decyzji. Opracuj jeden wspólny sposób wymuszenia cyklicznego Dmax w obu ścieżkach bez zmiany funkcji balansu. Dla T > Dmax każda aktywna faza wymaga innej aktywnej fazy w (f, f + Dmax] na osi fizycznej modulo T. Omów dowód, T ≤ Dmax, brak następników i dolną granicę ceil(T/Dmax). Zachowaj zakaz pustych taktów oraz allowCutOnly=false w produkcji. Rozdziel rozwiązanie pierwszego celu od opcjonalnego balansu. Zacznij od danych i oczekiwanego wyniku D01–D04, potem pokaż jedną metodę i test.
 

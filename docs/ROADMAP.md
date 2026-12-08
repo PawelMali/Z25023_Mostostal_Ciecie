@@ -1,6 +1,6 @@
 # Plan rozwoju optymalizatora
 
-**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); następny prompt to [M1D](PROMPTS.md#m1d).
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); następny prompt to [M1E](PROMPTS.md#m1e).
 
 ## Co zmieniło się po M0
 
@@ -51,7 +51,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 
 | ID | Sprawa | Etap |
 |---|---|---|
-| R01 | Maksymalny przesuw 900 mm wraz z przejściem cyklicznym. | M1 |
+| R01 | Maksymalny przesuw 900 mm wraz z przejściem cyklicznym: walidator gotowy w M1D, solwery pozostają do uzupełnienia. | M1E–M1F |
 | R02 | Zachowanie niepustych faz podczas odtwarzania przypisań. | M1 |
 | R03 | Niezależne testy geometrii, progów i zakresów wejściowych. | M1 |
 | R04 | Zgodność konfiguracji i usunięcie zależności testów od nieaktualnego zakresu gilotyny. | M1 |
@@ -73,3 +73,4 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | M1A, [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62) | Użytkownik potwierdził 2/2 Passed. Projekt xUnit i testy są w repozytorium, kod produkcyjny bez zmian. M1A zakończony. Lokalne rozwiązanie ma dodatkowe zależności; synchronizacja .slnx poza zakresem. | [M1B — konfiguracja przesuwu i dokładność wejścia](PROMPTS.md#m1b). |
 | M1B, [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea) | Dodano MaxDisplacement, dwa nowe testy deserializacji zgłoszone jako Passed, F2 i wspólny zakres gilotyny w kodzie. Zachowano oryginalne Load(); walidacja konfiguracji odłożona. Nie potwierdzono pełnego uruchomienia WPF/benchmarków. Egzekwowanie limitu pozostaje otwarte (R01). | [M1C — geometria w tickach](PROMPTS.md#m1c). |
 | M1C, [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e) | STD/SER w tickach, G01 i 7/7 SER Passed, testy manualne i symulacja OK; 109/109 OK, 1027 taktów, zgodność z referencją M0. Limit przesuwu nadal nieegzekwowany; pełna walidacja pozostaje zadaniem M1D i dalszych etapów. | [M1D — walidacja harmonogramu](PROMPTS.md#m1d). |
+| M1D, [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) | Walidacja Dmax, masek i pustych taktów; 22/22 Passed, ręczna symulacja WPF i benchmark OK wg użytkownika. Brak szczegółowego CSV. Solwery bez zmian. | [M1E — pełny model referencyjny](PROMPTS.md#m1e). |

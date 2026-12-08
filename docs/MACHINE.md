@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-08, M1C (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-08, M1D (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -85,11 +85,11 @@ Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości pr
 
 ## 6. Różnice względem kodu w M0
 
-- W M0 limit 900 mm nie był zaimplementowany. Od M1B parametr istnieje w konfiguracji, lecz nadal nie jest egzekwowany w solverach ani walidatorze. Wymaga uzupełnienia w dalszych podetapach M1.
+- W M0 limit 900 mm nie był zaimplementowany. Od M1B parametr istnieje w konfiguracji, a od M1D walidator egzekwuje go w tickach dla każdego przesuwu, także cyklicznego. Solwery nadal go nie wymuszają (M1E/M1F).
 - W legacy istnieje tolerancja cięcia < 0,1 mm i zaokrąglanie `double`; docelowy solver i walidacja stosują 0,01 mm bez tolerancji dodatkowej.
 - W M1C poprawiono nieaktualny komentarz `CalculateHolePositions()` i usunięto błędy dzielenia zmiennoprzecinkowego przy granicach podziałki. Marginesy STD nadal oznaczają odległość do osi otworu, bez dodawania promienia.
 - Referencyjny parametr `allowCutOnly` jest opcją eksperymentalną, nie dopuszczalnym trybem produkcji.
-- Walidator musi docelowo sprawdzać także brak pustych taktów, maski zgodne z konfiguracją i pełne wymagania wejściowe. Komunikaty diagnostyczne UI nie zastępują blokady przekazania niepoprawnego planu.
+- Od M1D walidator odrzuca puste takty, samodzielne cięcie i niedozwolone bity maski. Nie przebudowano ogólnej walidacji konfiguracji ani wejścia. Komunikaty diagnostyczne UI nie zastępują blokady przekazania niepoprawnego planu.
 
 ## 7. Jak sprawdzać zgodność implementacji
 

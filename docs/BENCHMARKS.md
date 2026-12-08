@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1C, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1D, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -168,3 +168,25 @@ Kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c
 | Przypadki > 2 s | 0 |
 
 Porównanie po długości, obu marginesach, podziałce i typie z [referencją M0](benchmarks/Mostostal_regresja_109.csv): zgodność liczby operacji STD, SER i taktów we wszystkich 109 przypadkach. Tablice obciążeń mają długość równą liczbie taktów; nie wykazują pustych taktów ani przekroczenia 16 stempli w żadnej strefie. `TotalSeconds` nie obejmuje końcowej walidacji i zapisu CSV; suma nie jest pomiarem czasu całego uruchomienia. Wynik optimum dotyczy obecnego modelu fazowego. CSV nie zawiera wszystkich współrzędnych, masek ani przesuwów; nie potwierdza pełnego P0, w szczególności limitu Dmax. Nie badano tu balansu, pełnego modelu referencyjnego ani kompletnej serii bez SER. M1C odebrany; kolejne zadanie: M1D.
+
+### M1D — 2026-12-08
+
+Kod: [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) (HEAD po scaleniu: `a84ac7a`). Użytkownik potwierdził kolejno 3/3, 8/8 i 22/22 Passed w klasie `ProductionValidatorTests`. Dane testowe harmonogramów wyliczono niezależnie od solvera i generatora operacji.
+
+| Grupa | Liczba przypadków | Wynik |
+|---|---:|---|
+| Przesuw cykliczny, limit 900/900,01/950 mm | 3 | Passed |
+| Bit 31 przy 32/31 stemplach | 2 | Passed |
+| Wszystkie 32 bity | 1 | Passed |
+| Pusty takt i samodzielne cięcie | 2 | Passed |
+| Jednotaktowe D01/D02 | 2 | Passed |
+| Brakująca, nadmiarowa i powielona operacja | 3 | Passed |
+| Niedodatni przesuw, rozbieżność z deltami i suma T | 4 | Passed |
+| Liczba cięć, pozycja, nieruchomość i zakres gilotyny | 5 | Passed |
+| **Razem** | **22** | **Passed** |
+
+Przypadek cykliczny: L=927,31 mm, ML=440,01 mm, MP=450 mm, podziałka 33,3 mm, SER wyłączona, T=933,31 mm. Otwory 454,00 i 487,30 mm, stempel 16, delty 470,65 i 503,95 mm, przesuwy 900,01 i 33,30 mm, gilotyna 2373,57 mm. Przy Dmax=900 mm jedyny błąd dotyczy przesuwu przez granicę okresu; przy Dmax=900,01 mm plan jest poprawny.
+
+Ręczna symulacja WPF i benchmark fazowy bez opcjonalnego balansu: OK według użytkownika. Nie przekazano nowego CSV ani JSON, dlatego nie przypisujemy M1D wyniku 109/109 ani statystyk czasu lub liczby taktów z M1C. Nie uruchamiano testów poza środowiskiem użytkownika; nie potwierdzono ponownego wykonania pełnego zestawu xUnit. Brak osobnego testu odwróconej kolejności delt; test samodzielnego cięcia sprawdza ValidatePeriod, nie wywołuje ValidateKnife. Wszystkie jednostkowe harmonogramy M1D dotyczą STD; SER sprawdzano w M1C i ścieżce benchmarkowej.
+
+M1D odebrany w uzgodnionym zakresie. Dmax jest egzekwowany przez walidator, ale nie przez solwery. D01–D04 w pełnym modelu pozostają do weryfikacji M1E.

@@ -1,6 +1,6 @@
 # Z25023 Mostostal — optymalizacja cięcia
 
-**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). M1C zakończony, kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). Następny etap: [M1D](PROMPTS.md#m1d).
+**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). M1C zakończony, kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). M1D zakończony, kod: [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38). Następny etap: [M1E](PROMPTS.md#m1e).
 
 ## Cel projektu
 
@@ -73,6 +73,15 @@ Normalna symulacja WPF nadal korzysta z algorytmu legacy. Nowe algorytmy działa
 - Benchmark fazowy bez opcjonalnego balansu: 109/109 OK, wszystkie `CycleCountOptimal = true`, 15 655 operacji (3707 STD, 11 948 SER), 1027 taktów; zgodność per przypadek z referencją M0. Szczegóły w [BENCHMARKS.md](BENCHMARKS.md#m1c--2026-12-08).
 - Przycisk nowego benchmarku zapisuje `GeometryBenchmark_*.csv` i towarzyszący JSON, wywołując `Run(reportPath, phaseOnly: true)`. Nie zmieniono solverów; limit 900 mm nadal nie jest egzekwowany. Raport nie pozwala niezależnie odtworzyć wszystkich faz/przesuwów.
 - M1C zakończony w uzgodnionym zakresie. Następny etap: M1D — walidacja harmonogramu.
+
+## Stan po M1D
+
+- Kod [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38), połączony z dokumentacją M1C w commicie `a84ac7a`. Zmieniono wyłącznie `Core/ProductionValidator.cs` i dodano `Z25023_Mostostal_Ciecie.Tests/Core/ProductionValidatorTests.cs`.
+- `ValidateDisplacements()` egzekwuje `MaxDisplacement` w tickach, również dla pierwszego przesuwu (granica okresu) i harmonogramu jednotaktowego. Równość z limitem jest dopuszczalna. Zachowano kontrole dodatniości, kolejności delt, zgodności przesuwów i sumy okresu. Niedodatni limit jest odrzucany lokalnie, a konwersja wartości niereprezentowalnych zachowuje dotychczasowe wyjątki `PositionMath.ToTicks()`.
+- `ValidatePeriod()` odrzuca puste takty, samodzielne cięcie oraz bity poza `MaxPunches`; obsługuje maskę wszystkich 32 bitów bez przesunięcia o 32. Zachowano porównanie liczności operacji STD/SER na podstawie masek PLC. `ValidateKnife()` i istniejące wywołania wszystkich trzech metod bez zmian.
+- Użytkownik potwierdził 22/22 Passed w klasie ProductionValidatorTests, ręczną symulację WPF i benchmark fazowy OK. Brak nowego CSV, szczegółowych statystyk i potwierdzenia pełnego zestawu xUnit. Nie wykonano osobnego testu odwróconej kolejności delt. Szczegóły: [BENCHMARKS.md](BENCHMARKS.md#m1d--2026-12-08).
+- Solwery, legacy, geometria, format PLC i MachineConfig.Load() bez zmian. Walidator odrzuca niepoprawne wyniki, lecz nie gwarantuje ich niewygenerowania; twardy limit w modelach pozostaje zadaniem M1E/M1F. Blokada przekazania błędnego planu w aplikacji pozostaje zadaniem M5.
+- Następny etap: M1E — pełny model referencyjny, wspólne ograniczenie dla Optimize i RefineBalance.
 
 ## Jak rozpocząć pracę
 

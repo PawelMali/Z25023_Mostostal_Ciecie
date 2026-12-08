@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M1C, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M1D, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -38,7 +38,7 @@ Warunki:
 - Wybrane przypisanie wymaga aktywnej fazy; każda aktywna faza wymaga co najmniej jednego przypisania.
 - Dokładnie jedna aktywna faza zawiera cięcie możliwe przy stałej pozycji gilotyny. Cięcie bez stempla niedopuszczalne.
 - Dla uporządkowanych rosnąco faz `f_0 ... f_(k-1)` wszystkie różnice kolejnych faz są dodatnie i nie przekraczają `Dmax`. Różnica cykliczna `T + f_0 - f_(k-1)` również musi spełniać ten warunek. Przy jednej fazie różnica wynosi T.
-- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z `MachineConfig.MaxDisplacement` (dodano w M1B; domyślnie 900 mm). Egzekwowanie warunku pozostaje do implementacji. Przed użyciem w solverze lub walidatorze sprawdzić dodatniość i reprezentowalność limitu w tickach; nie zmieniać z tego powodu ogólnej polityki `MachineConfig.Load()` bez osobnej decyzji.
+- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z `MachineConfig.MaxDisplacement` (dodano w M1B; domyślnie 900 mm). Od M1D walidator egzekwuje warunek dla każdego przesuwu; dodatniość limitu sprawdza lokalnie, reprezentowalność przez `PositionMath.ToTicks()`. Implementacja ograniczenia w solverach pozostaje zadaniem M1E/M1F. Nie zmieniać ogólnej polityki `MachineConfig.Load()` bez osobnej decyzji.
 
 Cel: minimalizować `k`, liczbę aktywnych faz. Po uzyskaniu optimum można ograniczyć `k` do tej wartości i poprawić kryteria miękkie w dostępnym budżecie czasu. Wyjściowa pętla jest rotowana do postaci kończącej się cięciem. Po rotacji trzeba zachować przesuwy lub obliczyć je na rozwiniętej osi, a nie odejmować bezpośrednio nieuporządkowanych faz modulo.
 
@@ -59,6 +59,10 @@ Granica nie jest automatycznie osiągalna: geometria przypisań, synchronizacja 
 ### Wariant modelowania maksymalnego przesuwu do zbadania w M1
 
 Dla `T > Dmax`, każda aktywna faza musi mieć co najmniej jedną inną aktywną fazę w kierunku podawania w otwarto-domkniętym cyklicznym przedziale `(f, f + Dmax]`. Gdy `T <= Dmax`, pojedyncza faza jest dopuszczalna z punktu widzenia przesuwu. Warunek lokalnego następcy jest równoważny ograniczeniu kolejnych odstępów na okręgu, jeżeli fazy są unikalne, wybrano co najmniej jedną i odległości liczy się cyklicznie. Alternatywa: model pokrycia okien. Zweryfikować równoważność oraz wydajność testami małych instancji, zwłaszcza dla przejścia przez zero. Nie jest to jeszcze implementacja.
+
+## Walidacja P0 po M1D
+
+`ProductionValidator` kontroluje przesuwy (w tym cykliczny Dmax), maski PLC, niepuste takty, liczności operacji STD/SER oraz jedno zsynchronizowane cięcie w stałej pozycji gilotyny. Zakaz samodzielnego cięcia jest egzekwowany przez ValidatePeriod; pełna walidacja nadal wymaga wszystkich trzech istniejących metod. Wymagane operacje pochodzą z BuildRequiredOperations, dlatego niezależne oczekiwania testowe i regresje geometrii są niezbędne. Walidacja nie dowodzi optimum i nie zastępuje ograniczeń modelu. Wynik testów 22/22 Passed oraz WPF i benchmark OK zgłosił użytkownik; brak szczegółowego CSV M1D.
 
 ## 4. Aktualne algorytmy
 
@@ -153,3 +157,4 @@ Do `CpSatReferenceOptimizer.Optimize` i `RefineBalance` dodać te same ogranicze
 W `CpSatPhaseOptimizer` po wyborze faz sprawdzić skojarzenie z sekcji 5. Przy braku skojarzenia nie usuwać fazy zachłannie. Można wrócić do pełnego modelu albo kontynuować wyszukiwanie po dodaniu poprawnego ograniczenia. Przykładowo, jeżeli zbiór faz `S` ma tylko `|N(S)| < |S|` dostępnych różnych operacji w całym grafie wejściowym, każdy poprawny plan spełnia `suma(active[f] dla f w S) ≤ |N(S)|`. Każda wybrana faza zużywa co najmniej jedną odrębną operację. Nie stosować ograniczenia na podstawie samego niepowodzenia zachłannego przydziału. Samo skojarzenie nie wystarcza w razie konfliktów fizycznych stempli.
 
 Algorytm zwracający jedynie minimum pokrycia nie może oznaczyć pełnego wyniku jako `CycleCountOptimal` bez sprawdzenia warunków powyżej. W `RefineBalance` nie wolno przenosić dowodu z błędnego wejścia. Po zmianie faz zweryfikować ponownie P0 i zachowanie K.
+| M1D, [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) | Walidator egzekwuje Dmax, poprawne maski i niepuste takty; 22/22 Passed, WPF i benchmark OK wg użytkownika. | [M1E — pełny model referencyjny](PROMPTS.md#m1e). |
