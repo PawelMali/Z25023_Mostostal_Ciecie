@@ -1,6 +1,6 @@
 # Plan rozwoju optymalizatora
 
-**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). Do uzupełnienia pozostał wpis projektu testowego w .slnx. Po tym kroku następny prompt to [M1B](PROMPTS.md#m1b).
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. Następny prompt to [M1B](PROMPTS.md#m1b).
 
 ## Co zmieniło się po M0
 
@@ -20,7 +20,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 
 | Prompt | Zakres | Warunek zakończenia |
 |---|---|---|
-| [M1A](PROMPTS.md#m1a) | Testy przed zmianą kodu | Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki; projekt testowy zapisany w rozwiązaniu. |
+| [M1A](PROMPTS.md#m1a) | Testy przed zmianą kodu | Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki. |
 | [M1B](PROMPTS.md#m1b) | Konfiguracja przesuwu i dokładność wejścia | Poprawny stary JSON zachowuje zgodność. Nieprawidłowa wartość jest wykrywana. Zakres noża zachowuje setne mm. |
 | [M1C](PROMPTS.md#m1c) | Geometria w tickach | G01 oraz niezależne testy obu typów, progów, krawędzi i znaku offsetu przechodzą. |
 | [M1D](PROMPTS.md#m1d) | Walidacja harmonogramu | Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. |
@@ -70,4 +70,4 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | Ostatni krok | Potwierdzony wynik | Następny krok |
 |---|---|---|
 | M0, `1505788` | Dokumenty zapisane. Niezależna kontrola z [BENCHMARKS.md](BENCHMARKS.md) nie obejmuje wykonania aplikacji C#. | [M1A — środowisko testowe](PROMPTS.md#m1a) |
-| M1A, [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62) | Użytkownik potwierdził 2/2 Passed. Projekt xUnit i testy są w repozytorium, kod produkcyjny bez zmian. Brak wpisu projektu testowego w .slnx. | Uzupełnić .slnx, ponowić testy, commit/push; następnie [M1B — konfiguracja przesuwu i dokładność wejścia](PROMPTS.md#m1b). |
+| M1A, [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62) | Użytkownik potwierdził 2/2 Passed. Projekt xUnit i testy są w repozytorium, kod produkcyjny bez zmian. M1A zakończony. Lokalne rozwiązanie ma dodatkowe zależności; synchronizacja .slnx poza zakresem. | [M1B — konfiguracja przesuwu i dokładność wejścia](PROMPTS.md#m1b). |

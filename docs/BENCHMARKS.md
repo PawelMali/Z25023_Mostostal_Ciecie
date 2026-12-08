@@ -131,4 +131,4 @@ Kod testów: [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/comm
 | `ToTicks(5.55)` | 555 | Passed |
 | `PositiveModulo(-550, 1110)` | 560 | Passed |
 
-Środowisko: xUnit 2.9.3, `net10.0-windows`, bezpośrednia referencja do aplikacji WPF. Nie zmieniono kodu produkcyjnego. Nie wykonywano nowych benchmarków solverów ani pełnej regresji geometrii. Wynik pochodzi z lokalnego uruchomienia zgłoszonego przez użytkownika, nie z CI. W commicie .slnx nie zawiera jeszcze projektu testowego; po jego dodaniu ponowić testy na poziomie rozwiązania.
+Środowisko: xUnit 2.9.3, `net10.0-windows`, bezpośrednia referencja do aplikacji WPF. Nie zmieniono kodu produkcyjnego. Nie wykonywano nowych benchmarków solverów ani pełnej regresji geometrii. Wynik pochodzi z lokalnego uruchomienia zgłoszonego przez użytkownika, nie z CI. M1A zakończony. Lokalne rozwiązanie Visual Studio zawiera dodatkowe zależności; plik .slnx w repozytorium nie podlega synchronizacji w ramach tego etapu.

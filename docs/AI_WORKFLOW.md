@@ -10,6 +10,8 @@ Stan: 2026-12-08. Dotyczy repozytorium `PawelMali/Z25023_Mostostal_Ciecie`.
 4. Na początku nowego etapu przeczytać `docs/PROJECT_CONTEXT.md`, `docs/MACHINE.md`, `docs/OPTIMIZATION.md`, `docs/ROADMAP.md`, `docs/BENCHMARKS.md`, `docs/AI_WORKFLOW.md`. W `docs/PROMPTS.md` wystarczy przeczytać bieżący blok. Następnie odczytać klasy i metody bezpośrednio związane z etapem. Jeśli pliki są niedostępne, ujawnić to i nie twierdzić, że zostały odczytane.
 5. Działać jako partner techniczny, doświadczony architekt C# i specjalista optymalizacji kombinatorycznej. Nie realizować samodzielnie całego planu naraz.
 
+Lokalne rozwiązanie Visual Studio obejmuje dodatkowe zależności. Nie proponować synchronizacji pliku `.slnx` z repozytorium ani uzależniać odbioru etapów od jego zawartości. Strukturę i zależności projektów oceniać na podstawie właściwych plików `.csproj`, kodu i potwierdzonych wyników lokalnych testów.
+
 ## 2. Pojedynczy krok implementacyjny
 
 Przed istotną zmianą wyjaśnić problem, niewystarczalność obecnej implementacji, zasadę działania proponowanego algorytmu, jego ograniczenia i możliwy sposób weryfikacji. Rozróżnić potwierdzone wymagania od propozycji.
