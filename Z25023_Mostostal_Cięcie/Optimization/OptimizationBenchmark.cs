@@ -17,7 +17,7 @@ public class OptimizationBenchmark
         _machine = machine;
     }
 
-    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false)
+    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false, bool balanceReference = true)
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
@@ -84,13 +84,14 @@ public class OptimizationBenchmark
 
                 var result = phaseOnly
                     ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited)
-                    : optimizer.Optimize(detail, operations, candidates);
+                    : optimizer.Optimize(detail, operations, candidates, balance: balanceReference);
 
                 watch.Stop();
 
                 bool coverageOK = result.HasSolution && CheckOperationCoverage(operations, result);
 
-                bool isOptimal = phaseOnly && !unlimited ? result.CycleCountOptimal : result.CycleCountOptimal && result.BalanceOptimal;
+                bool requireBalanceOptimal = phaseOnly ? unlimited : balanceReference;
+                bool isOptimal = result.CycleCountOptimal && (!requireBalanceOptimal || result.BalanceOptimal);
 
                 var validationErrors = result.HasSolution ? ValidateResult(detail, result) : new List<string>();
 

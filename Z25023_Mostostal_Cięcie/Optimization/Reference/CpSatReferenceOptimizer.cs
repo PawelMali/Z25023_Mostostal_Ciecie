@@ -101,6 +101,53 @@ public class CpSatReferenceOptimizer
     }
 
     /// <summary>
+    /// Zapewnia dopuszczalny przesuw pomiędzy aktywnymi taktami,
+    /// również na granicy okresu produkcyjnego.
+    /// </summary>
+    private void AddDisplacementConstraints(CpModel model, IReadOnlyList<CycleDecision> decisions, long periodTicks, long maxDisplacementTicks)
+    {
+        if (periodTicks <= 0)
+            throw new ArgumentOutOfRangeException(nameof(periodTicks));
+
+        if (maxDisplacementTicks <= 0)
+            throw new ArgumentOutOfRangeException(nameof(maxDisplacementTicks));
+
+        // Jeżeli cały okres mieści się w limicie, każdy niepusty harmonogram spełnia warunek przesuwu.
+        if (periodTicks <= maxDisplacementTicks)
+            return;
+
+        var sorted = decisions.OrderBy(c => c.Candidate.PhaseTicks).ToArray();
+
+        for (int i = 0; i < sorted.Length; i++)
+        {
+            var current = sorted[i];
+
+            // Nieaktywny takt nie wymaga następnego taktu.
+            var literals = new List<ILiteral> { current.Active.Not() };
+
+            for (int offset = 1; offset < sorted.Length; offset++)
+            {
+                var next = sorted[(i + offset) % sorted.Length];
+
+                long distance = next.Candidate.PhaseTicks - current.Candidate.PhaseTicks;
+
+                // Przejście przez granicę okresu produkcyjnego.
+                if (distance < 0)
+                    distance += periodTicks;
+
+                // Kolejne fazy są coraz bardziej oddalone.
+                if (distance > maxDisplacementTicks)
+                    break;
+
+                literals.Add(next.Active);
+            }
+
+            // Aktywny takt wymaga co najmniej jednego dopuszczalnego następnika.
+            model.AddBoolOr(literals);
+        }
+    }
+
+    /// <summary>
     /// Zapewnia, że każdy fizyczny stempel może wykonać maksymalnie jedną operację w danym takcie.
     /// </summary>
     private void AddPunchCapacityConstraints( CpModel model, IReadOnlyList<CycleDecision> decisions)
@@ -143,29 +190,33 @@ public class CpSatReferenceOptimizer
         }
     }
 
-    private int CalculateTheoreticalMinimumCycles(IReadOnlyList<RequiredOperation> operations)
+    private int CalculateTheoreticalMinimumCycles(IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates)
     {
-        int standardCount = operations.Count(o => o.Kind == OperationKind.Standard);
-
-        int serrationCount = operations.Count(o => o.Kind == OperationKind.Serration);
-
-        int serrationCapacity = _machine.EnableSerration
-            ? _machine.SerrationMaxPunches
-            : 0;
-
+        int serrationCapacity = _machine.EnableSerration ? _machine.SerrationMaxPunches : 0;
         int standardCapacity = _machine.MaxPunches - serrationCapacity;
 
-        int standardMinimum = standardCount > 0
-            ? (int)Math.Ceiling((double)standardCount / standardCapacity)
-            : 0;
+        var components = BuildOperationComponents(operations, candidates);
 
-        int serrationMinimum = serrationCount > 0
-            ? (int)Math.Ceiling((double)serrationCount / serrationCapacity)
-            : 0;
+        int MinimumCycles(int count, int capacity)
+        {
+            if (count == 0)
+                return 0;
 
-        int totalMinimum = (int)Math.Ceiling((double)operations.Count / _machine.MaxPunches);
+            if (capacity <= 0)
+                throw new InvalidOperationException("Brak dostępnych stempli.");
 
-        return Math.Max(totalMinimum,Math.Max(standardMinimum, serrationMinimum));
+            return 1 + (count - 1) / capacity;
+        }
+
+        // Operacji z niezależnych grup nie można wykonać we wspólnym takcie.
+        return components.Sum(component =>
+        {
+            int standardMinimum = MinimumCycles(component.Standard, standardCapacity);
+            int serrationMinimum = MinimumCycles(component.Serration, serrationCapacity);
+            int totalMinimum = MinimumCycles(component.Standard + component.Serration, _machine.MaxPunches);
+
+            return Math.Max(totalMinimum, Math.Max(standardMinimum, serrationMinimum));
+        });
     }
 
     /// <summary>
@@ -553,25 +604,34 @@ public class CpSatReferenceOptimizer
     /// <summary>
     /// Wyznacza optymalną, powtarzalną pętlę produkcyjną.
     /// </summary>
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false, bool balance = true)
     {
         // 1. Przygotowanie danych
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+        long maxDisplacementTicks = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        if (periodTicks <= 0)
+            throw new ArgumentException("Nieprawidłowa długość okresu produkcyjnego.");
+
+        if (maxDisplacementTicks <= 0)
+            throw new ArgumentException("Maksymalny przesuw materiału musi być dodatni.");
 
         candidates = PrepareCandidatesForCut(candidates, periodTicks, allowCutOnly);
 
-        int theoreticalMinimum = CalculateTheoreticalMinimumCycles(operations);
+        // Dolna granica wynikająca z pojemności narzędzi i maksymalnego przesuwu.
+        int displacementMinimum = checked((int)(1 + (periodTicks - 1) / maxDisplacementTicks));
+        int theoreticalMinimum = Math.Max(CalculateTheoreticalMinimumCycles(operations, candidates), displacementMinimum);
 
+        // 2. Budowa modelu
         // 2. Budowa modelu
         var model = new CpModel();
 
         var decisions = BuildDecisions(model, candidates);
 
         AddCycleActivationConstraints(model, decisions, allowCutOnly);
-
         AddPunchCapacityConstraints(model, decisions);
-
         AddOperationCoverageConstraints(model, operations, decisions);
+        AddDisplacementConstraints(model, decisions, periodTicks, maxDisplacementTicks);
 
         var knifePositions = AddKnifeConstraints(model, decisions, periodTicks);
 
@@ -632,8 +692,8 @@ public class CpSatReferenceOptimizer
 
         bool balanceOptimal = initialBalanceScore == theoreticalMinimumBalance;
 
-        // 7. Drugi etap: równoważenie pakietów
-        if (cycleCountOptimal && !balanceOptimal)
+        // 7. Opcjonalny drugi etap: równoważenie pakietów
+        if (balance && cycleCountOptimal && !balanceOptimal)
         {
             model.Add(totalActiveCycles == minimumCycles);
 
@@ -713,9 +773,88 @@ public class CpSatReferenceOptimizer
         };
     }
 
+    private bool IsValidIncumbent(OptimizationResult incumbent, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, long maxDisplacementTicks)
+    {
+        if (incumbent.Cycles.Count == 0 || !incumbent.KnifePositionTicks.HasValue)
+            return false;
+
+        long periodTicks = incumbent.PeriodTicks;
+        long knifePosition = incumbent.KnifePositionTicks.Value;
+
+        if (knifePosition < PositionMath.ToTicks(_machine.ShearMin) || knifePosition > PositionMath.ToTicks(_machine.ShearMax))
+            return false;
+
+        var candidatesByPhase = candidates.ToDictionary(c => c.PhaseTicks);
+        var remainingOperations = operations.Select(o => o.Id).ToHashSet();
+        var cycles = incumbent.Cycles.OrderBy(c => c.PhaseTicks).ToArray();
+
+        long previousPhase = cycles.Last().PhaseTicks - periodTicks;
+        long halfBladeWidth = PositionMath.ToTicks(_machine.BladeWidth / 2.0);
+        int cutCount = 0;
+
+        foreach (var cycle in cycles)
+        {
+            // Kontrola przesuwu, również na granicy okresu.
+            long displacement = cycle.PhaseTicks - previousPhase;
+
+            if (displacement <= 0 || displacement > maxDisplacementTicks)
+                return false;
+
+            previousPhase = cycle.PhaseTicks;
+
+            // Takt musi odpowiadać istniejącemu kandydatowi i zawierać operacje.
+            if (!candidatesByPhase.TryGetValue(cycle.PhaseTicks, out var candidate) || cycle.Assignments.Count == 0)
+                return false;
+
+            var availableAssignments = candidate.Assignments.ToHashSet();
+            var usedPunches = new HashSet<int>();
+
+            foreach (var assignment in cycle.Assignments)
+            {
+                if (!availableAssignments.Contains(assignment) || !usedPunches.Add(assignment.PunchIndex))
+                    return false;
+
+                if (!remainingOperations.Remove(assignment.OperationId))
+                    return false;
+            }
+
+            // Kontrola synchronizacji cięcia.
+            if (cycle.IsCutActive)
+            {
+                cutCount++;
+
+                if (PositionMath.PositiveModulo(cycle.PhaseTicks - knifePosition + halfBladeWidth, periodTicks) != 0)
+                    return false;
+            }
+        }
+
+        return remainingOperations.Count == 0 && cutCount == 1;
+    }
+
     public OptimizationResult RefineBalance(OptimizationResult incumbent, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, Stopwatch watch, double maxTotalSeconds)
     {
-        if (!incumbent.HasSolution || !incumbent.CycleCountOptimal)
+        if (!incumbent.HasSolution)
+            return incumbent;
+
+        long maxDisplacementTicks = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        if (incumbent.PeriodTicks <= 0)
+            throw new ArgumentException("Nieprawidłowa długość okresu produkcyjnego.");
+
+        if (maxDisplacementTicks <= 0)
+            throw new ArgumentException("Maksymalny przesuw materiału musi być dodatni.");
+
+        // Nie wolno zachować niepoprawnego harmonogramu ani przenosić jego dowodu optymalności.
+        if (!IsValidIncumbent(incumbent, operations, candidates, maxDisplacementTicks))
+        {
+            int displacementMinimum = checked((int)(1 + (incumbent.PeriodTicks - 1) / maxDisplacementTicks));
+            int theoreticalMinimum = Math.Max(CalculateTheoreticalMinimumCycles(operations, candidates), displacementMinimum);
+
+            return new OptimizationResult(OptimizationStatus.Unknown, incumbent.PeriodTicks, null,
+                Array.Empty<OptimizedCycle>(), operations.Count, theoreticalMinimum, incumbent.SolverTimeSeconds);
+        }
+
+        if (!incumbent.CycleCountOptimal)
             return incumbent;
 
         if (watch.Elapsed.TotalSeconds >= maxTotalSeconds)
@@ -743,6 +882,7 @@ public class CpSatReferenceOptimizer
         AddCycleActivationConstraints(model, decisions, false);
         AddPunchCapacityConstraints(model, decisions);
         AddOperationCoverageConstraints(model, operations, decisions);
+        AddDisplacementConstraints(model, decisions, incumbent.PeriodTicks, maxDisplacementTicks);
 
         var knifePositions = AddKnifeConstraints(model, decisions, incumbent.PeriodTicks);
 

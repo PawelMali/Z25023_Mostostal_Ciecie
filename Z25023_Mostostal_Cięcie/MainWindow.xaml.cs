@@ -490,10 +490,11 @@ namespace Z25023_Mostostal_Cięcie
 
                     ShearMax = double.Parse(txtShearMax.Text, culture),
 
-                    EnableSerration = true
+                    EnableSerration = chkEnableSerration.IsChecked == true
                 };
 
-                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"GeometryBenchmark_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
+                string mode = machineConfig.EnableSerration ? "SER" : "STD";
+                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"ReferenceBenchmark_{mode}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
 
                 // Zachowujemy dokładną konfigurację maszyny.
                 System.IO.File.WriteAllText(
@@ -509,7 +510,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
-                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: true));
+                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: false, balanceReference: false));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }
