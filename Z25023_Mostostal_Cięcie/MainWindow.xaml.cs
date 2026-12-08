@@ -17,6 +17,7 @@ using Z25023_Mostostal_Cięcie.Core;
 using Z25023_Mostostal_Cięcie.UI;
 using Z25023_Mostostal_Cięcie.Core.Optimization;
 using Google.OrTools.Sat;
+using System.Reflection;
 
 namespace Z25023_Mostostal_Cięcie
 {
@@ -487,30 +488,52 @@ namespace Z25023_Mostostal_Cięcie
                 var machineConfig = MachineConfig.Load() with
                 {
                     ShearMin = double.Parse(txtShearMin.Text, culture),
-
                     ShearMax = double.Parse(txtShearMax.Text, culture),
-
                     EnableSerration = chkEnableSerration.IsChecked == true
                 };
 
+                // Parametry wybranego trybu benchmarku.
+                string benchmarkMode = cmbBenchmarkMode.SelectedValue as string ?? "Phase";
+
+                bool phaseOnly = benchmarkMode != "Reference" && benchmarkMode != "ReferenceBalance";
+                bool balanceFixedPhases = benchmarkMode is "FixedBalance" or "GlobalBalance" or "Unlimited";
+                bool refineGlobalBalance = benchmarkMode is "GlobalBalance" or "Unlimited";
+                bool unlimited = benchmarkMode == "Unlimited";
+                bool balanceReference = benchmarkMode == "ReferenceBalance";
+
                 string mode = machineConfig.EnableSerration ? "SER" : "STD";
-                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"PhaseBenchmark_{mode}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
+                var startedAt = DateTimeOffset.Now;
 
-                // Zachowujemy dokładną konfigurację maszyny.
-                System.IO.File.WriteAllText(
-                    reportPath + ".json",
+                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"{benchmarkMode}Benchmark_{mode}_{startedAt:yyyyMMdd_HHmmss_fff}.csv");
 
-                    System.Text.Json.JsonSerializer.Serialize(
-                        machineConfig,
+                // Identyfikacja wersji aplikacji i środowiska.
+                var assembly = typeof(OptimizationBenchmark).Assembly;
 
-                        new System.Text.Json.JsonSerializerOptions
-                        {
-                            WriteIndented = true
-                        }));
+                var metadata = new
+                {
+                    ReportSchemaVersion = 2,
+                    StartedAt = startedAt,
+                    BenchmarkMode = benchmarkMode,
+                    Mode = mode,
+                    PhaseOnly = phaseOnly,
+                    BalanceFixedPhases = balanceFixedPhases,
+                    RefineGlobalBalance = refineGlobalBalance,
+                    Unlimited = unlimited,
+                    BalanceReference = balanceReference,
+                    ApplicationVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+                    BuildConfiguration = assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration,
+                    OrToolsVersion = typeof(CpSolver).Assembly.GetName().Version?.ToString(),
+                    RuntimeVersion = Environment.Version.ToString(),
+                    ProcessorCount = Environment.ProcessorCount,
+                    MachineConfig = machineConfig
+                };
+
+                // Zapis pełnej konfiguracji uruchomienia benchmarku.
+                System.IO.File.WriteAllText(reportPath + ".json", System.Text.Json.JsonSerializer.Serialize(metadata, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
 
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
-                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: true));
+                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: phaseOnly, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited, balanceReference: balanceReference));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }

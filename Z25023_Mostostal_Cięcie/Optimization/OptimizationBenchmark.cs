@@ -24,12 +24,16 @@ public class OptimizationBenchmark
         var optimizer = new CpSatReferenceOptimizer(_machine);
         var phaseOptimizer = new CpSatPhaseOptimizer(_machine);
 
-        var testCases = BuildTestCases();
+         var testCases = BuildTestCases();
 
         int completed = 0;
+        int validCases = 0;
+        int provenOptimalCases = 0;
         int slowCases = 0;
         int nonOptimalCases = 0;
-        int noSolutionCases = 0;
+        int infeasibleCases = 0;
+        int unknownCases = 0;
+        int modelInvalidCases = 0;
         int errors = 0;
 
         var totalWatch = Stopwatch.StartNew();
@@ -70,12 +74,25 @@ public class OptimizationBenchmark
             "GlobalBalanceSolverSeconds",
             "StandardLoads",
             "SerrationLoads",
-            "ReferenceFallbackUsed");
+            "ReferenceFallbackUsed",
+            "P0OK",
+            "P1OK",
+            "PlanningSeconds",
+            "ValidationSeconds",
+            "TheoreticalMinimumCycles",
+            "PeriodTicks",
+            "MinDisplacement",
+            "MaxDisplacement",
+            "PhaseTicks",
+            "CutPhaseTicks");
 
         foreach (var detail in testCases)
         {
             Debug.WriteLine($"START {completed + 1}/{testCases.Count} | L={detail.Length:F2} | P={detail.HolePitch:F2} | Typ={detail.Type}");
             var watch = Stopwatch.StartNew();
+
+            double? planningSeconds = null;
+            double? validationSeconds = null;
 
             try
             {
@@ -87,50 +104,85 @@ public class OptimizationBenchmark
                     ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited)
                     : optimizer.Optimize(detail, operations, candidates, balance: balanceReference);
 
-                watch.Stop();
+                planningSeconds = watch.Elapsed.TotalSeconds;
 
                 bool coverageOK = result.HasSolution && CheckOperationCoverage(operations, result);
 
-                bool requireBalanceOptimal = phaseOnly ? unlimited : balanceReference;
-                bool isOptimal = result.CycleCountOptimal && (!requireBalanceOptimal || result.BalanceOptimal);
+                double? minDisplacement = null;
+                double? maxDisplacement = null;
 
-                var validationErrors = result.HasSolution ? ValidateResult(detail, result) : new List<string>();
+                var validationErrors = result.HasSolution
+                    ? ValidateResult(detail, result, out minDisplacement, out maxDisplacement)
+                    : new List<string>();
 
-                string classification = "OK";
+                watch.Stop();
+
+                validationSeconds = watch.Elapsed.TotalSeconds - planningSeconds.Value;
+
+                // P0 - poprawność technologiczna harmonogramu.
+                bool p0OK = result.HasSolution && coverageOK && validationErrors.Count == 0;
+
+                // P1 - udowodnione minimum liczby taktów poprawnego harmonogramu.
+                bool p1OK = p0OK && result.CycleCountOptimal;
+
+                bool isSlow = watch.Elapsed.TotalSeconds > 2.0;
+
+                if (p0OK)
+                {
+                    validCases++;
+
+                    if (p1OK)
+                        provenOptimalCases++;
+                    else
+                        nonOptimalCases++;
+                }
+
+                if (isSlow)
+                    slowCases++;
+
+                string classification;
 
                 if (!result.HasSolution)
                 {
-                    noSolutionCases++;
-                    classification = "NO_SOLUTION";
+                    switch (result.Status)
+                    {
+                        case OptimizationStatus.Infeasible:
+                            classification = "INFEASIBLE";
+                            infeasibleCases++;
+                            break;
+
+                        case OptimizationStatus.Unknown:
+                            classification = "UNKNOWN";
+                            unknownCases++;
+                            break;
+
+                        case OptimizationStatus.ModelInvalid:
+                            classification = "MODEL_INVALID";
+                            modelInvalidCases++;
+                            errors++;
+                            break;
+
+                        default:
+                            throw new InvalidOperationException($"Nieoczekiwany status: {result.Status}");
+                    }
                 }
                 else if (!coverageOK)
                 {
-                    errors++;
                     classification = "COVERAGE_ERROR";
-                }
-                else if (validationErrors.Count > 0)
-                {
                     errors++;
-                    classification = "VALIDATION_ERROR";
                 }
-                else if (!isOptimal)
+                else if (!p0OK)
+                {
+                    classification = "VALIDATION_ERROR";
+                    errors++;
+                }
+                else if (!p1OK)
                 {
                     classification = "NOT_OPTIMAL";
                 }
-                else if (watch.Elapsed.TotalSeconds > 2.0)
+                else
                 {
-                    classification = "SLOW";
-                }
-
-                // Liczniki niezależne od klasyfikacji.
-                if (result.HasSolution && !isOptimal)
-                {
-                    nonOptimalCases++;
-                }
-
-                if (watch.Elapsed.TotalSeconds > 2.0)
-                {
-                    slowCases++;
+                    classification = isSlow ? "SLOW" : "OK";
                 }
 
                 WriteRow(
@@ -160,12 +212,25 @@ public class OptimizationBenchmark
                     result.GlobalBalanceSolverSeconds,
                     string.Join(",", result.Cycles.Select(c => c.StandardPunchCount)),
                     string.Join(",", result.Cycles.Select(c => c.SerrationPunchCount)),
-                    result.ReferenceFallbackUsed);
+                    result.ReferenceFallbackUsed,
+                    p0OK,
+                    p1OK,
+                    planningSeconds,
+                    validationSeconds,
+                    result.TheoreticalMinimumCycles,
+                    result.PeriodTicks,
+                    minDisplacement,
+                    maxDisplacement,
+                    string.Join(",", result.Cycles.OrderBy(c => c.PhaseTicks).Select(c => c.PhaseTicks)),
+                    string.Join(",", result.Cycles.Where(c => c.IsCutActive).Select(c => c.PhaseTicks)));
             }
             catch (Exception ex)
             {
                 watch.Stop();
                 errors++;
+
+                if (watch.Elapsed.TotalSeconds > 2.0)
+                    slowCases++;
 
                 WriteRow(
                     detail.Length,
@@ -180,8 +245,13 @@ public class OptimizationBenchmark
                     false,
                     "ERROR",
                     ex.Message,
-                    null,
-                    null);
+                    null, null, null, null,
+                    null, null, null,
+                    false,
+                    false,
+                    planningSeconds,
+                    validationSeconds,
+                    null, null, null, null, null, null);
             }
 
             completed++;
@@ -198,10 +268,14 @@ public class OptimizationBenchmark
 
         return
             $"Przetestowano: {completed}\n" +
+            $"Poprawne harmonogramy (P0): {validCases}\n" +
+            $"Udowodnione minima (P1): {provenOptimalCases}\n" +
+            $"Poprawne bez dowodu minimum: {nonOptimalCases}\n" +
+            $"Udowodniona niewykonalność: {infeasibleCases}\n" +
+            $"Brak rozstrzygnięcia: {unknownCases}\n" +
+            $"Błędy modelu: {modelInvalidCases}\n" +
             $"Wolne przypadki: {slowCases}\n" +
-            $"Nieudowodniona optymalność: {nonOptimalCases}\n" +
-            $"Brak rozwiązania: {noSolutionCases}\n" +
-            $"Błędy: {errors}\n" +
+            $"Błędy łącznie: {errors}\n" +
             $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\n\n" +
             $"Raport: {reportPath}";
     }
@@ -215,8 +289,11 @@ public class OptimizationBenchmark
         return requiredIds.Count == operations.Count && assignedIds.Count == operations.Count && requiredIds.SetEquals(assignedIds);
     }
 
-    private List<string> ValidateResult(DetailConfig detail, OptimizationResult result)
+    private List<string> ValidateResult(DetailConfig detail, OptimizationResult result, out double? minDisplacement, out double? maxDisplacement)
     {
+        minDisplacement = null;
+        maxDisplacement = null;
+
         if (result.Cycles.Count == 0 || !result.KnifePosition.HasValue)
             return new List<string> { "Niekompletny harmonogram produkcyjny." };
 
@@ -243,6 +320,10 @@ public class OptimizationBenchmark
 
             previousDelta = cycle.PhaseTicks;
         }
+
+        // Uwzględniamy wszystkie przesuwy, również przez granicę okresu.
+        minDisplacement = steps.Min(s => s.StepDisplacement);
+        maxDisplacement = steps.Max(s => s.StepDisplacement);
 
         var validator = new ProductionValidator(_machine);
         var errors = new List<string>();
