@@ -1,0 +1,92 @@
+# Specyfikacja technologiczna produktu, maszyny i PLC
+
+Stan: 2026-12-08, M0. Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+
+## 1. Geometria gotowego produktu
+
+Wszystkie długości podawane są w milimetrach.
+
+| Parametr | Wymaganie |
+|---|---|
+| Długość `Length` | 300–2500 mm włącznie. |
+| Podziałka standardowa `HolePitch` | 11,1–99,9 mm, wyłącznie wielokrotności 11,1 mm. |
+| `MarginLeft` | Stały lewy margines, od krawędzi do osi otworu. |
+| `MarginRight` | Minimalny prawy margines, od krawędzi do osi otworu; przejmuje resztę podziałki. |
+| Zakres marginesów | Brak dodatkowych technologicznych ograniczeń min./maks.; geometria musi pozostać sensowna. |
+| Typ P | Narzędzia/profil 1, 3, 4, 5. |
+| Typ T | Narzędzia/profil 2, 6. |
+| Szerokość standardowego otworu | 1,5 mm w kodzie, wyłącznie wizualizacja. |
+
+Współrzędna detalu rośnie od jego prawej krawędzi (czoła) ku lewej. Dla nieujemnej dostępnej długości `A = L - ML - MP` liczba otworów wynosi `N = floor(A / P) + 1`. Rzeczywisty prawy margines wynosi `MP_real = L - ML - (N - 1) * P`. Otwory leżą na pozycjach `MP_real + i * P`, dla `i = 0..N-1`. Kod zwraca pustą listę przy ujemnym A. Nie dodajemy promienia standardowego stempla do marginesów. Przypadki bez wymaganych operacji i sprzeczne dane wymagają jawnego rozpoznania — nie mogą skutkować wysłaniem pustego harmonogramu.
+
+### Seratacja
+
+- Podziałka na produkcie: 11,1 mm.
+- Szerokość oczka `SerrationWidth = 7,0 mm` jest parametrem technologicznym, a nie tylko wizualizacyjnym. Oś oczka musi znajdować się co najmniej 3,5 mm od fizycznej krawędzi przy tej szerokości.
+- Próg umożliwiający seratowanie obszaru marginesu: 10,0 mm dla typu P oraz 20,5 mm dla typu T. Dotyczy rzeczywistego marginesu standardowego otworowania. Nie należy interpretować tych progów jako minimalnej odległości osi każdego oczka od krawędzi.
+- Pozycja seratacji na detalu wynika z fizycznego offsetu narzędzi. Nie istnieje niezależny technologiczny parametr fazy produktu ani możliwość przesuwania narzędzia w trakcie produkcji.
+- Przy domyślnym offsecie +5,55 mm siatka oczek jest przesunięta o pół podziałki względem standardowych otworów. W zwrocie osi detalu faza to `positiveModulo(-SerrationToolOffsetX, SerrationPitch)`. Przykład: offset maszyny +5,50 mm oznacza fazę -5,50 mm, równoważną +5,60 mm modulo 11,1 mm. Nie jest to zmiana fizycznego wymagania użytkownika, lecz konwencja znaku.
+
+Aktualne `CalculateSerrationPositions()` wyznacza siatkę względem pierwszego otworu standardowego. Jeżeli nie ma standardowych otworów, nie generuje seratacji. Przy więcej niż jednym otworze wymaga podziałki standardowej będącej wielokrotnością podziałki SER. Liczba oczek w każdym marginesie wynika z `0`, gdy margines jest poniżej progu, w przeciwnym razie `floor((margines - próg)/11,1) + 1`; następnie pozycje są filtrowane względem fizycznych krawędzi. Zachować te reguły jako bazę i zweryfikować niezależnymi testami geometrii, w tym w punktach granicznych.
+
+## 2. Fizyczna geometria maszyny
+
+Wartości domyślne konfiguracji (aktualny `MachineConfig` i uzgodnienia M0):
+
+| Parametr | Wartość |
+|---|---:|
+| `MaxPunches` | 32 |
+| `Pitch` (narzędzia) | 33,3 mm |
+| `MachineCenterIndex` | 15,5 |
+| `SerrationMaxPunches` | 16 |
+| `SerrationPitch` (produkt) | 11,1 mm |
+| `SerrationToolOffsetX` | +5,55 mm |
+| `SerrationWidth` | 7,0 mm |
+| `PunchWidth` (wizualizacja) | 1,5 mm |
+| `ShearMin` | 1906 mm |
+| `ShearMax` | 2790 mm |
+| `BladeWidth` | 6 mm |
+| `CycleTimeSeconds` | 2,01 s (wartość nominalna w konfiguracji) |
+| `MaxDisplacement` (proponowana nazwa, jeszcze niezaimplementowana) | 900 mm |
+
+Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Load()`; aktualnie zakres gilotyny i włączenie SER mogą być nadpisane w UI. Docelowo wszystkie komponenty korzystają z jednej efektywnej konfiguracji. Stary zakres 1850,7–2650,7 mm jest nieaktualny. Nie utrwalać go w nowych testach jako rzeczywistego zakresu maszyny.
+
+### Strefy i układ współrzędnych
+
+- 32 pozycje narzędziowe są niezależnie sterowane; indeksy 0–31.
+- Bez seratacji: wszystkie pozycje wykonują STD. Z seratacją: indeksy 0–15 wykonują SER, 16–31 wykonują STD.
+- Zmiana trybu wymaga fizycznej wymiany narzędzi przez operatora. Nie jest decyzją optymalizatora.
+- Zero układu maszyny znajduje się w jej środku, między nominalnymi pozycjami 15 i 16. Jest to rzeczywisty układ współrzędnych, wspólny dla stempli i gilotyny.
+- Nominalna pozycja stempla `i`: `X_i = (i - 15,5) * 33,3`.
+- Gdy pozycja jest w aktywnej strefie SER, dodać `SerrationToolOffsetX`. Dodatni offset jest zgodny z kierunkiem podawania materiału.
+- Przykładowe pozycje: STD 0 bez SER = -516,15 mm; SER 0 = -510,60 mm; SER 15 = -11,10 mm; STD 16 = +16,65 mm; STD 31 = +516,15 mm.
+
+## 3. Twarde ograniczenia technologiczne
+
+1. Każda wymagana operacja STD i SER musi zostać wykonana dokładnie raz. Powtórne uderzenia w wykonany otwór są zabronione. Nie wykonywać nadmiarowych otworów.
+2. Każdy takt zawiera co najmniej jeden aktywny stempel. Puste takty i samodzielne cięcie są zabronione.
+3. Materiał nie może się cofać ani pozostawać w tej samej pozycji pomiędzy kolejnymi uderzeniami. Nie ma dodatkowego fizycznego minimum przesuwu, lecz dodatnia jednostka obliczeniowa wynosi 0,01 mm.
+4. Maksymalny przesuw między kolejnymi taktami wynosi 900 mm, odczytywany z konfiguracji maszyny, także na przejściu między okresami.
+5. Wszystkie kombinacje aktywnych stempli są dopuszczalne, w tym jednoczesne wykorzystanie 32. Każdy fizyczny stempel wykonuje najwyżej jedną operację w danym takcie. Nie ma dodatkowych ograniczeń sąsiedztwa ani siły nacisku w modelu.
+6. Gilotyna może pracować jednocześnie z dowolną niepustą kombinacją stempli. Jest od nich niezależna. Pozycjonuje się automatycznie przed startem i pozostaje nieruchoma podczas produkcji. Brak dodatkowego skoku nastawczego poza rozdzielczością 0,01 mm; pozycja należy do domkniętego zakresu `ShearMin..ShearMax`.
+7. Dokładnie jedno cięcie na okres. Pozycja gilotyny oznacza środek rzazu. Każde cięcie usuwa 6 mm materiału, niezależnie od typu P/T. Okres powtarzania wynosi `T = L + BladeWidth`.
+
+## 4. Sterowanie PLC i zakres harmonogramu
+
+- Sterownik i napędy obsługują rozdzielczość zadawania 0,01 mm. Obliczenia przyjmują idealną zgodność w tej siatce; rzeczywiste tolerancje pozycjonowania pozostają po stronie automatyki.
+- Nie ma ograniczenia liczby kroków w recepturze. Nie mylić tego z 32-bitową maską stempli.
+- Zachować aktualny format danych PLC. W szczególności nie zmieniać mapowania bitów ani interfejsu komunikacyjnego. `PunchesMask` jest typu `uint` (bit i odpowiada pozycji i), `IsCutActive` oznacza aktywację gilotyny. W istniejących danych występują też przesuw i pozycja gilotyny; szczegóły integracji sprawdzić w kodzie przed wdrożeniem.
+- Pętla zaczyna się pierwszym taktem po cięciu i kończy taktem zawierającym cięcie. Przesuw pierwszego taktu to przesuw od poprzedniego cięcia, nie 0.
+- Optymalizator dostarcza tylko standardowe przesuwy produkcyjne. Rozruch i zakończenie nie są optymalizowane, ponieważ materiał tych odcinków jest odrzucany. Nie zmieniać obsługi rozruchu przez PLC ani istniejących pól danych bez osobnego uzgodnienia.
+
+## 5. Preferencje, nie ograniczenia
+
+Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości przesuwu w dopuszczalnym zakresie, aktywacji gilotyny ani liczby stempli. Siły STD i SER są porównywalne. Po ustaleniu minimalnej liczby taktów można preferować bardziej równomierne obciążenie mechaniczne, unikać małych pakietów oraz dążyć do symetrii i centrowania obciążenia. Nie ma wymogu co najmniej 8 stempli. Zużycie narzędzi nie jest optymalizowane.
+
+## 6. Różnice względem kodu w M0
+
+- Limit 900 mm nie jest jeszcze implementowany w konfiguracji, solverach ani walidatorze. Wymaga uzupełnienia w M1.
+- W legacy istnieje tolerancja cięcia < 0,1 mm i zaokrąglanie `double`; docelowy solver i walidacja stosują 0,01 mm bez tolerancji dodatkowej.
+- Starszy komentarz `CalculateHolePositions()` opisuje dodawanie promienia stempla, czego aktualny kod nie robi. Nie traktować komentarza jako wymagania.
+- Referencyjny parametr `allowCutOnly` jest opcją eksperymentalną, nie dopuszczalnym trybem produkcji.
+- Walidator musi docelowo sprawdzać także brak pustych taktów, maski zgodne z konfiguracją i pełne wymagania wejściowe. Komunikaty diagnostyczne UI nie zastępują blokady przekazania niepoprawnego planu.
