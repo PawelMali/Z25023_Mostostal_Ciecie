@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1G i M1 zakończone (436/436 P0/P1, zgodne K, 0 fallbacków, Phase maks. 0,496 s). Skopiuj blok [M2A](#m2a). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2A zakończony (7/7 Passed; transformacja modularna i zgodność pełnych przypisań STD/SER). Skopiuj blok [M2B](#m2b). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -115,6 +115,8 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M2A — Transformacja faz na łuki
 
+Stan: zakończony, kod [0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57c54164ec3f9a478559ef408772d9d06d7c); 7/7 Passed. Poniższy prompt jest historyczny.
+
 Dla każdej operacji zbiór faz po transformacji jest zgodny z generatorem. Zachowano wszystkie alternatywne przypisania.
 
 ```text
@@ -133,10 +135,10 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Dla małych problemów LB_arc zgadza się z pełną enumeracją pokryć. Wynik zawiera również wybrane fazy.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2B.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2B. M2A zakończony w 0ecf57c (7/7 Passed): ModularPhaseTransform, OperationArc, OperationArcGenerator w Optimization/Intervals. M1G pozostaje punktem odniesienia (436/436 P0/P1). Nie zmieniaj istniejących solverów, WPF, MachineConfig.Load ani .slnx. Kod kompaktowy, komentarze po polsku.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
-Zaimplementujmy eksperymentalny CircularArcOptimizer po sprawdzeniu kodu M2A. Zacznij od liniowego algorytmu najwcześniejszego prawego końca i dowodu wymiany. Następnie rozważ rozcięcie okręgu w punktach jednego łuku. Dla każdej grupy policz b_r i c_r, a potem sumę b_r plus najmniejszy koszt wyróżnienia fazy cięcia. Sprawdź właściwy znak połowy rzazu oraz końce zakresu noża. Zweryfikuj przez enumerację małych instancji. Wynik tej części opisuje relaksację pełnego modelu. Nie deklaruj jeszcze CycleCountOptimal dla produkcji.
+Zaimplementujmy eksperymentalny CircularArcOptimizer po sprawdzeniu kodu M2A. M2B.1: liniowy algorytm najwcześniejszego prawego końca i dowód wymiany. M2B.2: dokładne pokrycie łuków na okręgu. M2B.3: grupowanie po klasach reszt. M2B.4: warunek cięcia. M2B.5: porównanie z enumeracją i CP-SAT. Zacznij wyłącznie od M2B.1. Następnie rozważ rozcięcie okręgu w punktach jednego łuku. Dla każdej grupy policz b_r i c_r, a potem sumę b_r plus najmniejszy koszt wyróżnienia fazy cięcia. Sprawdź właściwy znak połowy rzazu oraz końce zakresu noża. Zweryfikuj przez enumerację małych instancji. Wynik tej części opisuje relaksację pełnego modelu. Nie deklaruj jeszcze CycleCountOptimal dla produkcji.
 
 Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M2B przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M2C.
 ```

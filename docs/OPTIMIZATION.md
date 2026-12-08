@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M1G, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M2A, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -176,6 +176,17 @@ Kod [b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249
 Fallback do pełnej referencji bez balansu przy Unknown, braku skojarzenia, błędnej rekonstrukcji lub braku dowodu P1. Nieudana próba nie stanowi dowodu niewykonalności. Infeasible relaksacji dowodzi niewykonalności pełnego problemu. Poprawny plan fazowy nie jest zastępowany gorszym K; sprzeczność Infeasible referencji z poprawnym planem jest wyjątkiem. ReferenceFallbackUsed rejestruje również próbę bez zastąpienia planu. Fallback może przekroczyć 2 s, wcześniejsze zwroty nie gwarantują opcjonalnego balansu. Nie implementowano dodatkowych ograniczeń Halla. Niezależna walidacja technologiczna pozostaje obowiązkowa. 218/218 P1, identyczne K względem M1E, 0 fallbacków, maksymalny TotalSeconds 0,449 s w badanym zestawie. Nie jest to gwarancja dla dowolnych konfiguracji.
 
 
-## Stan po M1G
+## Stan po M1G (historyczny)
 
 Kod [82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7). Solwery bez zmian względem M1F. Nowy wspólny raport P0/P1 (P1OK = P0OK && CycleCountOptimal) oddziela dowód minimum od balansu. Status Optimal nadal oznacza obydwa dowody wewnątrz OptimizationResult, Feasible może mieć udowodnione P1. Raport zawiera fizyczne fazy i cykliczne przesuwy, a TotalSeconds obejmuje walidację. 436/436 P0/P1, identyczne K w 218/218 par, 0 fallbacków. W 79/109 STD oraz 37/109 SER osiągnięto dotychczasową granicę komponentów/przesuwu; nie jest to pomiar skuteczności przyszłego algorytmu łukowego. M2A bada transformację z sekcji 9 i zgodność z generatorem, M2B dokładną granicę pokrycia z cięciem, M2C rekonstrukcję P0 i drogę awaryjną. Model fazowy pozostaje szybką sprawdzoną alternatywą. Nie traktować porządku modularnego jako kolejności przesuwów.
+
+
+## Stan po M2A
+
+Kod [0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57c54164ec3f9a478559ef408772d9d06d7c). W `Optimization/Intervals/` istnieją trzy niezależne od CP-SAT klasy (namespace Core.Optimization):
+
+- `ModularPhaseTransform`: dodatnie T i skok narzędzi s w tickach, NWD algorytmem Euklidesa, N=T/g, odwrotność modularna przez rozszerzony algorytm Euklidesa (dla N=1 indeks 0 i odwrotność 0). `GetResidue`, `ToIndex`, `ToPhase` implementują transformację z sekcji 9. Mnożenia w transformacji i obliczaniu odwrotności są kontrolowane przez checked; nie deklarujemy obsługi dowolnych skrajnych wartości long.
+- `OperationArc`: operacja, klasa reszty, początkowy indeks, liczba unikalnych punktów, indeks pierwszego stempla, liczba fizycznych stempli i początkowa surowa delta. `GetIndices` wylicza unikalne indeksy modulo N, `ContainsIndex` sprawdza przynależność w O(1), `GetAssignments` odtwarza wszystkie fizyczne przypisania (PhaseTicks, OperationAssignment wraz z CycleOffset).
+- `OperationArcGenerator`: wyznacza T z długości i rzazu, s z MachineConfig.Pitch (nie HolePitch ani SerrationPitch), wybiera zakres stempli jak CycleCandidateGenerator. Pierwszą pozycję pobiera z GetPhysicalPunchPosition, co obejmuje offset SER. Przy regularnym rozstawie kolejne pozycje różnią się o s. PointCount=min(PunchCount,N); powtórzone fazy nie usuwają alternatyw fizycznych. Dla L=993, T=99900 i s=3330, g=3330, N=30; 32 STD daje 30 punktów, 32 przypisania. Dla L=994, T=100000, g=10, N=10000, odwrotność 6997.
+
+7/7 Passed wg użytkownika; sprawdzono 3 przypadki transformacji (w tym N=1), oraz pełną równość krotek faz/przypisań z dotychczasowym generatorem dla 4 przypadków STD/SER. Zob. BENCHMARKS.md. Kod zakłada wspólny regularny skok fizyczny i reprezentowalność pozycji w tickach; nie wprowadzono osobnej ścieżki obsługi geometrii spoza tych założeń. Nie używa się jeszcze łuków w produkcji ani benchmarku. M2B wyznaczy minimum relaksacji: dokładne pokrycie na prostej, na okręgu, grupowanie po Residue i wymuszenie co najmniej jednej dopuszczalnej fazy cięcia. Wynik jest dolną granicą pełnego problemu, nie dowodem P1 bez P0. Fizyczne odstępy, skojarzenie i walidacja nadal wymagane w M2C.

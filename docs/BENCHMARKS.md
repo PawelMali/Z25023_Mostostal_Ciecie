@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1G, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M2A, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -242,3 +242,14 @@ Końcowe raporty (bez balansu, 109 przypadków każdy, czasy w sekundach, TotalS
 Sumy PlanningSeconds/ValidationSeconds: Phase STD 7,418208/0,028919, SER 13,000367/0,017241; Reference STD 41,796834/0,006570, SER 45,130610/0,018135. Faza 20,464735 s vs referencja 86,952149 s (4,25x, redukcja 76,5%). 436/436 P0OK i P1OK, 432 OK i 4 SLOW, 0 błędów, 0 fallbacków w 218 fazowych. 218/218 par zgodnych po K, liczbie operacji i TheoreticalMinimumCycles. STD 3707 operacji i 416 taktów; SER 15655 operacji i 1027 taktów, wspólne 549 fazowy / 545 referencja. K równe granicy w 79 STD i 37 SER (116/218). Niezależny odczyt CSV i przeliczenie w Pythonie potwierdziły wszystkie 37 pól w każdym wierszu, długość T, liczbę i zakres faz, dodatnie cykliczne przesuwy i sumę T, limit 900, min/max przesuw, fazę cięcia i kongruencję noża oraz zakres 1906–2790, niepustość, pojemność i sumy obciążeń, zgodność czasów. Nie ma masek ani identyfikatorów przypisań w CSV; pełną poprawność geometryczną ocenia walidator C#.
 
 Metadane z jedynego dostarczonego PhaseBenchmark_SER_20261208_133049_270.csv.json: schema 2, Phase/SER, opcjonalny balans i unlimited wyłączone, Debug, OR-Tools 9.15.6755.0, runtime 10.0.10, 8 procesorów logicznych, ApplicationVersion 1.0.0+56bbfeb4763f1a5d90c6e2e3f975e7817d81359f (HEAD przed commitem M1G, nie identyfikuje lokalnego diff), T=L+6, Dmax=900, nóż 1906–2790, 32 stemple, SER 16, Pitch 33,3, offset SER 5,55. Pozostałe JSON nie dostarczone. Raporty nie dodane do repozytorium (commit tylko Markdown). Pojedyncze przebiegi bez kontrolowanej rozgrzewki, powtórzeń i pomiaru Release; brak potwierdzenia pozostałych czterech trybów balansu. Legacy bez zmian. M1G i M1 odebrane; następny M2A.
+
+### M2A — 2026-12-08
+
+Kod [0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57c54164ec3f9a478559ef408772d9d06d7c). Użytkownik potwierdził najpierw 3 Passed, potem 7 Passed dla nowych testów M2A. Testy znajdują się w `Z25023_Mostostal_Ciecie.Tests/Optimization/`.
+
+| Klasa testowa | Przypadki | Zakres | Wynik zgłoszony |
+|---|---:|---|---|
+| ModularPhaseTransformTests | 3 | T/s=99900/3330, 100000/3330, 3330/3330; N=30, 10000, 1; trzy wybrane klasy reszt, wszystkie indeksy, transformacja odwrotna, krok narzędzia, zawijanie indeksu | 3/3 Passed |
+| OperationArcGeneratorTests | 4 | L=993/994, STD/SER, typ T, marginesy 30,4 mm i podziałka otworów 33,3 mm; pełna równość krotek PhaseTicks i OperationAssignment (Id, Kind, PunchIndex, CycleOffset), unikalność i przynależność punktów łuku | 4/4 Passed |
+
+Dla STD L=993 liczba punktów łuku jest mniejsza niż liczba dostępnych stempli (30 vs 32), z zachowaniem przypisań alternatywnych. W trybie SER obie strefy mają po 16 stempli, uwzględniono offset wynikający z domyślnej MachineConfig. Nie potwierdzono ponownego wykonania pełnego zestawu xUnit ani benchmarku łukowego. Nie uruchamiano testów samodzielnie poza środowiskiem użytkownika. Nie przypisujemy M2A wyniku 109/109 ani statystyk czasowych; generator nie jest jeszcze podłączony do benchmarku lub WPF. Wynik M1G pozostaje punktem odniesienia. M2A odebrany; kolejnym etapem jest M2B — dokładne minimum pokrycia z cięciem i weryfikacja małą enumeracją.
