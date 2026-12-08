@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M1B, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M1C, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -14,6 +14,8 @@ P2 i P3 są opcjonalne, ich wzajemna hierarchia i funkcje celu nie są ustalone.
 ## 2. Współrzędne i powtarzalny okres
 
 Stosujemy `PositionMath` z `Scale = 100` (1 tick = 0,01 mm). Przeliczenie współrzędnych na ticki odrzuca wartości poza siatką z uwzględnieniem wyłącznie tolerancji numerycznej konwersji, nie tolerancji wykonania.
+
+Od M1C geometria STD/SER w `ProductionLogic` jest liczona całkowitoliczbowo, z zachowaniem publicznych list współrzędnych w mm. Generator kandydatów nadal konwertuje je przez `ToTicks()`. Faza SER jest wyznaczana jako `PositiveModulo(-ToTicks(SerrationToolOffsetX), ToTicks(SerrationPitch))`; krawędzie oczka sprawdza się bez dzielenia szerokości przez dwa. Nie zmieniono modelu solverów ani walidatora. Benchmark fazowy bez balansu potwierdził zgodność liczby operacji i taktów z referencją M0 (109/109); nie jest to dowód dopuszczalności konkretnych planów względem jeszcze nieegzekwowanego Dmax.
 
 Niech `T` oznacza okres w tickach (`L + BladeWidth`), a `x_o` współrzędną wymaganej operacji na detalu. Dla fizycznej pozycji narzędzia `p_i`:
 

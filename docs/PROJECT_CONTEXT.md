@@ -1,6 +1,6 @@
 # Z25023 Mostostal — optymalizacja cięcia
 
-**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). Następny etap: [M1C](PROMPTS.md#m1c).
+**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). M1C zakończony, kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). Następny etap: [M1D](PROMPTS.md#m1d).
 
 ## Cel projektu
 
@@ -64,6 +64,15 @@ Normalna symulacja WPF nadal korzysta z algorytmu legacy. Nowe algorytmy działa
 - Dwa nowe testy deserializacji zgłoszone przez użytkownika jako Passed (pojedyncze uruchomienia). Nie potwierdzono ponownego uruchomienia całego zestawu, pełnego obiegu JSON–UI ani symulacji/benchmarków po zmianie.
 - Limit jest dostępny w konfiguracji, lecz nie jest jeszcze egzekwowany przez solvery i walidator. Przed wykorzystaniem limitu w obliczeniach należy zapewnić dodatnią, reprezentowalną wartość w tickach i nie akceptować błędnego harmonogramu.
 - Uzgodniono minimalne zmiany zgodne ze stylem projektu, bez zbędnej refaktoryzacji i osobnych testów każdej drobnej zmiany. Weryfikacja ręczna dla prostych zmian, wybrane regresje dla geometrii i algorytmów oraz istniejące benchmarki.
+
+## Stan po M1C
+
+- Kod [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e): `CalculateHolePositions()` i `CalculateSerrationPositions()` obliczają geometrię na `long` w tickach 0,01 mm, konwertując wynik do dotychczasowego `List<double>`. Zachowano stały lewy margines, progi P/T, fazę wynikającą z fizycznego offsetu i filtr krawędzi bez zaokrąglania połowy szerokości SER.
+- `BuildRequiredOperations()`, `MachineConfig`, `PositionMath`, generator faz, solvery, walidator i format PLC bez zmian. Legacy zachowany; jego dalsza arytmetyka nie została przeniesiona na ticki.
+- Użytkownik potwierdził test G01, 7/7 przypadków granicznych SER oraz testy manualne i symulację. Nie potwierdzono ponownego uruchomienia całego zestawu xUnit.
+- Benchmark fazowy bez opcjonalnego balansu: 109/109 OK, wszystkie `CycleCountOptimal = true`, 15 655 operacji (3707 STD, 11 948 SER), 1027 taktów; zgodność per przypadek z referencją M0. Szczegóły w [BENCHMARKS.md](BENCHMARKS.md#m1c--2026-12-08).
+- Przycisk nowego benchmarku zapisuje `GeometryBenchmark_*.csv` i towarzyszący JSON, wywołując `Run(reportPath, phaseOnly: true)`. Nie zmieniono solverów; limit 900 mm nadal nie jest egzekwowany. Raport nie pozwala niezależnie odtworzyć wszystkich faz/przesuwów.
+- M1C zakończony w uzgodnionym zakresie. Następny etap: M1D — walidacja harmonogramu.
 
 ## Jak rozpocząć pracę
 

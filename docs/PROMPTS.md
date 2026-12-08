@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1B zakończony w uzgodnionym zakresie (dwa nowe testy Passed, oryginalne Load() zachowane). Skopiuj blok [M1C](#m1c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1C zakończony (G01, 7/7 SER, testy manualne OK, benchmark 109/109). Skopiuj blok [M1D](#m1d). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -55,15 +55,15 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M1D — Walidacja harmonogramu
 
-Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie.
+Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. Geometria STD/SER została już przeniesiona na ticki w M1C.
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1D.
-GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
+GitHub tylko do odczytu podczas implementacji; commit Markdown wyłącznie na moje wyraźne polecenie. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md oraz sekcję M1D w PROMPTS.md. M0–M1C zakończone; kod M1C: 1256c57. Nie zmieniaj MachineConfig.Load(), nie wracaj do walidacji konfiguracji ani synchronizacji .slnx. Zachowuj architekturę i styl projektu; ogranicz zmiany i testy do niezbędnych, grupuj powiązane kroki.
 
-Przeczytaj ProductionValidator oraz tworzenie SimulationStep w walidacji benchmarku. Zaproponuj niezależne dane oczekiwane dla produktu i testy celowo uszkodzonych harmonogramów. Zacznij od przypadku, w którym tylko przesuw przez granicę okresu przekracza Dmax. Następnie sprawdź dodatniość, sumę T, zgodność delt i przesuwów, osobno jeden takt, maskę zero, bit 31, wszystkie 32 bity, nieprawidłowe bity dla krótszej strefy, brak lub nadmiar operacji i dokładnie jedno cięcie w niepustej fazie. Nie polegaj wyłącznie na BuildRequiredOperations jako wzorcu geometrii.
+Przeczytaj ProductionValidator, SimulationStep, MachineConfig, PositionMath, ProductionLogic.BuildRequiredOperations i OptimizationBenchmark.ValidateResult oraz miejsca wywołania walidatora w WPF. Limit MaxDisplacement jest dostępny, ale nie jest jeszcze egzekwowany. W M1D zmieniamy walidator, nie model solverów; poprawki solverów należą do M1E/M1F. Zaproponuj niezależne dane oczekiwane dla produktu i testy celowo uszkodzonych harmonogramów. Zacznij od przypadku, w którym tylko przesuw przez granicę okresu przekracza Dmax. Następnie sprawdź dodatniość, sumę T, zgodność delt i przesuwów, osobno jeden takt, maskę zero, bit 31, wszystkie 32 bity, nieprawidłowe bity dla krótszej strefy, brak lub nadmiar operacji i dokładnie jedno cięcie w niepustej fazie. Nie polegaj wyłącznie na BuildRequiredOperations jako wzorcu geometrii.
 
-Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M1D przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M1E.
+Najpierw przedstaw analizę kodu, rzeczywiste braki i prosty plan M1D, a następnie rozpocznij pierwszy logiczny krok. Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M1D przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M1E.
 ```
 
 <a id="m1e"></a>
