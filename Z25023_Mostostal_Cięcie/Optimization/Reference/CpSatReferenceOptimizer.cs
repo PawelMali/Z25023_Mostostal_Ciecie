@@ -104,7 +104,7 @@ public class CpSatReferenceOptimizer
     /// Zapewnia dopuszczalny przesuw pomiędzy aktywnymi taktami,
     /// również na granicy okresu produkcyjnego.
     /// </summary>
-    private void AddDisplacementConstraints(CpModel model, IReadOnlyList<CycleDecision> decisions, long periodTicks, long maxDisplacementTicks)
+    internal static void AddDisplacementConstraints(CpModel model, IReadOnlyList<CycleCandidate> candidates, IReadOnlyList<BoolVar> active, long periodTicks, long maxDisplacementTicks)
     {
         if (periodTicks <= 0)
             throw new ArgumentOutOfRangeException(nameof(periodTicks));
@@ -116,30 +116,25 @@ public class CpSatReferenceOptimizer
         if (periodTicks <= maxDisplacementTicks)
             return;
 
-        var sorted = decisions.OrderBy(c => c.Candidate.PhaseTicks).ToArray();
+        var sorted = Enumerable.Range(0, candidates.Count).OrderBy(i => candidates[i].PhaseTicks).ToArray();
 
         for (int i = 0; i < sorted.Length; i++)
         {
-            var current = sorted[i];
-
-            // Nieaktywny takt nie wymaga następnego taktu.
-            var literals = new List<ILiteral> { current.Active.Not() };
+            int current = sorted[i];
+            var literals = new List<ILiteral> { active[current].Not() };
 
             for (int offset = 1; offset < sorted.Length; offset++)
             {
-                var next = sorted[(i + offset) % sorted.Length];
+                int next = sorted[(i + offset) % sorted.Length];
+                long distance = candidates[next].PhaseTicks - candidates[current].PhaseTicks;
 
-                long distance = next.Candidate.PhaseTicks - current.Candidate.PhaseTicks;
-
-                // Przejście przez granicę okresu produkcyjnego.
                 if (distance < 0)
                     distance += periodTicks;
 
-                // Kolejne fazy są coraz bardziej oddalone.
                 if (distance > maxDisplacementTicks)
                     break;
 
-                literals.Add(next.Active);
+                literals.Add(active[next]);
             }
 
             // Aktywny takt wymaga co najmniej jednego dopuszczalnego następnika.
@@ -190,7 +185,7 @@ public class CpSatReferenceOptimizer
         }
     }
 
-    private int CalculateTheoreticalMinimumCycles(IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates)
+    internal int CalculateTheoreticalMinimumCycles(IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates)
     {
         int serrationCapacity = _machine.EnableSerration ? _machine.SerrationMaxPunches : 0;
         int standardCapacity = _machine.MaxPunches - serrationCapacity;
@@ -604,7 +599,7 @@ public class CpSatReferenceOptimizer
     /// <summary>
     /// Wyznacza optymalną, powtarzalną pętlę produkcyjną.
     /// </summary>
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false, bool balance = true)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false, bool balance = true, double maxCycleSeconds = 10)
     {
         // 1. Przygotowanie danych
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
@@ -631,7 +626,7 @@ public class CpSatReferenceOptimizer
         AddCycleActivationConstraints(model, decisions, allowCutOnly);
         AddPunchCapacityConstraints(model, decisions);
         AddOperationCoverageConstraints(model, operations, decisions);
-        AddDisplacementConstraints(model, decisions, periodTicks, maxDisplacementTicks);
+        AddDisplacementConstraints(model, candidates, decisions.Select(c => c.Active).ToArray(), periodTicks, maxDisplacementTicks);
 
         var knifePositions = AddKnifeConstraints(model, decisions, periodTicks);
 
@@ -650,10 +645,10 @@ public class CpSatReferenceOptimizer
         }
 
         // 4. Pierwsze uruchomienie solvera
-        var solver = new CpSolver
-        {
-            StringParameters = "max_time_in_seconds:10"
-        };
+        var solver = new CpSolver();
+
+        if (!double.IsPositiveInfinity(maxCycleSeconds))
+            solver.StringParameters = FormattableString.Invariant($"max_time_in_seconds:{maxCycleSeconds}");
 
         CpSolverStatus status = solver.Solve(model);
 
@@ -773,7 +768,7 @@ public class CpSatReferenceOptimizer
         };
     }
 
-    private bool IsValidIncumbent(OptimizationResult incumbent, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, long maxDisplacementTicks)
+    internal bool IsValidIncumbent(OptimizationResult incumbent, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, long maxDisplacementTicks)
     {
         if (incumbent.Cycles.Count == 0 || !incumbent.KnifePositionTicks.HasValue)
             return false;
@@ -882,7 +877,7 @@ public class CpSatReferenceOptimizer
         AddCycleActivationConstraints(model, decisions, false);
         AddPunchCapacityConstraints(model, decisions);
         AddOperationCoverageConstraints(model, operations, decisions);
-        AddDisplacementConstraints(model, decisions, incumbent.PeriodTicks, maxDisplacementTicks);
+        AddDisplacementConstraints(model, candidates, decisions.Select(c => c.Active).ToArray(), incumbent.PeriodTicks, maxDisplacementTicks);
 
         var knifePositions = AddKnifeConstraints(model, decisions, incumbent.PeriodTicks);
 

@@ -69,7 +69,8 @@ public class OptimizationBenchmark
             "FixedPhaseBalanceScore",
             "GlobalBalanceSolverSeconds",
             "StandardLoads",
-            "SerrationLoads");
+            "SerrationLoads",
+            "ReferenceFallbackUsed");
 
         foreach (var detail in testCases)
         {
@@ -158,7 +159,8 @@ public class OptimizationBenchmark
                     result.FixedPhaseBalanceScore,
                     result.GlobalBalanceSolverSeconds,
                     string.Join(",", result.Cycles.Select(c => c.StandardPunchCount)),
-                    string.Join(",", result.Cycles.Select(c => c.SerrationPunchCount)));
+                    string.Join(",", result.Cycles.Select(c => c.SerrationPunchCount)),
+                    result.ReferenceFallbackUsed);
             }
             catch (Exception ex)
             {

@@ -494,7 +494,7 @@ namespace Z25023_Mostostal_Cięcie
                 };
 
                 string mode = machineConfig.EnableSerration ? "SER" : "STD";
-                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"ReferenceBenchmark_{mode}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
+                string reportPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"PhaseBenchmark_{mode}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.csv");
 
                 // Zachowujemy dokładną konfigurację maszyny.
                 System.IO.File.WriteAllText(
@@ -510,7 +510,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
-                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: false, balanceReference: false));
+                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: true));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }

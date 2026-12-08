@@ -23,6 +23,14 @@ public class CpSatPhaseOptimizer
 
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
 
+        long maxDisplacementTicks = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        if (periodTicks <= 0)
+            throw new ArgumentException("Nieprawidłowa długość okresu produkcyjnego.");
+
+        if (maxDisplacementTicks <= 0)
+            throw new ArgumentException("Maksymalny przesuw materiału musi być dodatni.");
+
         // Kontrola założeń modelu geometrycznego.
         foreach (var candidate in candidates)
         {
@@ -61,12 +69,33 @@ public class CpSatPhaseOptimizer
         // Przynajmniej jedna aktywna faza musi umożliwiać cięcie.
         model.AddBoolOr(cutIndices.Select(i => (ILiteral)active[i]));
 
+        CpSatReferenceOptimizer.AddDisplacementConstraints(model, candidates, active, periodTicks, maxDisplacementTicks);
+
         // 4. Minimalizacja liczby taktów.
         var totalCycles = LinearExpr.Sum(active);
 
-        int theoreticalMinimum = CalculateMinimumCycles(operations);
+        var referenceOptimizer = new CpSatReferenceOptimizer(_machine);
+
+        int displacementMinimum = checked((int)(1 + (periodTicks - 1) / maxDisplacementTicks));
+        int theoreticalMinimum = Math.Max(referenceOptimizer.CalculateTheoreticalMinimumCycles(operations, candidates), displacementMinimum);
+
+        OptimizationResult SolveReference(double previousSolverSeconds)
+        {
+            Debug.WriteLine("FALLBACK: uruchomienie pełnego modelu referencyjnego.");
+
+            double referenceLimit = unlimited ? double.PositiveInfinity : 10.0;
+
+            var referenceResult = referenceOptimizer.Optimize(detail, operations, candidates, balance: false, maxCycleSeconds: referenceLimit);
+
+            return referenceResult with
+            {
+                SolverTimeSeconds = previousSolverSeconds + referenceResult.SolverTimeSeconds,
+                ReferenceFallbackUsed = true
+            };
+        }
 
         model.Add(totalCycles >= theoreticalMinimum);
+        model.Add(totalCycles <= operations.Count);
         model.Minimize(totalCycles);
 
         string validationError = model.Validate();
@@ -83,6 +112,9 @@ public class CpSatPhaseOptimizer
         var status = solver.Solve(model);
 
         double solverTime = solver.WallTime();
+
+        if (status == CpSolverStatus.Unknown)
+            return SolveReference(solverTime);
 
         if (status != CpSolverStatus.Optimal && status != CpSolverStatus.Feasible)
         {
@@ -106,27 +138,14 @@ public class CpSatPhaseOptimizer
 
         int cutIndex = selectedIndices.First(i => knifePositions[i].HasValue);
 
-        // 7. Odtworzenie przypisań stempli poza solverem.
-        var assignedOperations = new HashSet<int>();
-        var cycles = new List<OptimizedCycle>();
+        // 7. Odtworzenie przypisań z zachowaniem wszystkich wybranych faz.
+        var cycles = TryBuildCycles(operations, candidates, selectedIndices, cutIndex);
 
-        // Najpierw obsługujemy fazę cięcia, aby nie pozostała pustym taktem.
-        foreach (int i in selectedIndices.OrderBy(i => i == cutIndex ? 0 : 1))
+        if (cycles == null)
         {
-            var candidate = candidates[i];
-
-            var assignments = candidate.Assignments.Where(a => assignedOperations.Add(a.OperationId)).ToArray();
-
-            if (assignments.Length == 0)
-                continue;
-
-            cycles.Add(new OptimizedCycle(candidate.PhaseTicks, assignments, i == cutIndex));
+            Debug.WriteLine("Nie znaleziono skojarzenia dla wybranych faz.");
+            return SolveReference(solverTime);
         }
-
-        if (assignedOperations.Count != operations.Count)
-            throw new InvalidOperationException("Niekompletne przypisanie operacji.");
-
-        cycles = cycles.OrderBy(c => c.PhaseTicks).ToList();
 
         // Równoważenie przypisań w ustalonych fazach.
         var balancer = new FixedPhaseBalancer(_machine);
@@ -157,13 +176,49 @@ public class CpSatPhaseOptimizer
             TheoreticalMinimumCycles: theoreticalMinimum,
             SolverTimeSeconds: solverTime)
         {
-            CycleCountOptimal = status == CpSolverStatus.Optimal || cycles.Count == theoreticalMinimum,
+            CycleCountOptimal = false,
             BalanceOptimal = finalBalanceScore == 0,
             BalanceScore = finalBalanceScore,
             InitialBalanceScore = initialBalanceScore,
             FixedPhaseBalanceScore = balanceFixedPhases ? finalBalanceScore : null,
             FixedPhaseBalanceOptimal = fixedPhaseBalanceOptimal
         };
+
+        // Sprawdzamy P0 przed potwierdzeniem dowodu minimalnej liczby taktów.
+        if (cycles.Count != selectedIndices.Count || !referenceOptimizer.IsValidIncumbent(result, operations, candidates, maxDisplacementTicks))
+        {
+            Debug.WriteLine("Niepoprawny harmonogram po rekonstrukcji.");
+            return SolveReference(solverTime);
+        }
+
+        // Dopiero poprawna rekonstrukcja pozwala przenieść dowód optimum.
+        result = result with
+        {
+            CycleCountOptimal = status == CpSolverStatus.Optimal || result.CycleCount == theoreticalMinimum
+        };
+
+        // Jeżeli szybki model nie uzyskał dowodu, próbujemy pełnego modelu.
+        if (!result.CycleCountOptimal)
+        {
+            var referenceResult = SolveReference(result.SolverTimeSeconds);
+
+            if (referenceResult.Status == OptimizationStatus.Infeasible)
+                throw new InvalidOperationException("Model referencyjny odrzucił poprawny harmonogram fazowy.");
+
+            if (referenceResult.HasSolution && (referenceResult.CycleCount < result.CycleCount ||
+                (referenceResult.CycleCount == result.CycleCount && referenceResult.CycleCountOptimal)))
+            {
+                result = referenceResult;
+            }
+            else
+            {
+                result = result with
+                {
+                    SolverTimeSeconds = referenceResult.SolverTimeSeconds,
+                    ReferenceFallbackUsed = true
+                };
+            }
+        }
 
         // 9. Opcjonalne globalne równoważenie.
         if (refineGlobalBalance && result.CycleCountOptimal && !result.BalanceOptimal)
@@ -180,6 +235,72 @@ public class CpSatPhaseOptimizer
         return result;
     }
 
+    /// <summary>
+    /// Odtwarza przypisania operacji, gwarantując niepustość każdej wybranej fazy.
+    /// </summary>
+    private List<OptimizedCycle>? TryBuildCycles(IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, IReadOnlyList<int> selectedIndices, int cutIndex)
+    {
+        // Skojarzenie: identyfikator operacji -> indeks fazy.
+        var phaseByOperation = new Dictionary<int, int>();
+
+        // Szukanie ścieżki powiększającej skojarzenie.
+        bool TryAssign(int phaseIndex, HashSet<int> visited)
+        {
+            foreach (var assignment in candidates[phaseIndex].Assignments)
+            {
+                int operationId = assignment.OperationId;
+
+                if (!visited.Add(operationId))
+                    continue;
+
+                if (!phaseByOperation.TryGetValue(operationId, out int previousPhase) || TryAssign(previousPhase, visited))
+                {
+                    phaseByOperation[operationId] = phaseIndex;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 1. Każda wybrana faza otrzymuje odrębną operację.
+        foreach (int i in selectedIndices)
+        {
+            if (!TryAssign(i, new HashSet<int>()))
+                return null;
+        }
+
+        // 2. Odtworzenie przypisań wynikających ze skojarzenia.
+        var assignmentsByPhase = selectedIndices.ToDictionary(i => i, i => new List<OperationAssignment>());
+
+        foreach (var pair in phaseByOperation)
+        {
+            var assignment = candidates[pair.Value].Assignments.First(a => a.OperationId == pair.Key);
+            assignmentsByPhase[pair.Value].Add(assignment);
+        }
+
+        // 3. Przypisanie pozostałych operacji.
+        var assignedOperations = phaseByOperation.Keys.ToHashSet();
+
+        foreach (int i in selectedIndices)
+        {
+            foreach (var assignment in candidates[i].Assignments)
+            {
+                if (assignedOperations.Add(assignment.OperationId))
+                    assignmentsByPhase[i].Add(assignment);
+            }
+        }
+
+        if (assignedOperations.Count != operations.Count || operations.Any(o => !assignedOperations.Contains(o.Id)))
+            return null;
+
+        // 4. Budowa wszystkich wybranych taktów bez pomijania faz.
+        return selectedIndices.Select(i => new OptimizedCycle(
+            candidates[i].PhaseTicks,
+            assignmentsByPhase[i].OrderBy(a => a.PunchIndex).ToArray(),
+            i == cutIndex)).OrderBy(c => c.PhaseTicks).ToList();
+    }
+
     private long? FindKnifePosition(long phaseTicks, long periodTicks)
     {
         long shearMin = PositionMath.ToTicks(_machine.ShearMin);
@@ -189,19 +310,5 @@ public class CpSatPhaseOptimizer
         long knifePosition = shearMin + PositionMath.PositiveModulo(phaseTicks + halfBlade - shearMin, periodTicks);
 
         return knifePosition <= shearMax ? knifePosition : null;
-    }
-
-    private int CalculateMinimumCycles(IReadOnlyList<RequiredOperation> operations)
-    {
-        int standardCount = operations.Count(o => o.Kind == OperationKind.Standard);
-        int serrationCount = operations.Count(o => o.Kind == OperationKind.Serration);
-
-        int serrationCapacity = _machine.EnableSerration ? _machine.SerrationMaxPunches : 0;
-        int standardCapacity = _machine.MaxPunches - serrationCapacity;
-
-        int standardMinimum = standardCount > 0 ? (int)Math.Ceiling((double)standardCount / standardCapacity) : 0;
-        int serrationMinimum = serrationCount > 0 ? (int)Math.Ceiling((double)serrationCount / serrationCapacity) : 0;
-
-        return Math.Max(standardMinimum, serrationMinimum);
     }
 }

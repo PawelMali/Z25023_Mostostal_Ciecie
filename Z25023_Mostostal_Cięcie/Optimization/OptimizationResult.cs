@@ -53,4 +53,6 @@ public record OptimizationResult(OptimizationStatus Status, long PeriodTicks, lo
     public long? FixedPhaseBalanceScore { get; init; }
 
     public double? GlobalBalanceSolverSeconds { get; init; }
+
+    public bool ReferenceFallbackUsed { get; init; }
 }
