@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-08, M0. Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-08, M1B (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -47,7 +47,7 @@ Wartości domyślne konfiguracji (aktualny `MachineConfig` i uzgodnienia M0):
 | `ShearMax` | 2790 mm |
 | `BladeWidth` | 6 mm |
 | `CycleTimeSeconds` | 2,01 s (wartość nominalna w konfiguracji) |
-| `MaxDisplacement` (proponowana nazwa, jeszcze niezaimplementowana) | 900 mm |
+| `MaxDisplacement` | 900 mm |
 
 Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Load()`; aktualnie zakres gilotyny i włączenie SER mogą być nadpisane w UI. Docelowo wszystkie komponenty korzystają z jednej efektywnej konfiguracji. Stary zakres 1850,7–2650,7 mm jest nieaktualny. Nie utrwalać go w nowych testach jako rzeczywistego zakresu maszyny.
 
@@ -66,7 +66,7 @@ Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Lo
 1. Każda wymagana operacja STD i SER musi zostać wykonana dokładnie raz. Powtórne uderzenia w wykonany otwór są zabronione. Nie wykonywać nadmiarowych otworów.
 2. Każdy takt zawiera co najmniej jeden aktywny stempel. Puste takty i samodzielne cięcie są zabronione.
 3. Materiał nie może się cofać ani pozostawać w tej samej pozycji pomiędzy kolejnymi uderzeniami. Nie ma dodatkowego fizycznego minimum przesuwu, lecz dodatnia jednostka obliczeniowa wynosi 0,01 mm.
-4. Maksymalny przesuw między kolejnymi taktami wynosi 900 mm, odczytywany z konfiguracji maszyny, także na przejściu między okresami.
+4. Maksymalny przesuw między kolejnymi taktami wynika z `MaxDisplacement` (domyślnie 900 mm), także na przejściu między okresami. Wymóg egzekwowania limitu pozostaje obowiązkowy.
 5. Wszystkie kombinacje aktywnych stempli są dopuszczalne, w tym jednoczesne wykorzystanie 32. Każdy fizyczny stempel wykonuje najwyżej jedną operację w danym takcie. Nie ma dodatkowych ograniczeń sąsiedztwa ani siły nacisku w modelu.
 6. Gilotyna może pracować jednocześnie z dowolną niepustą kombinacją stempli. Jest od nich niezależna. Pozycjonuje się automatycznie przed startem i pozostaje nieruchoma podczas produkcji. Brak dodatkowego skoku nastawczego poza rozdzielczością 0,01 mm; pozycja należy do domkniętego zakresu `ShearMin..ShearMax`.
 7. Dokładnie jedno cięcie na okres. Pozycja gilotyny oznacza środek rzazu. Każde cięcie usuwa 6 mm materiału, niezależnie od typu P/T. Okres powtarzania wynosi `T = L + BladeWidth`.
@@ -85,7 +85,7 @@ Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości pr
 
 ## 6. Różnice względem kodu w M0
 
-- Limit 900 mm nie jest jeszcze implementowany w konfiguracji, solverach ani walidatorze. Wymaga uzupełnienia w M1.
+- W M0 limit 900 mm nie był zaimplementowany. Od M1B parametr istnieje w konfiguracji, lecz nadal nie jest egzekwowany w solverach ani walidatorze. Wymaga uzupełnienia w dalszych podetapach M1.
 - W legacy istnieje tolerancja cięcia < 0,1 mm i zaokrąglanie `double`; docelowy solver i walidacja stosują 0,01 mm bez tolerancji dodatkowej.
 - Starszy komentarz `CalculateHolePositions()` opisuje dodawanie promienia stempla, czego aktualny kod nie robi. Nie traktować komentarza jako wymagania.
 - Referencyjny parametr `allowCutOnly` jest opcją eksperymentalną, nie dopuszczalnym trybem produkcji.
@@ -95,8 +95,8 @@ Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości pr
 
 Ustalenia M0 pozostają w mocy. Poniższe punkty opisują miejsca kontroli w kodzie z commita `1505788`.
 
-- **Precyzja wejścia.** `MainWindow.xaml.cs` formatuje granice gilotyny przez `F1`, po czym je parsuje. Dla wartości z dokładnością 0,01 mm testować pełny obieg JSON → UI → konfiguracja. Oczekiwany zakres ma być identyczny w symulacji i benchmarku.
-- **Konfiguracja awaryjna.** `MachineConfig.Load()` po błędzie odczytu zwraca konfigurację domyślną. Konstruktor okna zawiera również dawny zakres awaryjny, a `RunLegacyFuzzTestButton_Click` wpisuje go wprost. Rozróżnić nowy plik, brak nowego pola w poprawnym starszym JSON oraz błąd odczytu lub wartości. Raportować faktycznie użyte wartości.
+- **Precyzja wejścia.** Od M1B `MainWindow.xaml.cs` formatuje granice gilotyny przez `F2`; symulacja i oba benchmarki odczytują zakres z UI. Pełny obieg JSON → UI → konfiguracja pozostaje do potwierdzenia ręcznie.
+- **Konfiguracja awaryjna.** W M1B zachowano oryginalne `MachineConfig.Load()` i jego fallback po błędach. Nie wprowadzano wybiórczej walidacji parametrów. Konstruktor używa obecnie domyślnego `MachineConfig`, a benchmark legacy zakresu z UI. Znane ryzyko: błąd JSON może pozostać niezauważony. Przy późniejszym użyciu limitu w obliczeniach sprawdzić jego dodatniość i reprezentowalność w tickach. Raportować faktycznie użyte wartości.
 - **Przesuw.** Sprawdzać kolejność faz na osi fizycznej. Kolejność indeksów po transformacji modularnej algorytmu przedziałowego służy wyłącznie do pokrywania operacji.
 - **Interfejs.** `StandardDisplacement` pierwszego kroku musi zachować rzeczywisty przesuw przez granicę okresu. `StartupDisplacement` jest oddzielnym polem. Przed zmianami potwierdzić istniejące mapowanie w odbiorcy. Zakres M5 obejmuje pętlę produkcyjną i test zgodności formatu.
 

@@ -1,6 +1,6 @@
 # Plan rozwoju optymalizatora
 
-**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. Następny prompt to [M1B](PROMPTS.md#m1b).
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); następny prompt to [M1C](PROMPTS.md#m1c).
 
 ## Co zmieniło się po M0
 
@@ -21,8 +21,8 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | Prompt | Zakres | Warunek zakończenia |
 |---|---|---|
 | [M1A](PROMPTS.md#m1a) | Testy przed zmianą kodu | Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki. |
-| [M1B](PROMPTS.md#m1b) | Konfiguracja przesuwu i dokładność wejścia | Poprawny stary JSON zachowuje zgodność. Nieprawidłowa wartość jest wykrywana. Zakres noża zachowuje setne mm. |
-| [M1C](PROMPTS.md#m1c) | Geometria w tickach | G01 oraz niezależne testy obu typów, progów, krawędzi i znaku offsetu przechodzą. |
+| [M1B](PROMPTS.md#m1b) | Konfiguracja przesuwu i dokładność wejścia | Zakończony: dodano limit, potwierdzono zgodność starego i własnego JSON, w kodzie F2 i wspólny zakres UI. Zgodnie z decyzją użytkownika pozostawiono Load() i odłożono walidację konfiguracji; ręczne sprawdzenie WPF niepotwierdzone. |
+| [M1C](PROMPTS.md#m1c) | Geometria w tickach | G01 oraz istotne przypadki obu typów, progów, krawędzi i znaku offsetu sprawdzone niezależnie (wybrane regresje, bez mnożenia podobnych testów). |
 | [M1D](PROMPTS.md#m1d) | Walidacja harmonogramu | Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. |
 | [M1E](PROMPTS.md#m1e) | Pełny model referencyjny | D01–D04 i małe instancje zgadzają się z enumeracją. Optimize i RefineBalance mają wspólne warunki P0. |
 | [M1F](PROMPTS.md#m1f) | Niepuste fazy w modelu uproszczonym | Żadna faza nie znika przy rekonstrukcji. Niepowodzenie jednego wariantu nie jest raportowane jako niewykonalność całego problemu. |
@@ -71,3 +71,4 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 |---|---|---|
 | M0, `1505788` | Dokumenty zapisane. Niezależna kontrola z [BENCHMARKS.md](BENCHMARKS.md) nie obejmuje wykonania aplikacji C#. | [M1A — środowisko testowe](PROMPTS.md#m1a) |
 | M1A, [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62) | Użytkownik potwierdził 2/2 Passed. Projekt xUnit i testy są w repozytorium, kod produkcyjny bez zmian. M1A zakończony. Lokalne rozwiązanie ma dodatkowe zależności; synchronizacja .slnx poza zakresem. | [M1B — konfiguracja przesuwu i dokładność wejścia](PROMPTS.md#m1b). |
+| M1B, [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea) | Dodano MaxDisplacement, dwa nowe testy deserializacji zgłoszone jako Passed, F2 i wspólny zakres gilotyny w kodzie. Zachowano oryginalne Load(); walidacja konfiguracji odłożona. Nie potwierdzono pełnego uruchomienia WPF/benchmarków. Egzekwowanie limitu pozostaje otwarte (R01). | [M1C — geometria w tickach](PROMPTS.md#m1c). |

@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1A zakończony (2/2 Passed). Skopiuj blok [M1B](#m1b). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1B zakończony w uzgodnionym zakresie (dwa nowe testy Passed, oryginalne Load() zachowane). Skopiuj blok [M1C](#m1c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -25,7 +25,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M1B — Konfiguracja przesuwu i dokładność wejścia
 
-Poprawny stary JSON zachowuje zgodność. Nieprawidłowa wartość jest wykrywana. Zakres noża zachowuje setne mm.
+Stan: zakończony w uzgodnionym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)). Dodano MaxDisplacement, potwierdzono dwa testy deserializacji, wprowadzono F2 i zakres gilotyny z UI w obu benchmarkach. Oryginalne Load() pozostaje; walidację konfiguracji i rozróżnianie błędów świadomie odłożono. Pełne uruchomienie WPF niepotwierdzone. Poniższy prompt jest historycznym planem, nie poleceniem ponownej realizacji.
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1B.
@@ -44,7 +44,7 @@ G01 oraz niezależne testy obu typów, progów, krawędzi i znaku offsetu przech
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1C.
-GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
+GitHub tylko do odczytu podczas implementacji; commit dokumentacji wyłącznie na moje wyraźne polecenie. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany M1B. Nie zmieniaj MachineConfig.Load(), nie wracaj do walidacji konfiguracji i nie analizuj .slnx. Zachowuj styl i architekturę projektu, minimalizuj refaktoryzację. Grupuj powiązane zmiany, ogranicz xUnit do istotnych przypadków granicznych; korzystaj z istniejących benchmarków i weryfikacji ręcznej zgodnie z AI_WORKFLOW.md.
 
 Przeczytaj ProductionLogic.CalculateHolePositions, CalculateSerrationPositions, BuildRequiredOperations, MachineConfig i PositionMath. Zacznij od testu G01 z BENCHMARKS.md z czterema współrzędnymi wpisanymi wprost. Następnie przelicz długości i marginesy przed dzieleniem, w tickach. Zachowaj umowę WPF. Przetestuj ±0,01 mm, marginesy asymetryczne, P/T, granicę 3,50 mm, offsety +5,55 i +5,50 oraz brak operacji. Pozycja SER wynika z fizycznego offsetu. Sprawdź reprezentowalność połówek i położeń stempli bez arbitralnego zaokrąglania. Nie przebudowuj przy tym starego algorytmu pakietowego.
 

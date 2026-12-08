@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M0, 2026-12-08. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M1B, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -36,7 +36,7 @@ Warunki:
 - Wybrane przypisanie wymaga aktywnej fazy; każda aktywna faza wymaga co najmniej jednego przypisania.
 - Dokładnie jedna aktywna faza zawiera cięcie możliwe przy stałej pozycji gilotyny. Cięcie bez stempla niedopuszczalne.
 - Dla uporządkowanych rosnąco faz `f_0 ... f_(k-1)` wszystkie różnice kolejnych faz są dodatnie i nie przekraczają `Dmax`. Różnica cykliczna `T + f_0 - f_(k-1)` również musi spełniać ten warunek. Przy jednej fazie różnica wynosi T.
-- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z konfiguracji; domyślnie 900 mm.
+- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z `MachineConfig.MaxDisplacement` (dodano w M1B; domyślnie 900 mm). Egzekwowanie warunku pozostaje do implementacji. Przed użyciem w solverze lub walidatorze sprawdzić dodatniość i reprezentowalność limitu w tickach; nie zmieniać z tego powodu ogólnej polityki `MachineConfig.Load()` bez osobnej decyzji.
 
 Cel: minimalizować `k`, liczbę aktywnych faz. Po uzyskaniu optimum można ograniczyć `k` do tej wartości i poprawić kryteria miękkie w dostępnym budżecie czasu. Wyjściowa pętla jest rotowana do postaci kończącej się cięciem. Po rotacji trzeba zachować przesuwy lub obliczyć je na rozwiniętej osi, a nie odejmować bezpośrednio nieuporządkowanych faz modulo.
 

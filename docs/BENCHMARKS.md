@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1A, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1B, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -115,7 +115,7 @@ D01–D04 sprawdzono niezależnie przez enumerację wszystkich 32 lub 32² przyp
 
 ## 9. Kolejność wykonywania testów
 
-- **M1A–M1D.** Oddzielić testy zachowania istniejącego kodu od oczekiwań technologicznych. Oznaczyć wykryte rozbieżności i poprawiać je z testem regresyjnym. Objąć starszy JSON, błędny JSON i obieg granicy noża z dwiema cyframi po przecinku.
+- **M1A–M1D.** Oddzielić zachowanie kodu od oczekiwań technologicznych. Dla prostych zmian wystarczy kompilacja i sprawdzenie ręczne; dla geometrii i harmonogramów wybrać istotne regresje, łącząc podobne przypadki. Starszy JSON i własny limit sprawdzono w M1B. Oryginalny fallback błędnego JSON zachowano świadomie; pełny obieg granicy noża z dwiema cyframi po przecinku pozostaje do potwierdzenia.
 - **M1E–M1G.** D01–D04, małe instancje z enumeracją, 109 przypadków SER i osobna seria STD. Wykonywać referencję bez obowiązkowego balansu, osobno mierzyć poprawę lokalną i globalną. Wiersz wyjątku musi mieć tyle samo pól co nagłówek.
 - **M2–M3.** Zaplanować 10 000 powtarzalnych lekkich testów geometrii, transformacji faz i walidacji. Zapisać seed oraz parametry pierwszej rozbieżności. Na reprezentatywnym podzbiorze porównać z pełnym CP-SAT, w małych przypadkach także z enumeracją. Nie zakładać, że każda kombinacja parametrów ma rozwiązanie.
 - **M4–M6.** Ponawiać walidację po zmianie faz, balansie i rotacji. Przed odbiorem sprawdzić również symulację WPF z błędem i bez dowodu P1. Raport ma rozróżniać wynik poprawny, nierozstrzygnięty, niewykonalny i błąd programu.
@@ -132,3 +132,14 @@ Kod testów: [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/comm
 | `PositiveModulo(-550, 1110)` | 560 | Passed |
 
 Środowisko: xUnit 2.9.3, `net10.0-windows`, bezpośrednia referencja do aplikacji WPF. Nie zmieniono kodu produkcyjnego. Nie wykonywano nowych benchmarków solverów ani pełnej regresji geometrii. Wynik pochodzi z lokalnego uruchomienia zgłoszonego przez użytkownika, nie z CI. M1A zakończony. Lokalne rozwiązanie Visual Studio zawiera dodatkowe zależności; plik .slnx w repozytorium nie podlega synchronizacji w ramach tego etapu.
+
+### M1B — 2026-12-08
+
+Kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). Użytkownik zgłosił powodzenie obu nowych testów w oddzielnych uruchomieniach.
+
+| Test | Oczekiwany wynik | Status |
+|---|---|---|
+| `Deserialize_LegacyJson_UsesDefaultMaxDisplacement` | 900 mm; zakres 1906,25–2790,75 mm zachowany | Passed |
+| `Deserialize_CustomMaxDisplacement_UsesConfiguredValue` | 750,25 mm | Passed |
+
+Nie potwierdzono jednoczesnego wyniku 4/4 po wszystkich zmianach, uruchomienia WPF ani nowych benchmarków. Nie dodawano testów plikowych Load() ani walidacji konfiguracji. Zachowano dotychczasowe zachowanie awaryjne. Kod F2 i ujednolicony zakres gilotyny zweryfikowano przez odczyt commita. M1B nie wprowadza ograniczenia przesuwu do modeli optymalizacyjnych.

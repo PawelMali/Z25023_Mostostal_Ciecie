@@ -1,6 +1,6 @@
 # Z25023 Mostostal — optymalizacja cięcia
 
-**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. Następny etap: [M1B](PROMPTS.md#m1b).
+**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). Następny etap: [M1C](PROMPTS.md#m1c).
 
 ## Cel projektu
 
@@ -14,7 +14,7 @@ Przy stałym czasie cyklu maszyny minimalizacja taktów oznacza minimalizację c
 - Branch roboczy na etapie M0: `Seratacja-Optimizer-v3`.
 - Technologie: C#, .NET 10, WPF, Google OR-Tools CP-SAT.
 - Repozytorium jest źródłem prawdy o aktualnym kodzie. Dokumentacja M0 opisuje wymagania docelowe, nie oznacza ich implementacji.
-- Użytkownik samodzielnie wprowadza zmiany w Visual Studio. Asystent korzysta z GitHub wyłącznie w trybie odczytu.
+- Użytkownik samodzielnie wprowadza zmiany w Visual Studio. Asystent korzysta z GitHub w trybie odczytu; na wyraźne polecenie użytkownika może aktualizować i commitować dokumentację Markdown.
 
 ## Aktualna struktura kodu
 
@@ -55,6 +55,15 @@ Normalna symulacja WPF nadal korzysta z algorytmu legacy. Nowe algorytmy działa
 - Kod projektu testowego zweryfikowano na GitHub w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); testów nie uruchamiano ponownie poza środowiskiem użytkownika.
 - Lokalne rozwiązanie Visual Studio obejmuje więcej zależności niż rozwiązanie zapisane w tym repozytorium. Zgodnie z decyzją użytkownika nie synchronizujemy pliku `.slnx` i nie traktujemy jego zawartości jako kryterium odbioru. Weryfikujemy projekty `.csproj`, kod i wyniki testów.
 - M1A zakończony. Przejść do [M1B](PROMPTS.md#m1b). Pełna regresja geometrii i solverów pozostaje zadaniem dalszych etapów.
+
+## Stan po M1B
+
+- Kod [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea): dodano `MachineConfig.MaxDisplacement` (double, domyślnie 900 mm). Starszy JSON bez pola zachowuje wartość domyślną; własna wartość jest odczytywana.
+- `MachineConfig.Load()` zachowano bez zmian na decyzję użytkownika. Nie dodano odrębnej walidacji limitu ani rozróżnienia błędów odczytu, deserializacji i niepoprawnych wartości. Fallback do domyślnych wartości pozostaje znanym ryzykiem. Nie zmieniamy architektury konfiguracji wybiórczo.
+- Konstruktor `MainWindow` używa F2 oraz wartości domyślnych z `MachineConfig` zamiast historycznego zakresu. Symulacja i oba benchmarki pobierają zakres gilotyny z UI; benchmarki nadal wymuszają SER. Każda ścieżka ładuje konfigurację przez istniejące Load().
+- Dwa nowe testy deserializacji zgłoszone przez użytkownika jako Passed (pojedyncze uruchomienia). Nie potwierdzono ponownego uruchomienia całego zestawu, pełnego obiegu JSON–UI ani symulacji/benchmarków po zmianie.
+- Limit jest dostępny w konfiguracji, lecz nie jest jeszcze egzekwowany przez solvery i walidator. Przed wykorzystaniem limitu w obliczeniach należy zapewnić dodatnią, reprezentowalną wartość w tickach i nie akceptować błędnego harmonogramu.
+- Uzgodniono minimalne zmiany zgodne ze stylem projektu, bez zbędnej refaktoryzacji i osobnych testów każdej drobnej zmiany. Weryfikacja ręczna dla prostych zmian, wybrane regresje dla geometrii i algorytmów oraz istniejące benchmarki.
 
 ## Jak rozpocząć pracę
 

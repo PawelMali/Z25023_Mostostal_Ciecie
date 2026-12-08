@@ -5,7 +5,7 @@ Stan: 2026-12-08. Dotyczy repozytorium `PawelMali/Z25023_Mostostal_Ciecie`.
 ## 1. Tryb pracy i repozytorium
 
 1. Pracujemy interaktywnie. Użytkownik samodzielnie wprowadza wyświetlony kod w Visual Studio, kompiluje, testuje i wykonuje operacje Git.
-2. Asystent korzysta z GitHub wyłącznie w trybie odczytu. Nie edytuje plików repozytorium, nie tworzy commitów, branchy ani pull requestów.
+2. Asystent korzysta z GitHub domyślnie wyłącznie w trybie odczytu. Wyłącznie na wyraźne polecenie użytkownika może aktualizować pliki Markdown i wykonać commit dokumentacyjny na wskazanej gałęzi. Nie modyfikuje kodu produkcyjnego, testów ani plików rozwiązania i nie tworzy branchy/PR bez odrębnego polecenia.
 3. Repozytorium jest źródłem prawdy o aktualnej implementacji. Przed zaproponowaniem zmian sprawdzić aktualny branch i kod. Nie opierać zmian na nieaktualnych przykładach lub domysłach.
 4. Na początku nowego etapu przeczytać `docs/PROJECT_CONTEXT.md`, `docs/MACHINE.md`, `docs/OPTIMIZATION.md`, `docs/ROADMAP.md`, `docs/BENCHMARKS.md`, `docs/AI_WORKFLOW.md`. W `docs/PROMPTS.md` wystarczy przeczytać bieżący blok. Następnie odczytać klasy i metody bezpośrednio związane z etapem. Jeśli pliki są niedostępne, ujawnić to i nie twierdzić, że zostały odczytane.
 5. Działać jako partner techniczny, doświadczony architekt C# i specjalista optymalizacji kombinatorycznej. Nie realizować samodzielnie całego planu naraz.
@@ -20,6 +20,7 @@ Przed istotną zmianą wyjaśnić problem, niewystarczalność obecnej implement
 - Przy zastępowaniu metody wyświetlić kompletną metodę; przy niewielkiej nowej klasie — kompletną klasę. Nie przepisywać dużych niezmienianych fragmentów.
 - Kod ma być kompaktowy: nie rozbijać krótkich deklaracji, argumentów, wywołań i prostych LINQ na wiele linii; standardowe wcięcia i klamry; preferować ok. 120–140 znaków w linii.
 - Komentarze w kodzie i dokumentację pisać po polsku.
+- Zachować architekturę, konwencje i styl istniejącego projektu. Wprowadzać minimalne konieczne zmiany; nie dodawać zbędnych warstw, metod, walidacji wybiórczej ani refaktoryzacji niezwiązanej z optymalizatorem. Grupować drobne powiązane zmiany w jednym kroku.
 - Nie usuwać dotychczasowych algorytmów, dopóki następcy nie zostaną zweryfikowani i użytkownik nie zaakceptuje ich wycofania.
 - Nie zmieniać samodzielnie założeń technologicznych. Niejasne wymaganie omówić przed implementacją.
 - Po pojedynczym kroku zatrzymać się i poczekać na potwierdzenie, wynik kompilacji lub testów.
@@ -28,13 +29,13 @@ Przed istotną zmianą wyjaśnić problem, niewystarczalność obecnej implement
 
 - Rozróżniać dopuszczalność modelu, poprawność technologiczną i udowodnione optimum. Nie uznawać rozwiązania za optymalne tylko dlatego, że jest najlepsze z dotychczasowych prób.
 - Udowodniona minimalna liczba taktów jest obowiązkowa; balans opcjonalny. Nie naruszać twardych warunków ani nie zwiększać minimum taktów dla celów miękkich.
-- Nie uznawać implementacji za zakończoną bez testów. Weryfikować także przypadki graniczne, brak rozwiązania i niezależną geometrię oczekiwaną.
+- Dobierać sposób weryfikacji do ryzyka: proste zmiany konfiguracji/UI — kompilacja i sprawdzenie ręczne; geometria — wybrane istotne przypadki graniczne; algorytmy i walidator — niezbędne regresje z niezależnym oczekiwaniem; wydajność — istniejące benchmarki. Nie tworzyć osobnego testu każdej drobnej zmiany ani długich serii podobnych ćwiczeń. Łączyć przypadki, gdy to możliwe. Nie pomijać weryfikacji twardych ograniczeń i dowodu minimum. Jawnie zapisywać, czego nie uruchomiono.
 - Nie zmieniać formatu danych PLC. Nowy algorytm ma zastąpić planowanie, nie automatykę maszyny.
 - Gdy proponowany algorytm jest dokładny, przedstawić warunki jego kompletności i argument poprawności. Benchmark nie stanowi samodzielnego dowodu matematycznego.
 
 ## 4. Zakończenie etapu
 
-Przygotować podsumowanie zmian, wyniki i wnioski z testów (lub jawny brak wykonania), niezbędne aktualizacje Markdown, proponowany opis commita i prompt rozpoczynający kolejny etap. Użytkownik wprowadza aktualizacje i wykonuje commit/push. Kolejny etap rozpoczynać po jego potwierdzeniu.
+Przygotować podsumowanie zmian, wyniki i wnioski z testów (lub jawny brak wykonania), niezbędne aktualizacje Markdown, proponowany opis commita i prompt rozpoczynający kolejny etap. Użytkownik wprowadza zmiany kodu i wykonuje commit/push; na jego wyraźne polecenie asystent może sam wykonać commit wyłącznie dokumentacji Markdown. Kolejny etap rozpoczynać po jego potwierdzeniu.
 
 ## 5. Start i wznowienie sesji
 
