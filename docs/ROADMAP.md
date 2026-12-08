@@ -1,6 +1,6 @@
 # Plan rozwoju optymalizatora
 
-**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); M1E zakończony ([af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5)); następny prompt to [M1F](PROMPTS.md#m1f).
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); M1E zakończony ([af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5)); M1F zakończony ([b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd)); następny prompt to [M1G](PROMPTS.md#m1g).
 
 ## Co zmieniło się po M0
 
@@ -25,7 +25,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | [M1C](PROMPTS.md#m1c) | Geometria w tickach | Zakończony: geometria STD/SER w tickach, G01, 7/7 SER, testy manualne OK; 109/109 benchmarków zgodnych z referencją M0. |
 | [M1D](PROMPTS.md#m1d) | Walidacja harmonogramu | Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. |
 | [M1E](PROMPTS.md#m1e) | Pełny model referencyjny | Zakończony: 12/12 Passed, wspólny Dmax, granica komponentów, STD/SER po 109/109 z P1, brak błędów walidacji. |
-| [M1F](PROMPTS.md#m1f) | Niepuste fazy w modelu uproszczonym | Żadna faza nie znika przy rekonstrukcji. Niepowodzenie jednego wariantu nie jest raportowane jako niewykonalność całego problemu. |
+| [M1F](PROMPTS.md#m1f) | Niepuste fazy w modelu uproszczonym | Zakończony: skojarzenie, Dmax, granica komponentów, fallback; 15/15 testów, 218/218 P1, brak błędów i fallbacków, wszystkie przypadki < 0,45 s. |
 | [M1G](PROMPTS.md#m1g) | Porównywalny benchmark C# | Raport rozdziela P0, P1 i balans. Powstał punkt odniesienia z konfiguracją i identyfikatorem wersji. |
 | [M2A](PROMPTS.md#m2a) | Transformacja faz na łuki | Dla każdej operacji zbiór faz po transformacji jest zgodny z generatorem. Zachowano wszystkie alternatywne przypisania. |
 | [M2B](PROMPTS.md#m2b) | Minimum pokrycia z cięciem | Dla małych problemów LB_arc zgadza się z pełną enumeracją pokryć. Wynik zawiera również wybrane fazy. |
@@ -40,7 +40,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 
 ## Decyzje między etapami
 
-1. **Po M1.** Referencją jest poprawiony model z przypisaniami, cięciem i `Dmax`. Niewykonalność udowodniona dla pełnego modelu jest prawidłowym wynikiem. Nie utożsamiać jej z brakiem rozstrzygnięcia. Dopóki naprawa modelu fazowego trwa, nie używać go do automatycznej akceptacji.
+1. **Po M1.** Referencją jest poprawiony model z przypisaniami, cięciem i `Dmax`. Niewykonalność udowodniona dla pełnego modelu jest prawidłowym wynikiem. Nie utożsamiać jej z brakiem rozstrzygnięcia. Model fazowy naprawiono w M1F; automatyczna akceptacja w produkcji wymaga jeszcze integracji i walidacji M5.
 2. **Po M2.** Gdy wariant geometryczny nie spełnia P0 lub brakuje dowodu P1, wrócić do pełnej referencji. Dalszy rozwój dedykowanego przeszukiwania, w tym DP lub metody podziału i ograniczeń, uzasadnić pomiarami. Zachować CP-SAT do porównań.
 3. **Po M3.** Dążyć do około 2 s dla typowych przypadków. Mierzyć też maksimum. Udokumentować obsługę przekroczenia czasu, anulowania i braku dowodu. Do odbioru wymagać P0 i P1 dla wykonalnych przypadków zestawu odbiorczego.
 4. **Po M4.** Bez zatwierdzonej miary lub przy braku poprawy można pominąć opcjonalny balans. Zachować ostatni zweryfikowany wynik P0+P1.
@@ -51,7 +51,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 
 | ID | Sprawa | Etap |
 |---|---|---|
-| R01 | Maksymalny przesuw 900 mm wraz z przejściem cyklicznym: walidator gotowy w M1D, pełny model gotowy w M1E, pozostaje model fazowy. | M1E–M1F |
+| R01 | Maksymalny przesuw 900 mm wraz z przejściem cyklicznym: walidator gotowy w M1D, pełny model w M1E, model fazowy w M1F. Blokada w ścieżce produkcyjnej pozostaje w M5. | M1E–M1F |
 | R02 | Zachowanie niepustych faz podczas odtwarzania przypisań. | M1 |
 | R03 | Niezależne testy geometrii, progów i zakresów wejściowych. | M1 |
 | R04 | Zgodność konfiguracji i usunięcie zależności testów od nieaktualnego zakresu gilotyny. | M1 |
@@ -75,3 +75,6 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | M1C, [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e) | STD/SER w tickach, G01 i 7/7 SER Passed, testy manualne i symulacja OK; 109/109 OK, 1027 taktów, zgodność z referencją M0. Limit przesuwu nadal nieegzekwowany; pełna walidacja pozostaje zadaniem M1D i dalszych etapów. | [M1D — walidacja harmonogramu](PROMPTS.md#m1d). |
 | M1D, [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) | Walidacja Dmax, masek i pustych taktów; 22/22 Passed, ręczna symulacja WPF i benchmark OK wg użytkownika. Brak szczegółowego CSV. Solwery bez zmian. | [M1E — pełny model referencyjny](PROMPTS.md#m1e). |
 | M1E, [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5) | 12/12 Passed; pełna referencja z Dmax i granicą komponentów, STD/SER po 109/109 P1, 416/1027 taktów, 4 wolne przypadki STD, 0 SER, brak błędów walidacji. Model fazowy bez zmian. | [M1F — niepuste fazy w modelu uproszczonym](PROMPTS.md#m1f). |
+| M1F, [b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd) | 15/15 Passed; STD/SER po 109/109 P1, K zgodne z M1E w każdym przypadku, 0 błędów walidacji, 0 fallbacków. Sumy TotalSeconds 7,728/12,748 s, maks. 0,251/0,449 s. | [M1G — porównywalny benchmark](PROMPTS.md#m1g). |
+
+M2 pozostaje badaniem alternatywnego algorytmu; wynik M1F nie wymusza zastąpienia CP-SAT. Decyzja o dalszym wykorzystaniu M2 po porównaniach, bez zmiany kolejności prac.

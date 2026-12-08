@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1E, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1F, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -21,11 +21,11 @@ Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu tec
 - `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, domyślnie także drugi etap balansu, jeśli potrzebny; balanceReference: false wyłącza drugi solve.
 - `phaseOnly: true`: model fazowy; opcjonalne `balanceFixedPhases` i `refineGlobalBalance`.
 - Historycznie od M1C `MainWindow.RunFuzzTestButton_Click`: `Run(reportPath, phaseOnly: true)` (opcjonalny balans i unlimited wyłączone); zapis `GeometryBenchmark_*.csv` oraz towarzyszącego JSON konfiguracji. Poprzedni tryb unlimited pozostaje dostępny w kodzie benchmarku.
-- Od M1E przycisk uruchamia Run(reportPath, phaseOnly: false, balanceReference: false), zapisuje ReferenceBenchmark_STD/SER oraz JSON konfiguracji; tryb wg checkboxa.
+- W M1E przycisk uruchamiał Run(reportPath, phaseOnly: false, balanceReference: false) i zapisywał ReferenceBenchmark_STD/SER. Od M1F uruchamia Run(reportPath, phaseOnly: true), zapisuje PhaseBenchmark_STD/SER i JSON konfiguracji; tryb wg checkboxa.
 - Próg klasyfikacji `SLOW`: ponad 2 s. Obecny stoper pojedynczego przypadku obejmuje generowanie operacji, kandydatów i optymalizację, lecz zatrzymuje się przed końcową walidacją i zapisem raportu.
 - W trybie fazowym z limitem za optimum uznaje się `CycleCountOptimal`; w trybie fazowym unlimited i pełnym modelu z balanceReference=true klasyfikacja wymaga również BalanceOptimal; pełny model bez balansu wymaga jedynie CycleCountOptimal. Docelowo wymaganiem odbioru jest tylko udowodnione optimum taktów i poprawność technologiczna.
 
-Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, liczbę taktów, takty wspólne, pozycję gilotyny, statusy, wynik balansu, czasy, pokrycie operacji, klasyfikację, błędy oraz liczby STD/SER w kolejnych taktach. Raport legacy zawiera także minimalny/maksymalny przesuw oraz osobne wyniki walidacji. Ścieżka błędu w aktualnym raporcie CP-SAT nie uzupełnia wszystkich końcowych kolumn — do ujednolicenia przy kolejnej rewizji benchmarku.
+Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, liczbę taktów, takty wspólne, pozycję gilotyny, statusy, wynik balansu, czasy, pokrycie operacji, klasyfikację, błędy oraz liczby STD/SER w kolejnych taktach i od M1F ReferenceFallbackUsed. Raport legacy zawiera także minimalny/maksymalny przesuw oraz osobne wyniki walidacji. Ścieżka błędu w aktualnym raporcie CP-SAT nie uzupełnia wszystkich końcowych kolumn — do ujednolicenia przy kolejnej rewizji benchmarku.
 
 ## 3. Historyczne wyniki i ograniczenia porównania
 
@@ -208,3 +208,20 @@ Przeanalizowane lokalne raporty CSV (bez opcjonalnego balansu; po 109 przypadkó
 Czasy w sekundach, percentyle interpolowane liniowo, suma czasów przypadków (bez walidacji i zapisu). Wszystkie 436 wierszy mają rozwiązanie, bez zgłoszonych błędów pokrycia/walidacji. STD: 3707 operacji; SER: 3707 STD + 11948 SER = 15655 operacji, 549 taktów wspólnych w końcowym raporcie. Cztery przypadki bez dowodu przed zmianą: L 1492,5 i 2500, P 11,1, typ P/T, odpowiednio 6 i 9 taktów. Po wzmocnieniu granicy komponentów wszystkie mają dowód. Suma czasu STD spadła o 52,5%; pojedyncze przebiegi nie są pomiarem powtarzalności. Pozostałe wolne przypadki STD: L 1492,5, podziałki 22,2 i 44,4, typy P/T (2,552–5,380 s), wszystkie z P1. SER zgodny sumarycznie z M0. 
 
 Raporty przekazano w rozmowie, nie dodano ich do repozytorium (polecenie dotyczy Markdown). Brak towarzyszących JSON i fizycznych faz/przesuwów w CSV; poprawność P0 oparta na raportowanej walidacji, nie niezależnym odtworzeniu harmonogramów. Status Feasible może oznaczać dowód P1 bez dowodu balansu; w końcowych raportach po 105 Feasible i 4 Optimal, wszystkie z CycleCountOptimal=true. Klasyfikacja NO_SOLUTION nadal wspólna dla Infeasible i Unknown, do M1G. M1E odebrany; kolejnym etapem jest M1F.
+
+### M1F — 2026-12-08
+
+Kod [b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd). Użytkownik potwierdził 12/12 referencji i 1 celowo nieprzechodzący test fazowy przed zmianą, następnie 13/13 po skojarzeniu i Dmax, 15/15 po fallbacku, ponownie 15/15 po dodaniu diagnostyki. Trzy testy fazowe obejmują zachowanie faz potrzebnych do przesuwu oraz dwa przypadki braku skojarzenia (Infeasible i minimum pełne większe niż minimum relaksacji). Pełnego zestawu xUnit nie potwierdzono.
+
+Porównanie końcowych raportów M1E z M1F (109 przypadków na tryb, bez opcjonalnego balansu, sekundy TotalSeconds):
+
+| Raport | Dowód P1 | Suma K | Suma czasu | Mediana | P95 | P99 | Max | >2 s | Fallback |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ReferenceBenchmark_STD_20261208_114805_661.csv | 109/109 | 416 | 41,860 | 0,140 | 1,384 | 4,806 | 5,380 | 4 | n/d |
+| PhaseBenchmark_STD_20261208_123112_886.csv | 109/109 | 416 | 7,728 | 0,045 | 0,183 | 0,237 | 0,251 | 0 | 0 |
+| ReferenceBenchmark_SER_20261208_114857_011.csv | 109/109 | 1027 | 43,444 | 0,265 | 1,270 | 1,527 | 1,541 | 0 | n/d |
+| PhaseBenchmark_SER_20261208_123125_563.csv | 109/109 | 1027 | 12,748 | 0,068 | 0,410 | 0,441 | 0,449 | 0 | 0 |
+
+Porównanie według długości, obu marginesów, podziałki i typu: 218/218 identycznych K i liczby operacji. Wszystkie wiersze fazowe CoverageOK=true, Classification=OK, CycleCountOptimal=true, ReferenceFallbackUsed=false, brak błędów walidacji. Statusy: STD 107 Feasible i 2 Optimal, SER 108 Feasible i 1 Optimal. Obciążenia: 3707 STD na tryb i 11948 SER w trybie SER; długości sekwencji, sumy operacji, niepustość i liczba taktów wspólnych zgodne z kolumnami. Takty wspólne SER: 551 zamiast 549, zmiana w 31 przypadkach, bez zmiany K. Nie optymalizowano balansu.
+
+Model fazowy szybszy w 109/109 STD i 99/109 SER; sumarycznie 5,42x STD i 3,41x SER. Suma 218 przypadków spadła z 85,304 do 20,476 s (4,17x, 76,0%). Względem pierwszego M1E (131,096 s) przyspieszenie 6,40x. Wszystkie 218 przypadków poniżej celu 2 s. Czasy dotyczą pojedynczych przebiegów, bez końcowej walidacji/zapisu CSV; brak danych o rozgrzewce, sprzęcie, konfiguracji kompilacji, wątkach i towarzyszących JSON. Nie dodano CSV do repozytorium (commit tylko Markdown). Raport nie zawiera fizycznych faz/przesuwów: P0 na podstawie walidatora i spójności zapisanych danych, nie niezależnego odtworzenia harmonogramu. Nie gwarantuje wydajności dla innych konfiguracji. M1F odebrany; M1G ma ujednolicić raportowanie i pomiary. M2 pozostaje alternatywą do zbadania.

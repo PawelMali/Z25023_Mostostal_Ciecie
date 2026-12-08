@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1E zakończony (12/12 Passed, STD/SER 218/218 P1, brak błędów walidacji). Skopiuj blok [M1F](#m1f). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1F zakończony (15/15 Passed, STD/SER 218/218 P1, brak błędów walidacji i fallbacków, maks. 0,449 s). Skopiuj blok [M1G](#m1g). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -103,7 +103,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Raport rozdziela P0, P1 i balans. Powstał punkt odniesienia z konfiguracją i identyfikatorem wersji.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1G.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1G. M1F zakończony w b40249d: 15/15 Passed, 218/218 P1, K zgodne z M1E, 0 fallbacków i błędów, maks. 0,449 s. Zachowaj solwery bez zmian. Nie przebudowuj MachineConfig, geometrii, walidatora ani .slnx. Kod kompaktowy, komentarze po polsku.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
 Przeczytaj OptimizationBenchmark.Run, RunBaseline, ValidateResult, OptimizationResult i RunFuzzTestButton_Click. Zacznij od klasyfikacji wyniku. Nie uzależniaj dowodu P1 od BalanceOptimal ani unlimited. Osobno pokaż niewykonalność, brak dowodu, błąd modelu i błąd walidacji. Zapewnij równą liczbę kolumn CSV przy sukcesie i wyjątku. Następnie dodaj czasy wraz z walidacją i zachowaj konfigurację JSON. Uruchomimy w Visual Studio najpierw D01–D04, potem 109 SER i osobną serię STD. Zestaw z Pythona jest punktem porównania. Nie wpisuj wyników przed otrzymaniem raportu.
