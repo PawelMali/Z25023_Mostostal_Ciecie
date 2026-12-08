@@ -36,7 +36,7 @@ Przygotować podsumowanie zmian, wyniki i wnioski z testów (lub jawny brak wyko
 
 ## 5. Start i wznowienie sesji
 
-Pierwszy blok po M0 to [M1A — testy regresyjne](PROMPTS.md#m1a). Kolejność i kryteria odbioru zawiera [ROADMAP.md](ROADMAP.md). Każdy blok można wkleić samodzielnie do nowej rozmowy. Nie trzeba dodawać osobnego promptu ogólnego.
+Aktualny punkt wznowienia jest zapisany w ostatnim wierszu sekcji „Stan do wznowienia” w [ROADMAP.md](ROADMAP.md). Kolejność i kryteria odbioru zawiera [ROADMAP.md](ROADMAP.md). Każdy blok można wkleić samodzielnie do nowej rozmowy. Nie trzeba dodawać osobnego promptu ogólnego.
 
 1. Na początku ustalić nazwę gałęzi, SHA i ostatni potwierdzony krok. Sprawdzić, czy w aktualnym kodzie istnieje już proponowana klasa lub metoda, szczególnie `RefineBalance`.
 2. Jeśli pojawia się rozbieżność między lokalnym kodem a GitHub, poprosić jedynie o brakującą metodę, różnicę albo komunikat z Visual Studio. Pominąć wykonane kroki po potwierdzeniu.

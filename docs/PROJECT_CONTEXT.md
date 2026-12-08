@@ -1,6 +1,6 @@
 # Z25023 Mostostal — optymalizacja cięcia
 
-**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Następny krok to [M1A](PROMPTS.md#m1a). Aktualizacja obejmuje dokumentację i niezależną kontrolę obliczeniową. Kod C# pozostaje w stanie z M0.
+**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. Przed rozpoczęciem [M1B](PROMPTS.md#m1b) należy uzupełnić wpis projektu testowego w pliku rozwiązania .slnx i ponownie uruchomić testy z poziomu rozwiązania.
 
 ## Cel projektu
 
@@ -46,6 +46,15 @@ Normalna symulacja WPF nadal korzysta z algorytmu legacy. Nowe algorytmy działa
 - Globalna poprawa balansu już istnieje w `CpSatReferenceOptimizer.RefineBalance`. Przed tworzeniem osobnej klasy sprawdzić, czy wystarczy dostosować tę metodę.
 - W niezależnej analizie w Pythonie dla 109 przypadków z SER znaleziono plany spełniające limit i osiągające dolną granicę. To dane porównawcze, a uruchomienie C# i OR-Tools w Visual Studio pozostaje zadaniem M1. Zobacz [metodę i ograniczenia](BENCHMARKS.md#7-niezależna-kontrola-po-m0).
 - Algorytm przedziałowy będzie badany jako źródło dolnej granicy i kandydata na harmonogram. Jeśli po odtworzeniu przypisań i sprawdzeniu wszystkich warunków P0 plan osiąga tę granicę, mamy dowód minimum.
+
+## Stan po M1A
+
+- Dodano projekt `Z25023_Mostostal_Ciecie.Tests` (xUnit 2.9.3, `net10.0-windows`), bezpośrednio odwołujący się do projektu aplikacji WPF przez `ProjectReference`.
+- Nie wydzielano logiki do osobnej biblioteki i nie zmieniono kodu produkcyjnego.
+- `Optimization/PositionMathTests.cs`: dwa testy z niezależnymi wartościami oczekiwanymi. Użytkownik potwierdził 2/2 Passed w Visual Studio.
+- Kod projektu testowego zweryfikowano na GitHub w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); testów nie uruchamiano ponownie poza środowiskiem użytkownika.
+- Otwarta sprawa: w repozytorium `Z25023_Mostostal_Cięcie.slnx` nadal zawiera tylko projekt WPF. Dodać istniejący projekt testowy do rozwiązania, zapisać .slnx, ponownie uruchomić oba testy i wykonać commit/push. Nie tworzyć drugiego projektu testowego.
+- Następnie przejść do [M1B](PROMPTS.md#m1b). Pełna regresja geometrii i solverów pozostaje zadaniem dalszych etapów.
 
 ## Jak rozpocząć pracę
 

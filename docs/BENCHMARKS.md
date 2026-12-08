@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M0, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1A, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -119,3 +119,16 @@ D01–D04 sprawdzono niezależnie przez enumerację wszystkich 32 lub 32² przyp
 - **M1E–M1G.** D01–D04, małe instancje z enumeracją, 109 przypadków SER i osobna seria STD. Wykonywać referencję bez obowiązkowego balansu, osobno mierzyć poprawę lokalną i globalną. Wiersz wyjątku musi mieć tyle samo pól co nagłówek.
 - **M2–M3.** Zaplanować 10 000 powtarzalnych lekkich testów geometrii, transformacji faz i walidacji. Zapisać seed oraz parametry pierwszej rozbieżności. Na reprezentatywnym podzbiorze porównać z pełnym CP-SAT, w małych przypadkach także z enumeracją. Nie zakładać, że każda kombinacja parametrów ma rozwiązanie.
 - **M4–M6.** Ponawiać walidację po zmianie faz, balansie i rotacji. Przed odbiorem sprawdzić również symulację WPF z błędem i bez dowodu P1. Raport ma rozróżniać wynik poprawny, nierozstrzygnięty, niewykonalny i błąd programu.
+
+## 10. Wyniki testów jednostkowych
+
+### M1A — 2026-12-08
+
+Kod testów: [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). Użytkownik uruchomił testy w Visual Studio i zgłosił wynik 2/2 Passed.
+
+| Test | Oczekiwany wynik | Status |
+|---|---:|---|
+| `ToTicks(5.55)` | 555 | Passed |
+| `PositiveModulo(-550, 1110)` | 560 | Passed |
+
+Środowisko: xUnit 2.9.3, `net10.0-windows`, bezpośrednia referencja do aplikacji WPF. Nie zmieniono kodu produkcyjnego. Nie wykonywano nowych benchmarków solverów ani pełnej regresji geometrii. Wynik pochodzi z lokalnego uruchomienia zgłoszonego przez użytkownika, nie z CI. W commicie .slnx nie zawiera jeszcze projektu testowego; po jego dodaniu ponowić testy na poziomie rozwiązania.

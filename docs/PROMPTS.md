@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Na początek skopiuj tylko blok M1A.** Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1A — testy przeszły 2/2, ale w repozytorium trzeba jeszcze dodać istniejący projekt testowy do .slnx, zapisać rozwiązanie i ponowić testy. Następnie skopiuj blok [M1B](#m1b). Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -10,7 +10,7 @@ Skróty P0 i P1 oznaczają odpowiednio zgodność z pełnymi wymaganiami i dowó
 
 ## M1A — Testy przed zmianą kodu
 
-Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki.
+Sprawdzone środowisko xUnit i wynik pierwszego testu bez zmian logiki. Stan: 2/2 Passed, kod testów w repozytorium; do uzupełnienia wpis istniejącego projektu testowego w .slnx.
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1A.
