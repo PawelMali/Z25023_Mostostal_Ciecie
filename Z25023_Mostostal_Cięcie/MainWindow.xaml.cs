@@ -495,11 +495,13 @@ namespace Z25023_Mostostal_Cięcie
                 // Parametry wybranego trybu benchmarku.
                 string benchmarkMode = cmbBenchmarkMode.SelectedValue as string ?? "Phase";
 
-                bool phaseOnly = benchmarkMode != "Reference" && benchmarkMode != "ReferenceBalance";
+                bool arcCover = benchmarkMode == "ArcCover";
+                bool phaseOnly = !arcCover && benchmarkMode != "Reference" && benchmarkMode != "ReferenceBalance";
                 bool balanceFixedPhases = benchmarkMode is "FixedBalance" or "GlobalBalance" or "Unlimited";
                 bool refineGlobalBalance = benchmarkMode is "GlobalBalance" or "Unlimited";
                 bool unlimited = benchmarkMode == "Unlimited";
                 bool balanceReference = benchmarkMode == "ReferenceBalance";
+                
 
                 string mode = machineConfig.EnableSerration ? "SER" : "STD";
                 var startedAt = DateTimeOffset.Now;
@@ -511,7 +513,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var metadata = new
                 {
-                    ReportSchemaVersion = 2,
+                    ReportSchemaVersion = arcCover ? 1 : 2,
                     StartedAt = startedAt,
                     BenchmarkMode = benchmarkMode,
                     Mode = mode,
@@ -533,7 +535,9 @@ namespace Z25023_Mostostal_Cięcie
 
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
-                string summary = await System.Threading.Tasks.Task.Run(() => benchmark.Run(reportPath, phaseOnly: phaseOnly, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited, balanceReference: balanceReference));
+                string summary = await System.Threading.Tasks.Task.Run(() => arcCover
+                        ? benchmark.RunArcCover(reportPath)
+                        : benchmark.Run(reportPath, phaseOnly: phaseOnly, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited, balanceReference: balanceReference));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }

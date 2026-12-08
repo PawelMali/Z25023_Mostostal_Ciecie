@@ -535,4 +535,197 @@ public class OptimizationBenchmark
             $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F3} s\n\n" +
             $"Raport: {reportPath}";
     }
+
+    public string RunArcCover(string reportPath)
+    {
+        var logic = new ProductionLogic(_machine);
+        var generator = new OperationArcGenerator(_machine);
+        var candidateGenerator = new CycleCandidateGenerator(_machine);
+        var optimizer = new CircularArcOptimizer();
+
+        var testCases = BuildTestCases();
+
+        long shearMin = PositionMath.ToTicks(_machine.ShearMin);
+        long shearMax = PositionMath.ToTicks(_machine.ShearMax);
+        long halfBlade = PositionMath.ToTicks(_machine.BladeWidth / 2.0);
+        long displacementLimit = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        int passed = 0;
+        int noCover = 0;
+        int displacementPassed = 0;
+        int errors = 0;
+
+        var totalWatch = Stopwatch.StartNew();
+
+        using var writer = new StreamWriter(reportPath, false, System.Text.Encoding.UTF8);
+
+        void WriteRow(params object?[] values)
+        {
+            writer.WriteLine(string.Join(";", values.Select(value => "\"" + (Convert.ToString(value, CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\"")));
+            writer.Flush();
+        }
+
+        void WriteCase(DetailConfig detail, params object?[] values)
+        {
+            object?[] prefix = [detail.Length, detail.MarginLeft, detail.MarginRight, detail.HolePitch, detail.Type];
+            WriteRow(prefix.Concat(values).ToArray());
+        }
+
+        WriteRow(
+            "Length", "MarginLeft", "MarginRight", "Pitch", "Type",
+            "Operations", "Groups", "PeriodTicks", "ArcMinimumCycles",
+            "PhaseTicks", "CutPhaseTicks", "KnifePosition",
+            "MaxDisplacement", "DisplacementOK", "CoverOK", "AssignmentsOK",
+            "PlanningSeconds", "ValidationSeconds", "TotalSeconds",
+            "Classification", "Error");
+
+        foreach (var detail in testCases)
+        {
+            var watch = Stopwatch.StartNew();
+            double? planningSeconds = null;
+            double? validationSeconds = null;
+
+            try
+            {
+                // 1. Algorytm przedziałowy.
+                var operations = logic.BuildRequiredOperations(detail);
+                var (transform, arcs) = generator.Generate(detail, operations);
+
+                var result = optimizer.SolveWithCut(transform, arcs, shearMin, shearMax, halfBlade);
+
+                var phases = result == null
+                    ? Array.Empty<long>()
+                    : optimizer.BuildPhysicalPhases(transform, result.Groups).ToArray();
+
+                planningSeconds = watch.Elapsed.TotalSeconds;
+
+                // 2. Niezależne porównanie przypisań z dotychczasowym generatorem.
+                var candidates = candidateGenerator.Generate(detail, operations);
+
+                var expectedAssignments = candidates.SelectMany(c => c.Assignments.Select(a => (PhaseTicks: c.PhaseTicks, Assignment: a))).ToArray();
+                var actualAssignments = arcs.SelectMany(a => a.GetAssignments(transform)).ToArray();
+
+                bool assignmentsOK = expectedAssignments.Length == actualAssignments.Length && expectedAssignments.ToHashSet().SetEquals(actualAssignments);
+
+                bool? coverOK = null;
+                bool? displacementOK = null;
+                double? maxDisplacement = null;
+
+                // 3. Sprawdzamy pokrycie operacji i fazę cięcia.
+                if (result != null)
+                {
+                    var selectedPhases = phases.ToHashSet();
+                    var selectedCandidates = candidates.Where(c => selectedPhases.Contains(c.PhaseTicks)).ToArray();
+                    var coveredOperations = selectedCandidates.SelectMany(c => c.Assignments).Select(a => a.OperationId).ToHashSet();
+
+                    bool knifeOK = selectedPhases.Contains(result.CutPhaseTicks)
+                        && result.KnifePositionTicks >= shearMin
+                        && result.KnifePositionTicks <= shearMax
+                        && PositionMath.PositiveModulo(result.CutPhaseTicks + halfBlade - result.KnifePositionTicks, transform.PeriodTicks) == 0;
+
+                    coverOK = phases.Length == result.MinimumCycles
+                        && selectedPhases.Count == phases.Length
+                        && selectedCandidates.Length == phases.Length
+                        && coveredOperations.SetEquals(operations.Select(o => o.Id))
+                        && knifeOK;
+
+                    // 4. Sprawdzamy cykliczne przesuwy fizyczne.
+                    if (phases.Length > 0)
+                    {
+                        long previous = phases[^1] - transform.PeriodTicks;
+                        long max = 0;
+                        bool positive = true;
+
+                        foreach (long phase in phases)
+                        {
+                            long displacement = phase - previous;
+
+                            positive &= displacement > 0;
+                            max = Math.Max(max, displacement);
+                            previous = phase;
+                        }
+
+                        maxDisplacement = PositionMath.ToMillimeters(max);
+                        displacementOK = positive && max <= displacementLimit;
+                    }
+                }
+
+                // 5. Klasyfikacja wyniku relaksacji.
+                string classification;
+                string error = "";
+
+                if (!assignmentsOK)
+                {
+                    classification = "ASSIGNMENT_ERROR";
+                    errors++;
+                    error = "Niezgodność przypisań z generatorem kandydatów.";
+                }
+                else if (result == null)
+                {
+                    bool cutPossible = candidates.Any(c => shearMin + PositionMath.PositiveModulo(c.PhaseTicks + halfBlade - shearMin, transform.PeriodTicks) <= shearMax);
+
+                    if (cutPossible)
+                    {
+                        classification = "COVER_ERROR";
+                        errors++;
+                        error = "Istnieje dopuszczalna faza cięcia, ale nie znaleziono pokrycia.";
+                    }
+                    else
+                    {
+                        classification = "NO_COVER";
+                        noCover++;
+                    }
+                }
+                else if (coverOK != true)
+                {
+                    classification = "COVER_ERROR";
+                    errors++;
+                    error = "Nieprawidłowe pokrycie operacji lub faza cięcia.";
+                }
+                else
+                {
+                    classification = "COVER_OK";
+                    passed++;
+
+                    if (displacementOK == true)
+                        displacementPassed++;
+                }
+
+                watch.Stop();
+                validationSeconds = watch.Elapsed.TotalSeconds - planningSeconds.Value;
+
+                // 6. Zapis raportu.
+                WriteCase(detail,
+                    operations.Count, arcs.Select(a => a.Residue).Distinct().Count(),
+                    transform.PeriodTicks, result?.MinimumCycles,
+                    string.Join(",", phases), result?.CutPhaseTicks,
+                    result == null ? null : PositionMath.ToMillimeters(result.KnifePositionTicks),
+                    maxDisplacement, displacementOK, coverOK, assignmentsOK,
+                    planningSeconds, validationSeconds, watch.Elapsed.TotalSeconds,
+                    classification, error);
+            }
+            catch (Exception ex)
+            {
+                watch.Stop();
+                errors++;
+
+                WriteCase(detail,
+                    null, null, null, null, null, null, null,
+                    null, null, null, null,
+                    planningSeconds, validationSeconds, watch.Elapsed.TotalSeconds,
+                    "ERROR", ex.Message);
+            }
+        }
+
+        totalWatch.Stop();
+
+        return
+            $"Przetestowano: {testCases.Count}\n" +
+            $"Poprawne pokrycia: {passed}\n" +
+            $"Brak pokrycia z cięciem: {noCover}\n" +
+            $"Pokrycia spełniające limit przesuwu: {displacementPassed}\n" +
+            $"Błędy: {errors}\n" +
+            $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\n\n" +
+            $"Raport: {reportPath}";
+    }
 }
