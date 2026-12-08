@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1F, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1G, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -21,11 +21,11 @@ Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu tec
 - `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, domyślnie także drugi etap balansu, jeśli potrzebny; balanceReference: false wyłącza drugi solve.
 - `phaseOnly: true`: model fazowy; opcjonalne `balanceFixedPhases` i `refineGlobalBalance`.
 - Historycznie od M1C `MainWindow.RunFuzzTestButton_Click`: `Run(reportPath, phaseOnly: true)` (opcjonalny balans i unlimited wyłączone); zapis `GeometryBenchmark_*.csv` oraz towarzyszącego JSON konfiguracji. Poprzedni tryb unlimited pozostaje dostępny w kodzie benchmarku.
-- W M1E przycisk uruchamiał Run(reportPath, phaseOnly: false, balanceReference: false) i zapisywał ReferenceBenchmark_STD/SER. Od M1F uruchamia Run(reportPath, phaseOnly: true), zapisuje PhaseBenchmark_STD/SER i JSON konfiguracji; tryb wg checkboxa.
-- Próg klasyfikacji `SLOW`: ponad 2 s. Obecny stoper pojedynczego przypadku obejmuje generowanie operacji, kandydatów i optymalizację, lecz zatrzymuje się przed końcową walidacją i zapisem raportu.
-- W trybie fazowym z limitem za optimum uznaje się `CycleCountOptimal`; w trybie fazowym unlimited i pełnym modelu z balanceReference=true klasyfikacja wymaga również BalanceOptimal; pełny model bez balansu wymaga jedynie CycleCountOptimal. Docelowo wymaganiem odbioru jest tylko udowodnione optimum taktów i poprawność technologiczna.
+- W M1E/M1F przycisk przełączał pełną referencję/fazowy przez kod. Od M1G wybiera sześć trybów w ComboBox: Phase, Reference, FixedBalance, GlobalBalance, Unlimited, ReferenceBalance. STD/SER wg checkboxa. JSON schema 2 zapisuje parametry uruchomienia, konfigurację maszyny i wersje.
+- Próg klasyfikacji `SLOW`: ponad 2 s. Od M1G PlanningSeconds obejmuje generowanie operacji, kandydatów i optymalizację, TotalSeconds dodatkowo walidację, ValidationSeconds to różnica. Zapis CSV poza czasem przypadku.
+- Od M1G P0OK wymaga rozwiązania, pokrycia i walidacji, P1OK dodatkowo CycleCountOptimal. Balans i unlimited nie wpływają na P1. INFEASIBLE, UNKNOWN i MODEL_INVALID rozdzielone; SLOW to poprawny plan z dowodem powyżej 2 s.
 
-Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, liczbę taktów, takty wspólne, pozycję gilotyny, statusy, wynik balansu, czasy, pokrycie operacji, klasyfikację, błędy oraz liczby STD/SER w kolejnych taktach i od M1F ReferenceFallbackUsed. Raport legacy zawiera także minimalny/maksymalny przesuw oraz osobne wyniki walidacji. Ścieżka błędu w aktualnym raporcie CP-SAT nie uzupełnia wszystkich końcowych kolumn — do ujednolicenia przy kolejnej rewizji benchmarku.
+Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, liczbę taktów, takty wspólne, pozycję gilotyny, statusy, wynik balansu, czasy, pokrycie operacji, klasyfikację, błędy oraz liczby STD/SER w kolejnych taktach i od M1F ReferenceFallbackUsed. Raport legacy zawiera także minimalny/maksymalny przesuw oraz osobne wyniki walidacji. Od M1G 37 kolumn także przy wyjątku; dodano P0OK, P1OK, PlanningSeconds, ValidationSeconds, TheoreticalMinimumCycles, PeriodTicks, MinDisplacement, MaxDisplacement, PhaseTicks i CutPhaseTicks. Legacy bez zmian.
 
 ## 3. Historyczne wyniki i ograniczenia porównania
 
@@ -225,3 +225,20 @@ Porównanie końcowych raportów M1E z M1F (109 przypadków na tryb, bez opcjona
 Porównanie według długości, obu marginesów, podziałki i typu: 218/218 identycznych K i liczby operacji. Wszystkie wiersze fazowe CoverageOK=true, Classification=OK, CycleCountOptimal=true, ReferenceFallbackUsed=false, brak błędów walidacji. Statusy: STD 107 Feasible i 2 Optimal, SER 108 Feasible i 1 Optimal. Obciążenia: 3707 STD na tryb i 11948 SER w trybie SER; długości sekwencji, sumy operacji, niepustość i liczba taktów wspólnych zgodne z kolumnami. Takty wspólne SER: 551 zamiast 549, zmiana w 31 przypadkach, bez zmiany K. Nie optymalizowano balansu.
 
 Model fazowy szybszy w 109/109 STD i 99/109 SER; sumarycznie 5,42x STD i 3,41x SER. Suma 218 przypadków spadła z 85,304 do 20,476 s (4,17x, 76,0%). Względem pierwszego M1E (131,096 s) przyspieszenie 6,40x. Wszystkie 218 przypadków poniżej celu 2 s. Czasy dotyczą pojedynczych przebiegów, bez końcowej walidacji/zapisu CSV; brak danych o rozgrzewce, sprzęcie, konfiguracji kompilacji, wątkach i towarzyszących JSON. Nie dodano CSV do repozytorium (commit tylko Markdown). Raport nie zawiera fizycznych faz/przesuwów: P0 na podstawie walidatora i spójności zapisanych danych, nie niezależnego odtworzenia harmonogramu. Nie gwarantuje wydajności dla innych konfiguracji. M1F odebrany; M1G ma ujednolicić raportowanie i pomiary. M2 pozostaje alternatywą do zbadania.
+
+### M1G — 2026-12-08
+
+Kod [82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7). Wprowadzono niezależną klasyfikację P0/P1, 37 kolumn dla każdego statusu i wyjątku, pomiary wraz z walidacją, fazy i przesuwy oraz wybór sześciu trybów w WPF. D01–D04 i celowy wyjątek podziałki 0 w raportach PhaseBenchmark_STD_20261208_124854_875.csv (29 kolumn), _132314_373.csv (37 kolumn, stoper zatrzymany zbyt wcześnie), _132614_356.csv (37 kolumn, poprawiony czas): 2 OK, 2 INFEASIBLE, 1 ERROR; bez fallbacku. D01: T=900, K=1, przesuw 900; D03: T=901, K=2. Nie dodano testów xUnit i nie zgłoszono ponownego pełnego uruchomienia xUnit po M1G.
+
+Końcowe raporty (bez balansu, 109 przypadków każdy, czasy w sekundach, TotalSeconds obejmuje walidację):
+
+| Raport | P0/P1 | K | Suma | Mediana | P95 | P99 | Max | >2 s | Max przesuw [mm] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PhaseBenchmark_STD_20261208_133036_686.csv | 109/109 | 416 | 7,447127 | 0,044172 | 0,174025 | 0,205003 | 0,206033 | 0 | 899,30 |
+| PhaseBenchmark_SER_20261208_133049_270.csv | 109/109 | 1027 | 13,017608 | 0,071507 | 0,415832 | 0,443071 | 0,496068 | 0 | 555,00 |
+| ReferenceBenchmark_STD_20261208_133136_912.csv | 109/109 | 416 | 41,803404 | 0,135778 | 1,494803 | 4,430504 | 4,866753 | 4 | 899,10 |
+| ReferenceBenchmark_SER_20261208_133223_363.csv | 109/109 | 1027 | 45,148744 | 0,290066 | 1,279489 | 1,508423 | 1,588543 | 0 | 555,00 |
+
+Sumy PlanningSeconds/ValidationSeconds: Phase STD 7,418208/0,028919, SER 13,000367/0,017241; Reference STD 41,796834/0,006570, SER 45,130610/0,018135. Faza 20,464735 s vs referencja 86,952149 s (4,25x, redukcja 76,5%). 436/436 P0OK i P1OK, 432 OK i 4 SLOW, 0 błędów, 0 fallbacków w 218 fazowych. 218/218 par zgodnych po K, liczbie operacji i TheoreticalMinimumCycles. STD 3707 operacji i 416 taktów; SER 15655 operacji i 1027 taktów, wspólne 549 fazowy / 545 referencja. K równe granicy w 79 STD i 37 SER (116/218). Niezależny odczyt CSV i przeliczenie w Pythonie potwierdziły wszystkie 37 pól w każdym wierszu, długość T, liczbę i zakres faz, dodatnie cykliczne przesuwy i sumę T, limit 900, min/max przesuw, fazę cięcia i kongruencję noża oraz zakres 1906–2790, niepustość, pojemność i sumy obciążeń, zgodność czasów. Nie ma masek ani identyfikatorów przypisań w CSV; pełną poprawność geometryczną ocenia walidator C#.
+
+Metadane z jedynego dostarczonego PhaseBenchmark_SER_20261208_133049_270.csv.json: schema 2, Phase/SER, opcjonalny balans i unlimited wyłączone, Debug, OR-Tools 9.15.6755.0, runtime 10.0.10, 8 procesorów logicznych, ApplicationVersion 1.0.0+56bbfeb4763f1a5d90c6e2e3f975e7817d81359f (HEAD przed commitem M1G, nie identyfikuje lokalnego diff), T=L+6, Dmax=900, nóż 1906–2790, 32 stemple, SER 16, Pitch 33,3, offset SER 5,55. Pozostałe JSON nie dostarczone. Raporty nie dodane do repozytorium (commit tylko Markdown). Pojedyncze przebiegi bez kontrolowanej rozgrzewki, powtórzeń i pomiaru Release; brak potwierdzenia pozostałych czterech trybów balansu. Legacy bez zmian. M1G i M1 odebrane; następny M2A.

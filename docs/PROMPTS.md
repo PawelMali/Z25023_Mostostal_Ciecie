@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1F zakończony (15/15 Passed, STD/SER 218/218 P1, brak błędów walidacji i fallbacków, maks. 0,449 s). Skopiuj blok [M1G](#m1g). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1G i M1 zakończone (436/436 P0/P1, zgodne K, 0 fallbacków, Phase maks. 0,496 s). Skopiuj blok [M2A](#m2a). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -118,7 +118,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Dla każdej operacji zbiór faz po transformacji jest zgodny z generatorem. Zachowano wszystkie alternatywne przypisania.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2A.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2A. M1 zakończony w 82efb9d: 436/436 P0/P1, 218/218 zgodnych K, 0 fallbacków, Phase maks. 0,496 s. M2 jest eksperymentem, nie wymusza zastąpienia CP-SAT. Bez zmian solverów, WPF, MachineConfig.Load i .slnx. Kod kompaktowy, komentarze po polsku.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
 Sprawdź sekcję 9 OPTIMIZATION.md oraz CycleCandidateGenerator. Wyjaśnij NWD, klasy reszt i odwrotność modularną na L = 993 oraz 994 mm. Oddziel porządek narzędzi od fizycznej kolejności przesuwów. Przetestuj transformację w obie strony, przejście przez zero, N=1, długość strefy co najmniej N, 32 STD i 16+16. Zacznij od jednego przykładu ręcznego. Potem zaproponuj małą klasę matematyczną i test równości faz. Nie zmieniaj ścieżki WPF.

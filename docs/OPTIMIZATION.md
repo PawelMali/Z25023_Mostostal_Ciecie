@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M1F, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M1G, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -114,7 +114,7 @@ STD i SER generują porównywalne siły. Propozycje wskaźników do porównania,
 
 ## 8. Interpretacja wyników i dowód
 
-`Feasible` oznacza rozwiązanie modelu, a nie potwierdzenie prawidłowości procesu. Niezależna walidacja technologiczna jest obowiązkowa. W M0 `CycleCountOptimal` dotyczy modelu, który nie uwzględnia jeszcze `Dmax`. Docelowo oznacza dowód minimalnej liczby taktów dla kompletnych wymagań, uzyskany z wyniku solvera lub osiągnięcia udowodnionej granicy przez poprawny plan. `FixedPhaseBalanceOptimal` nie jest dowodem globalnego optimum balansu. Obecne `OptimizationStatus.Optimal` łączy dowody liczby taktów i balansu; docelowo raport musi rozdzielać te właściwości, nie uzależniać dopuszczenia planu od globalnego balansu.
+`Feasible` oznacza rozwiązanie modelu, a nie potwierdzenie prawidłowości procesu. Niezależna walidacja technologiczna jest obowiązkowa. W M0 `CycleCountOptimal` dotyczy modelu, który nie uwzględnia jeszcze `Dmax`. Docelowo oznacza dowód minimalnej liczby taktów dla kompletnych wymagań, uzyskany z wyniku solvera lub osiągnięcia udowodnionej granicy przez poprawny plan. `FixedPhaseBalanceOptimal` nie jest dowodem globalnego optimum balansu. Obecne `OptimizationStatus.Optimal` łączy dowody liczby taktów i balansu; od M1G raport rozdziela P0OK i P1OK, niezależnie od BalanceOptimal oraz unlimited.
 
 Wersja produkcyjna wymaga poprawnego harmonogramu i dowodu P1. Jeżeli limit obliczeń zostanie osiągnięty bez dowodu, nie wolno przedstawiać wyniku jako optimum ani automatycznie dopuszczać go do produkcji. Dokładna polityka komunikatu, ewentualnego dalszego obliczania i anulowania pozostaje do uzgodnienia przed integracją. Cel ok. 2 s jest celem wydajności, nie bezwzględnym timeoutem pozwalającym pominąć dowód.
 
@@ -169,8 +169,13 @@ Algorytm zwracający jedynie minimum pokrycia nie może oznaczyć pełnego wynik
 Kod [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5). Pełny model z kompletnymi kandydatami i allowCutOnly=false jest referencją dla P0/P1. Nie przyjmować dowodu dla ograniczonego podzbioru kandydatów jako dowodu globalnego. RefineBalance nie dowodzi od nowa minimum poprawnego wejścia; M1F musi zapewnić poprawną flagę CycleCountOptimal. Wyniki 12/12 testów i 218/218 minimów opisano w BENCHMARKS.md. Model fazowy nadal nie egzekwuje Dmax i może usuwać fazy przy zachłannej rekonstrukcji.
 
 
-## Stan po M1F
+## Stan po M1F (historyczny)
 
 Kod [b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd). Model fazowy jest relaksacją pełnego modelu bez zmiennych przypisań, z tym samym Dmax i granicą komponentów oraz warunkiem K <= liczba operacji. TryBuildCycles stosuje maksymalne skojarzenie faz i operacji przez ścieżki powiększające (Kuhn); następnie przypisuje resztę operacji. Przy braku konfliktów stempli w fazie nie ma nowych konfliktów podczas tego przydziału. Dla poprawnego planu o K taktach zachodzi K_R <= K_P <= K, gdzie K_R jest minimum relaksacji, a K_P minimum pełnego problemu. Zachowanie wszystkich wybranych faz i kontrola IsValidIncumbent pozwalają przenieść dowód optimum relaksacji na pełny problem; osiągnięcie udowodnionej dolnej granicy przez poprawny plan również wystarcza. Dowód dotyczy dostarczonego zbioru kandydatów; dla problemu produkcyjnego musi on być kompletny.
 
 Fallback do pełnej referencji bez balansu przy Unknown, braku skojarzenia, błędnej rekonstrukcji lub braku dowodu P1. Nieudana próba nie stanowi dowodu niewykonalności. Infeasible relaksacji dowodzi niewykonalności pełnego problemu. Poprawny plan fazowy nie jest zastępowany gorszym K; sprzeczność Infeasible referencji z poprawnym planem jest wyjątkiem. ReferenceFallbackUsed rejestruje również próbę bez zastąpienia planu. Fallback może przekroczyć 2 s, wcześniejsze zwroty nie gwarantują opcjonalnego balansu. Nie implementowano dodatkowych ograniczeń Halla. Niezależna walidacja technologiczna pozostaje obowiązkowa. 218/218 P1, identyczne K względem M1E, 0 fallbacków, maksymalny TotalSeconds 0,449 s w badanym zestawie. Nie jest to gwarancja dla dowolnych konfiguracji.
+
+
+## Stan po M1G
+
+Kod [82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7). Solwery bez zmian względem M1F. Nowy wspólny raport P0/P1 (P1OK = P0OK && CycleCountOptimal) oddziela dowód minimum od balansu. Status Optimal nadal oznacza obydwa dowody wewnątrz OptimizationResult, Feasible może mieć udowodnione P1. Raport zawiera fizyczne fazy i cykliczne przesuwy, a TotalSeconds obejmuje walidację. 436/436 P0/P1, identyczne K w 218/218 par, 0 fallbacków. W 79/109 STD oraz 37/109 SER osiągnięto dotychczasową granicę komponentów/przesuwu; nie jest to pomiar skuteczności przyszłego algorytmu łukowego. M2A bada transformację z sekcji 9 i zgodność z generatorem, M2B dokładną granicę pokrycia z cięciem, M2C rekonstrukcję P0 i drogę awaryjną. Model fazowy pozostaje szybką sprawdzoną alternatywą. Nie traktować porządku modularnego jako kolejności przesuwów.

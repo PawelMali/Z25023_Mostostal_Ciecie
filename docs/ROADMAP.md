@@ -1,6 +1,6 @@
 # Plan rozwoju optymalizatora
 
-**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); M1E zakończony ([af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5)); M1F zakończony ([b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd)); następny prompt to [M1G](PROMPTS.md#m1g).
+**Stan na 8 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); M1E zakończony ([af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5)); M1F zakończony ([b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd)); M1G i M1 zakończone ([82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7)); następny prompt to [M2A](PROMPTS.md#m2a).
 
 ## Co zmieniło się po M0
 
@@ -26,7 +26,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | [M1D](PROMPTS.md#m1d) | Walidacja harmonogramu | Walidator wykrywa zły przesuw cykliczny, pustą maskę, niedozwolone bity i błędne cięcie. |
 | [M1E](PROMPTS.md#m1e) | Pełny model referencyjny | Zakończony: 12/12 Passed, wspólny Dmax, granica komponentów, STD/SER po 109/109 z P1, brak błędów walidacji. |
 | [M1F](PROMPTS.md#m1f) | Niepuste fazy w modelu uproszczonym | Zakończony: skojarzenie, Dmax, granica komponentów, fallback; 15/15 testów, 218/218 P1, brak błędów i fallbacków, wszystkie przypadki < 0,45 s. |
-| [M1G](PROMPTS.md#m1g) | Porównywalny benchmark C# | Raport rozdziela P0, P1 i balans. Powstał punkt odniesienia z konfiguracją i identyfikatorem wersji. |
+| [M1G](PROMPTS.md#m1g) | Porównywalny benchmark C# | Zakończony: P0/P1 niezależne, 37 kolumn, czasy i przesuwy, JSON schema 2, wybór trybu WPF, 436/436 P0/P1. |
 | [M2A](PROMPTS.md#m2a) | Transformacja faz na łuki | Dla każdej operacji zbiór faz po transformacji jest zgodny z generatorem. Zachowano wszystkie alternatywne przypisania. |
 | [M2B](PROMPTS.md#m2b) | Minimum pokrycia z cięciem | Dla małych problemów LB_arc zgadza się z pełną enumeracją pokryć. Wynik zawiera również wybrane fazy. |
 | [M2C](PROMPTS.md#m2c) | Weryfikacja kandydata i pełny model | Dowód z granicy wymaga planu P0 z K równym granicy. D03 i D04 kierują do prawidłowych rozstrzygnięć. |
@@ -63,7 +63,7 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | R10 | Blokada przekazywania błędnego lub nieudowodnionego harmonogramu. | M5 |
 | R11 | Zakończony w M1C: testy xUnit, niezależne oczekiwania G01 i geometria w tickach. | M1A–M1C |
 | R12 | Prawidłowość granicy łukowej i przejście do pełnego modelu, gdy wybrany wariant zawodzi. | M2A–M2C |
-| R13 | Odtwarzalny benchmark, wyjątki w CSV, konfiguracja wejściowa oraz osobne wyniki P0 i P1. | M1G, M3A, M6 |
+| R13 | Benchmark CP-SAT ujednolicony w M1G; powtarzalność pomiarów i porównania Release pozostają do M3A/M6. | M1G, M3A, M6 |
 
 ## Stan do wznowienia
 
@@ -76,5 +76,6 @@ Każdy identyfikator w pierwszej kolumnie otwiera samodzielny prompt. Po sprawdz
 | M1D, [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) | Walidacja Dmax, masek i pustych taktów; 22/22 Passed, ręczna symulacja WPF i benchmark OK wg użytkownika. Brak szczegółowego CSV. Solwery bez zmian. | [M1E — pełny model referencyjny](PROMPTS.md#m1e). |
 | M1E, [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5) | 12/12 Passed; pełna referencja z Dmax i granicą komponentów, STD/SER po 109/109 P1, 416/1027 taktów, 4 wolne przypadki STD, 0 SER, brak błędów walidacji. Model fazowy bez zmian. | [M1F — niepuste fazy w modelu uproszczonym](PROMPTS.md#m1f). |
 | M1F, [b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd) | 15/15 Passed; STD/SER po 109/109 P1, K zgodne z M1E w każdym przypadku, 0 błędów walidacji, 0 fallbacków. Sumy TotalSeconds 7,728/12,748 s, maks. 0,251/0,449 s. | [M1G — porównywalny benchmark](PROMPTS.md#m1g). |
+| M1G, [82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7) | D01–D04 i celowy wyjątek OK; 436/436 P0/P1, 218/218 zgodnych K, 0 fallbacków, Phase maks. 0,496 s, niezależna kontrola przesuwów; JSON Debug potwierdzony dla Phase SER. M1 zakończony. | [M2A — transformacja faz na łuki](PROMPTS.md#m2a). |
 
 M2 pozostaje badaniem alternatywnego algorytmu; wynik M1F nie wymusza zastąpienia CP-SAT. Decyzja o dalszym wykorzystaniu M2 po porównaniach, bez zmiany kolejności prac.
