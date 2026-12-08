@@ -1,6 +1,6 @@
 # Z25023 Mostostal — optymalizacja cięcia
 
-**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). M1C zakończony, kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). M1D zakończony, kod: [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38). Następny etap: [M1E](PROMPTS.md#m1e).
+**Stan na 8 grudnia 2026 r.** M0 zapisano w [commicie 1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). Środowisko testowe M1A i dwa testy zapisano w [commicie ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62); kod produkcyjny pozostał bez zmian. M1A zakończony. M1B zakończony w uzgodnionym ograniczonym zakresie, kod: [a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea). M1C zakończony, kod: [1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e). M1D zakończony, kod: [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38). M1E zakończony, kod: [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5). Następny etap: [M1F](PROMPTS.md#m1f).
 
 ## Cel projektu
 
@@ -29,7 +29,7 @@ Przy stałym czasie cyklu maszyny minimalizacja taktów oznacza minimalizację c
 | `Optimization/PositionMath.cs` | Współrzędne całkowitoliczbowe w jednostkach 0,01 mm. |
 | `Optimization/CycleCandidateGenerator.cs` | Fazy i dopuszczalne przypisania operacji do narzędzi. |
 | `Optimization/CpSatPhaseOptimizer.cs` | Uproszczony model wyboru faz, odtwarzanie przypisań. |
-| `Optimization/Reference/CpSatReferenceOptimizer.cs` | Model z przypisaniami i cięciem. `Optimize` i `RefineBalance` wymagają uzupełnienia warunku przesuwu. |
+| `Optimization/Reference/CpSatReferenceOptimizer.cs` | Model z przypisaniami i cięciem. `Optimize` i `RefineBalance` egzekwują cykliczny Dmax od M1E. |
 | `Optimization/FixedPhaseBalancer.cs` | Optymalizacja przypisań w ustalonych fazach. |
 | `Optimization/OptimizationBenchmark.cs` | Benchmarki, raporty CSV i walidacja harmonogramów. |
 | `MainWindow.xaml.cs` | Symulacja WPF, prezentacja pętli, wizualizacje i uruchamianie benchmarków. |
@@ -82,6 +82,14 @@ Normalna symulacja WPF nadal korzysta z algorytmu legacy. Nowe algorytmy działa
 - Użytkownik potwierdził 22/22 Passed w klasie ProductionValidatorTests, ręczną symulację WPF i benchmark fazowy OK. Brak nowego CSV, szczegółowych statystyk i potwierdzenia pełnego zestawu xUnit. Nie wykonano osobnego testu odwróconej kolejności delt. Szczegóły: [BENCHMARKS.md](BENCHMARKS.md#m1d--2026-12-08).
 - Solwery, legacy, geometria, format PLC i MachineConfig.Load() bez zmian. Walidator odrzuca niepoprawne wyniki, lecz nie gwarantuje ich niewygenerowania; twardy limit w modelach pozostaje zadaniem M1E/M1F. Blokada przekazania błędnego planu w aplikacji pozostaje zadaniem M5.
 - Następny etap: M1E — pełny model referencyjny, wspólne ograniczenie dla Optimize i RefineBalance.
+
+## Stan po M1E
+
+- Kod [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5): wspólna metoda `AddDisplacementConstraints` w pełnym modelu, klauzule boolowskie następnika w fizycznym porządku faz; dla T <= Dmax brak dodatkowych klauzul. Dolna granica to maksimum granicy przesuwu i sumy granic po niezależnych komponentach operacji (`BuildOperationComponents`).
+- `RefineBalance` sprawdza poprawność planu wejściowego względem kandydatów, przypisań, przesuwów i cięcia przed wcześniejszym zwrotem; błędny plan zwraca Unknown bez dowodu. Dowód minimum poprawnego wejścia zakłada wiarygodne pochodzenie flagi CycleCountOptimal. Funkcja celu balansu bez zmian; `Optimize(..., balance: false)` pomija drugi solve. Status Infeasible i Unknown pozostają rozdzielone.
+- Użytkownik potwierdził 12/12 Passed w CpSatReferenceOptimizerTests. Końcowe benchmarki bez balansu: STD 109/109 i SER 109/109 z dowodem P1, bez błędów walidacji; odpowiednio 416 i 1027 taktów. Szczegóły w [BENCHMARKS.md](BENCHMARKS.md#m1e--2026-12-08). Cztery przypadki STD przekroczyły 2 s, żaden SER.
+- Benchmark WPF wybiera STD/SER według checkboxa, zapisuje ReferenceBenchmark i JSON konfiguracji; wywołuje pełną referencję bez balansu. Raport nie zawiera faz/przesuwów; JSON nie przekazano do analizy. Pełnego zestawu xUnit i odbioru na maszynie nie potwierdzono.
+- Model fazowy, geometria, walidator, legacy i PLC bez zmian. Następny etap: M1F — cykliczny Dmax, zachowanie wszystkich wybranych faz przez skojarzenie, bezpieczny fallback i dowód po rekonstrukcji.
 
 ## Jak rozpocząć pracę
 

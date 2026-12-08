@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M1D, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M1E, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -13,16 +13,17 @@ Stan: M1D, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły
 - Dodatkowy przypadek: 993 mm, marginesy 30,3 mm, podziałka 33,3 mm, typ T.
 - Przypadek 1193 mm, marginesy 30,4 mm, podziałka 33,3 mm, typ T jest również dodawany wprost jako regresja, lecz usuwany jako duplikat przez `Distinct()`.
 
-Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu technologicznego. Aktualny przycisk benchmarku wymusza aktywną seratację.
+Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu technologicznego. Od M1E aktualny przycisk benchmarku używa ustawienia checkboxa seratacji.
 
 ## 2. Tryby i obecna metodologia
 
 - `RunBaseline(reportPath, optimizePackages: false/true)`: legacy bez/z optymalizacją pakietów. Symulacja czterech detali i wydzielenie okresu między kolejnymi cięciami; walidacja okresu.
-- `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, aktualnie także drugi etap balansu, jeśli potrzebny.
+- `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, domyślnie także drugi etap balansu, jeśli potrzebny; balanceReference: false wyłącza drugi solve.
 - `phaseOnly: true`: model fazowy; opcjonalne `balanceFixedPhases` i `refineGlobalBalance`.
-- Od M1C `MainWindow.RunFuzzTestButton_Click`: `Run(reportPath, phaseOnly: true)` (opcjonalny balans i unlimited wyłączone); zapis `GeometryBenchmark_*.csv` oraz towarzyszącego JSON konfiguracji. Poprzedni tryb unlimited pozostaje dostępny w kodzie benchmarku.
+- Historycznie od M1C `MainWindow.RunFuzzTestButton_Click`: `Run(reportPath, phaseOnly: true)` (opcjonalny balans i unlimited wyłączone); zapis `GeometryBenchmark_*.csv` oraz towarzyszącego JSON konfiguracji. Poprzedni tryb unlimited pozostaje dostępny w kodzie benchmarku.
+- Od M1E przycisk uruchamia Run(reportPath, phaseOnly: false, balanceReference: false), zapisuje ReferenceBenchmark_STD/SER oraz JSON konfiguracji; tryb wg checkboxa.
 - Próg klasyfikacji `SLOW`: ponad 2 s. Obecny stoper pojedynczego przypadku obejmuje generowanie operacji, kandydatów i optymalizację, lecz zatrzymuje się przed końcową walidacją i zapisem raportu.
-- W trybie fazowym z limitem za optimum uznaje się `CycleCountOptimal`; w trybie `unlimited` oraz pełnym modelu aktualna klasyfikacja wymaga również `BalanceOptimal`. Docelowo wymaganiem odbioru jest tylko udowodnione optimum taktów i poprawność technologiczna.
+- W trybie fazowym z limitem za optimum uznaje się `CycleCountOptimal`; w trybie fazowym unlimited i pełnym modelu z balanceReference=true klasyfikacja wymaga również BalanceOptimal; pełny model bez balansu wymaga jedynie CycleCountOptimal. Docelowo wymaganiem odbioru jest tylko udowodnione optimum taktów i poprawność technologiczna.
 
 Raport CP-SAT zapisuje m.in. parametry detalu, liczbę operacji i kandydatów, liczbę taktów, takty wspólne, pozycję gilotyny, statusy, wynik balansu, czasy, pokrycie operacji, klasyfikację, błędy oraz liczby STD/SER w kolejnych taktach. Raport legacy zawiera także minimalny/maksymalny przesuw oraz osobne wyniki walidacji. Ścieżka błędu w aktualnym raporcie CP-SAT nie uzupełnia wszystkich końcowych kolumn — do ujednolicenia przy kolejnej rewizji benchmarku.
 
@@ -190,3 +191,20 @@ Przypadek cykliczny: L=927,31 mm, ML=440,01 mm, MP=450 mm, podziałka 33,3 mm, S
 Ręczna symulacja WPF i benchmark fazowy bez opcjonalnego balansu: OK według użytkownika. Nie przekazano nowego CSV ani JSON, dlatego nie przypisujemy M1D wyniku 109/109 ani statystyk czasu lub liczby taktów z M1C. Nie uruchamiano testów poza środowiskiem użytkownika; nie potwierdzono ponownego wykonania pełnego zestawu xUnit. Brak osobnego testu odwróconej kolejności delt; test samodzielnego cięcia sprawdza ValidatePeriod, nie wywołuje ValidateKnife. Wszystkie jednostkowe harmonogramy M1D dotyczą STD; SER sprawdzano w M1C i ścieżce benchmarkowej.
 
 M1D odebrany w uzgodnionym zakresie. Dmax jest egzekwowany przez walidator, ale nie przez solwery. D01–D04 w pełnym modelu pozostają do weryfikacji M1E.
+
+### M1E — 2026-12-08
+
+Kod końcowy: [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5). Użytkownik potwierdził kolejno 4/4, 7/7 i 12/12 Passed, po wzmocnieniu granicy ponownie 12/12. Testy: D01–D04 (4), RefineBalance z niepoprawnym/poprawnym wejściem i budżetem (3), wymuszone fazy z odstępem 900,01 mm wewnątrz i na granicy okresu przy limitach 900/900,01 (4), rzeczywisty balans z alternatywą naruszającą przesuw (1). Nie potwierdzono wykonania pełnego zestawu xUnit.
+
+Przeanalizowane lokalne raporty CSV (bez opcjonalnego balansu; po 109 przypadków):
+
+| Raport | Dowód P1 | Suma taktów | Suma TotalSeconds | Mediana | P95 | P99 | Max | >2 s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ReferenceBenchmark_STD_20261208_113710_314.csv | 105/109 | 416 | 88,195 | 0,165 | 4,469 | 10,213 | 10,372 | 10 |
+| ReferenceBenchmark_SER_20261208_113856_611.csv | 109/109 | 1027 | 42,901 | 0,263 | 1,248 | 1,429 | 1,536 | 0 |
+| ReferenceBenchmark_STD_20261208_114805_661.csv | 109/109 | 416 | 41,860 | 0,140 | 1,384 | 4,806 | 5,380 | 4 |
+| ReferenceBenchmark_SER_20261208_114857_011.csv | 109/109 | 1027 | 43,444 | 0,265 | 1,270 | 1,527 | 1,541 | 0 |
+
+Czasy w sekundach, percentyle interpolowane liniowo, suma czasów przypadków (bez walidacji i zapisu). Wszystkie 436 wierszy mają rozwiązanie, bez zgłoszonych błędów pokrycia/walidacji. STD: 3707 operacji; SER: 3707 STD + 11948 SER = 15655 operacji, 549 taktów wspólnych w końcowym raporcie. Cztery przypadki bez dowodu przed zmianą: L 1492,5 i 2500, P 11,1, typ P/T, odpowiednio 6 i 9 taktów. Po wzmocnieniu granicy komponentów wszystkie mają dowód. Suma czasu STD spadła o 52,5%; pojedyncze przebiegi nie są pomiarem powtarzalności. Pozostałe wolne przypadki STD: L 1492,5, podziałki 22,2 i 44,4, typy P/T (2,552–5,380 s), wszystkie z P1. SER zgodny sumarycznie z M0. 
+
+Raporty przekazano w rozmowie, nie dodano ich do repozytorium (polecenie dotyczy Markdown). Brak towarzyszących JSON i fizycznych faz/przesuwów w CSV; poprawność P0 oparta na raportowanej walidacji, nie niezależnym odtworzeniu harmonogramów. Status Feasible może oznaczać dowód P1 bez dowodu balansu; w końcowych raportach po 105 Feasible i 4 Optimal, wszystkie z CycleCountOptimal=true. Klasyfikacja NO_SOLUTION nadal wspólna dla Infeasible i Unknown, do M1G. M1E odebrany; kolejnym etapem jest M1F.

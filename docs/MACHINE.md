@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-08, M1D (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-08, M1E (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -97,7 +97,7 @@ Ustalenia M0 pozostają w mocy. Poniższe punkty opisują miejsca kontroli w kod
 
 - **Precyzja wejścia.** Od M1B `MainWindow.xaml.cs` formatuje granice gilotyny przez `F2`; symulacja i oba benchmarki odczytują zakres z UI. Pełny obieg JSON → UI → konfiguracja pozostaje do potwierdzenia ręcznie.
 - **Konfiguracja awaryjna.** W M1B zachowano oryginalne `MachineConfig.Load()` i jego fallback po błędach. Nie wprowadzano wybiórczej walidacji parametrów. Konstruktor używa obecnie domyślnego `MachineConfig`, a benchmark legacy zakresu z UI. Znane ryzyko: błąd JSON może pozostać niezauważony. Przy późniejszym użyciu limitu w obliczeniach sprawdzić jego dodatniość i reprezentowalność w tickach. Raportować faktycznie użyte wartości.
-- **Przesuw.** Sprawdzać kolejność faz na osi fizycznej. Kolejność indeksów po transformacji modularnej algorytmu przedziałowego służy wyłącznie do pokrywania operacji.
+- **Przesuw.** Od M1E pełny model referencyjny egzekwuje cykliczny Dmax w Optimize i RefineBalance; model fazowy nadal wymaga poprawy w M1F. Sprawdzać kolejność faz na osi fizycznej. Kolejność indeksów po transformacji modularnej algorytmu przedziałowego służy wyłącznie do pokrywania operacji.
 - **Interfejs.** `StandardDisplacement` pierwszego kroku musi zachować rzeczywisty przesuw przez granicę okresu. `StartupDisplacement` jest oddzielnym polem. Przed zmianami potwierdzić istniejące mapowanie w odbiorcy. Zakres M5 obejmuje pętlę produkcyjną i test zgodności formatu.
 
 Przypadki kontrolne dla granicy przesuwu i dokładności geometrii są w [BENCHMARKS.md](BENCHMARKS.md).

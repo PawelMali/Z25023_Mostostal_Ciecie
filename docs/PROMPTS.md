@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M1D zakończony (22/22 testów walidatora Passed, WPF i benchmark OK). Skopiuj blok [M1E](#m1e). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M1E zakończony (12/12 Passed, STD/SER 218/218 P1, brak błędów walidacji). Skopiuj blok [M1F](#m1f). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -70,7 +70,7 @@ Najpierw przedstaw analizę kodu, rzeczywiste braki i prosty plan M1D, a następ
 
 ## M1E — Pełny model referencyjny
 
-D01–D04 i małe instancje zgadzają się z enumeracją. Optimize i RefineBalance mają wspólne warunki P0.
+Stan: zakończony, kod [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5); 12/12 Passed i 218/218 P1. Poniższy prompt jest historyczny.
 
 ```text
 Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1E.
@@ -88,10 +88,10 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Żadna faza nie znika przy rekonstrukcji. Niepowodzenie jednego wariantu nie jest raportowane jako niewykonalność całego problemu.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1F.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M1F. M1E zakończony w af5713a: cykliczny Dmax, granica komponentów, opcjonalny balans, 12/12 Passed, 109/109 STD i 109/109 SER z dowodem P1. Zachowaj pełny model jako referencję. Nie przebudowuj MachineConfig, geometrii, walidatora ani .slnx. Kod kompaktowy, komentarze po polsku.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
-Prześledź CpSatPhaseOptimizer od AddBoolOr do assignedOperations i pomijania pustych faz. Wyjaśnij na dwóch małych grafach z BENCHMARKS.md, dlaczego samo pokrycie nie wystarcza. Zacznij od testu, w którym zachłanny przydział opróżnia potrzebną fazę mimo istnienia skojarzenia. Dodaj kontrole Dmax i skojarzenie faz z odrębnymi operacjami albo skieruj przypadek do pełnego modelu. Po skojarzeniu przypisz pozostałe operacje dokładnie raz i sprawdź konflikty. Jeżeli nie ma poprawnego przydziału dla wybranych faz, zachowaj drogę do innych rozwiązań. Sprawdź dowód liczby taktów dopiero po rekonstrukcji i P0.
+Prześledź CpSatPhaseOptimizer od AddBoolOr do assignedOperations i pomijania pustych faz. Wyjaśnij na dwóch małych grafach z BENCHMARKS.md, dlaczego samo pokrycie nie wystarcza. Zacznij od testu, w którym zachłanny przydział opróżnia potrzebną fazę mimo istnienia skojarzenia. Wykorzystaj wspólne ograniczenie Dmax i granicę komponentów z M1E. Dodaj skojarzenie faz z odrębnymi operacjami albo skieruj przypadek do pełnego modelu. Po skojarzeniu przypisz pozostałe operacje dokładnie raz i sprawdź konflikty. Jeżeli nie ma poprawnego przydziału dla wybranych faz, zachowaj drogę do innych rozwiązań. Sprawdź dowód liczby taktów dopiero po rekonstrukcji i P0.
 
 Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M1F przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M1G.
 ```

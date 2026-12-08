@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M1D, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M1E, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -38,7 +38,7 @@ Warunki:
 - Wybrane przypisanie wymaga aktywnej fazy; każda aktywna faza wymaga co najmniej jednego przypisania.
 - Dokładnie jedna aktywna faza zawiera cięcie możliwe przy stałej pozycji gilotyny. Cięcie bez stempla niedopuszczalne.
 - Dla uporządkowanych rosnąco faz `f_0 ... f_(k-1)` wszystkie różnice kolejnych faz są dodatnie i nie przekraczają `Dmax`. Różnica cykliczna `T + f_0 - f_(k-1)` również musi spełniać ten warunek. Przy jednej fazie różnica wynosi T.
-- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z `MachineConfig.MaxDisplacement` (dodano w M1B; domyślnie 900 mm). Od M1D walidator egzekwuje warunek dla każdego przesuwu; dodatniość limitu sprawdza lokalnie, reprezentowalność przez `PositionMath.ToTicks()`. Implementacja ograniczenia w solverach pozostaje zadaniem M1E/M1F. Nie zmieniać ogólnej polityki `MachineConfig.Load()` bez osobnej decyzji.
+- Suma cyklicznych przesuwów wynosi T. `Dmax` pochodzi z `MachineConfig.MaxDisplacement` (dodano w M1B; domyślnie 900 mm). Od M1D walidator egzekwuje warunek dla każdego przesuwu; dodatniość limitu sprawdza lokalnie, reprezentowalność przez `PositionMath.ToTicks()`. Od M1E ograniczenie jest egzekwowane w pełnym modelu referencyjnym; model fazowy pozostaje zadaniem M1F. Nie zmieniać ogólnej polityki `MachineConfig.Load()` bez osobnej decyzji.
 
 Cel: minimalizować `k`, liczbę aktywnych faz. Po uzyskaniu optimum można ograniczyć `k` do tej wartości i poprawić kryteria miękkie w dostępnym budżecie czasu. Wyjściowa pętla jest rotowana do postaci kończącej się cięciem. Po rotacji trzeba zachować przesuwy lub obliczyć je na rozwiniętej osi, a nie odejmować bezpośrednio nieuporządkowanych faz modulo.
 
@@ -56,9 +56,13 @@ LB = max(ceil(n_STD / c_STD),
 
 Granica nie jest automatycznie osiągalna: geometria przypisań, synchronizacja cięcia i przesuwy mogą wymagać większej liczby taktów. Znalezienie poprawnego harmonogramu osiągającego udowodnioną LB stanowi dowód optimum, nawet bez statusu `Optimal` solvera.
 
-### Wariant modelowania maksymalnego przesuwu do zbadania w M1
+### Wzmocnienie granicy w M1E
 
-Dla `T > Dmax`, każda aktywna faza musi mieć co najmniej jedną inną aktywną fazę w kierunku podawania w otwarto-domkniętym cyklicznym przedziale `(f, f + Dmax]`. Gdy `T <= Dmax`, pojedyncza faza jest dopuszczalna z punktu widzenia przesuwu. Warunek lokalnego następcy jest równoważny ograniczeniu kolejnych odstępów na okręgu, jeżeli fazy są unikalne, wybrano co najmniej jedną i odległości liczy się cyklicznie. Alternatywa: model pokrycia okien. Zweryfikować równoważność oraz wydajność testami małych instancji, zwłaszcza dla przejścia przez zero. Nie jest to jeszcze implementacja.
+Zbudować graf operacji, łącząc operacje dostępne w jednej fazie. Każdy niepusty takt należy do dokładnie jednej składowej spójności; zatem można sumować maksimum granic pojemności STD, SER i wszystkich stempli dla poszczególnych składowych. Wynik połączyć przez max z ceil(T/Dmax). Implementacja korzysta z istniejącego BuildOperationComponents. To dolna granica, nie gwarancja osiągalności. W STD cztery wcześniej nierozstrzygnięte przypadki uzyskały dowód (1492,5 mm i 2500 mm, podziałka 11,1, P/T); benchmarki nie zmieniły liczby taktów.
+
+### Modelowanie maksymalnego przesuwu wdrożone w M1E
+
+Dla `T > Dmax`, każda aktywna faza musi mieć co najmniej jedną inną aktywną fazę w kierunku podawania w otwarto-domkniętym cyklicznym przedziale `(f, f + Dmax]`. Gdy `T <= Dmax`, pojedyncza faza jest dopuszczalna z punktu widzenia przesuwu. Warunek lokalnego następcy jest równoważny ograniczeniu kolejnych odstępów na okręgu, jeżeli fazy są unikalne, wybrano co najmniej jedną i odległości liczy się cyklicznie. Alternatywa: model pokrycia okien. Zweryfikować równoważność oraz wydajność testami małych instancji, zwłaszcza dla przejścia przez zero. W M1E zastosowano klauzule AddBoolOr z negacją bieżącej fazy i dodatnimi literałami wszystkich dopuszczalnych następników. Brak następników wymusza nieaktywność fazy. Testy wymuszonych faz potwierdzono dla obu kierunków przekroczenia o jeden tick.
 
 ## Walidacja P0 po M1D
 
@@ -71,10 +75,10 @@ Dla `T > Dmax`, każda aktywna faza musi mieć co najmniej jedną inną aktywną
 | `ProductionLogic` legacy | Pakiety, przeploty z wykryciem stosunku wymiernego, szukanie gilotyny przez zwiększanie liczby pakietów, globalne sortowanie i łączenie masek. Heurystyka, bez ogólnego dowodu optimum. |
 | `TryOptimizePasses` | Przesuwanie całych pakietów w strefach i kojarzenie STD–SER o wspólnej fazie; zachowuje poprawę tylko po określonych kontrolach. Nie przeszukuje wszystkich harmonogramów. |
 | `CycleCandidateGenerator` | Enumeracja faz i przypisań z zachowaniem typów narzędzi. Nie rozstrzyga dopuszczalności pełnego harmonogramu. |
-| `CpSatReferenceOptimizer.Optimize` | Model boolowski faz, cięcia i przypisań, dokładnie jedno przypisanie każdej operacji. Dwa etapy, limity 10 s na każdy solve w aktualnym kodzie. Nie uwzględnia jeszcze maksymalnego przesuwu. |
+| `CpSatReferenceOptimizer.Optimize` | Model boolowski faz, cięcia i przypisań, dokładnie jedno przypisanie każdej operacji. Cykliczny Dmax i wzmocniona granica komponentów od M1E. Limit 10 s na solve, drugi etap opcjonalny (balance: false). |
 | `CpSatPhaseOptimizer` | Model pokrycia zbioru operacji przez fazy; sprawdza brak konfliktów stempli, odtwarza przypisania zachłannie, zaczynając od fazy cięcia. Limit pierwszego solve domyślnie 1,5 s i budżet dalszych etapów 1,8 s lub tryb `unlimited`. |
 | `FixedPhaseBalancer` | Zmienia przypisania, zachowuje wszystkie fazy, liczbę taktów i fazę cięcia. Może udowodnić optimum dla ustalonych faz. Sprawdzić `FixedPhaseBalanceOptimal`. |
-| `CpSatReferenceOptimizer.RefineBalance` | Zmienia fazy i przypisania przy ustalonej minimalnej liczbie taktów, z ograniczeniem pogorszenia funkcji balansu. |
+| `CpSatReferenceOptimizer.RefineBalance` | Zmienia fazy i przypisania przy ustalonej minimalnej liczbie taktów, z ograniczeniem pogorszenia funkcji balansu. Od M1E wspólny Dmax oraz kontrola poprawności wejścia przed wcześniejszym zwrotem. |
 
 Aktualna funkcja balansu to `(MaxPunches + 1) * suma kar za małe samodzielne pakiety + rozpiętość STD + rozpiętość SER`. Progi wynoszą połowę pojemności strefy zaokrągloną w górę. Rozpiętości liczone są tylko dla niezerowych pakietów danej strefy. Wynik nie mierzy wprost sił, ich momentów ani zużycia poszczególnych narzędzi. Zachować funkcję jako historyczny punkt odniesienia, nie jako docelowy wymóg.
 
@@ -152,9 +156,14 @@ Przyjąć `LB_full = max(LB, LB_arc)`, jeśli obie granice są udowodnione dla t
 
 ### Uproszczony CP-SAT po wprowadzeniu limitu
 
-Do `CpSatReferenceOptimizer.Optimize` i `RefineBalance` dodać te same ograniczenia następnika z sekcji 3. Pełny model przypisań pozostaje drogą rozstrzygania przypadków, w których szybka ścieżka nie daje dowodu.
+W M1E do `CpSatReferenceOptimizer.Optimize` i `RefineBalance` dodano te same ograniczenia następnika z sekcji 3. Pełny model przypisań pozostaje drogą rozstrzygania przypadków, w których szybka ścieżka nie daje dowodu.
 
 W `CpSatPhaseOptimizer` po wyborze faz sprawdzić skojarzenie z sekcji 5. Przy braku skojarzenia nie usuwać fazy zachłannie. Można wrócić do pełnego modelu albo kontynuować wyszukiwanie po dodaniu poprawnego ograniczenia. Przykładowo, jeżeli zbiór faz `S` ma tylko `|N(S)| < |S|` dostępnych różnych operacji w całym grafie wejściowym, każdy poprawny plan spełnia `suma(active[f] dla f w S) ≤ |N(S)|`. Każda wybrana faza zużywa co najmniej jedną odrębną operację. Nie stosować ograniczenia na podstawie samego niepowodzenia zachłannego przydziału. Samo skojarzenie nie wystarcza w razie konfliktów fizycznych stempli.
 
 Algorytm zwracający jedynie minimum pokrycia nie może oznaczyć pełnego wyniku jako `CycleCountOptimal` bez sprawdzenia warunków powyżej. W `RefineBalance` nie wolno przenosić dowodu z błędnego wejścia. Po zmianie faz zweryfikować ponownie P0 i zachowanie K.
 | M1D, [2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38) | Walidator egzekwuje Dmax, poprawne maski i niepuste takty; 22/22 Passed, WPF i benchmark OK wg użytkownika. | [M1E — pełny model referencyjny](PROMPTS.md#m1e). |
+
+
+## Stan po M1E
+
+Kod [af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5). Pełny model z kompletnymi kandydatami i allowCutOnly=false jest referencją dla P0/P1. Nie przyjmować dowodu dla ograniczonego podzbioru kandydatów jako dowodu globalnego. RefineBalance nie dowodzi od nowa minimum poprawnego wejścia; M1F musi zapewnić poprawną flagę CycleCountOptimal. Wyniki 12/12 testów i 218/218 minimów opisano w BENCHMARKS.md. Model fazowy nadal nie egzekwuje Dmax i może usuwać fazy przy zachłannej rekonstrukcji.
