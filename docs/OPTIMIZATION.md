@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M2A, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M2B, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -181,7 +181,7 @@ Fallback do pełnej referencji bez balansu przy Unknown, braku skojarzenia, bł�
 Kod [82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7). Solwery bez zmian względem M1F. Nowy wspólny raport P0/P1 (P1OK = P0OK && CycleCountOptimal) oddziela dowód minimum od balansu. Status Optimal nadal oznacza obydwa dowody wewnątrz OptimizationResult, Feasible może mieć udowodnione P1. Raport zawiera fizyczne fazy i cykliczne przesuwy, a TotalSeconds obejmuje walidację. 436/436 P0/P1, identyczne K w 218/218 par, 0 fallbacków. W 79/109 STD oraz 37/109 SER osiągnięto dotychczasową granicę komponentów/przesuwu; nie jest to pomiar skuteczności przyszłego algorytmu łukowego. M2A bada transformację z sekcji 9 i zgodność z generatorem, M2B dokładną granicę pokrycia z cięciem, M2C rekonstrukcję P0 i drogę awaryjną. Model fazowy pozostaje szybką sprawdzoną alternatywą. Nie traktować porządku modularnego jako kolejności przesuwów.
 
 
-## Stan po M2A
+## Stan po M2A (historyczny)
 
 Kod [0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57c54164ec3f9a478559ef408772d9d06d7c). W `Optimization/Intervals/` istnieją trzy niezależne od CP-SAT klasy (namespace Core.Optimization):
 
@@ -190,3 +190,12 @@ Kod [0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57
 - `OperationArcGenerator`: wyznacza T z długości i rzazu, s z MachineConfig.Pitch (nie HolePitch ani SerrationPitch), wybiera zakres stempli jak CycleCandidateGenerator. Pierwszą pozycję pobiera z GetPhysicalPunchPosition, co obejmuje offset SER. Przy regularnym rozstawie kolejne pozycje różnią się o s. PointCount=min(PunchCount,N); powtórzone fazy nie usuwają alternatyw fizycznych. Dla L=993, T=99900 i s=3330, g=3330, N=30; 32 STD daje 30 punktów, 32 przypisania. Dla L=994, T=100000, g=10, N=10000, odwrotność 6997.
 
 7/7 Passed wg użytkownika; sprawdzono 3 przypadki transformacji (w tym N=1), oraz pełną równość krotek faz/przypisań z dotychczasowym generatorem dla 4 przypadków STD/SER. Zob. BENCHMARKS.md. Kod zakłada wspólny regularny skok fizyczny i reprezentowalność pozycji w tickach; nie wprowadzono osobnej ścieżki obsługi geometrii spoza tych założeń. Nie używa się jeszcze łuków w produkcji ani benchmarku. M2B wyznaczy minimum relaksacji: dokładne pokrycie na prostej, na okręgu, grupowanie po Residue i wymuszenie co najmniej jednej dopuszczalnej fazy cięcia. Wynik jest dolną granicą pełnego problemu, nie dowodem P1 bez P0. Fizyczne odstępy, skojarzenie i walidacja nadal wymagane w M2C.
+
+
+## Stan po M2B
+
+Kod [685c32e](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/685c32e037c5c60bd2e23b39f27f15945732fcd7). `CircularArcOptimizer.SolveLinear` sortuje domknięte przedziały wg prawego końca i wybiera koniec najwcześniej kończącego się niepokrytego przedziału. Dowód wymiany w sekcji 9. `SolveCircular` rozważa każdy punkt najkrótszego łuku jako obowiązkowy, usuwa łuki już pokryte, pozostałe liniaryzuje i wywołuje SolveLinear; minimum po wariantach jest dokładne. `SolveGroups` rozwiązuje niezależne klasy reszt, `BuildPhysicalPhases` odtwarza i sortuje rzeczywiste fazy. `SolveWithCut` sprawdza istniejące minimum, w razie potrzeby wszystkie unikalne dopuszczalne indeksy w grupach (tylko fazy należące do operacji), wymusza punkt cięcia i minimalizuje koszt dodatkowego pokrycia. Koszt nieujemny, zero kończy poszukiwanie. Pozycja noża zgodna z sekcją 2; brak dopuszczalnej fazy daje null. Przy kompletnych kandydatach, poprawnej geometrii i braku taktów wyłącznie cięcia jest to dowód niewykonalności relaksacji; nie utożsamiać null przy nieobsługiwanej geometrii z dowodem. `ArcCoverResult.MinimumCycles` to LB_arc, nie CycleCountOptimal pełnego modelu.
+
+26 testów M2 zgłoszonych jako Passed, w tym niezależna enumeracja 300 instancji. W 218 rzeczywistych przypadkach porównano pełne przypisania generatorów, zgodność pokrycia oraz cykliczne przesuwy. LB_arc równe pełnemu optimum w 203/218; max(LB_arc, LB_CP) w 216/218. Ograniczenie przesuwu spełnia 157/218 pokryć (48 STD, 109 SER). W 46 STD wybrane fazy naruszają Dmax mimo K równego optimum; w 15 STD granica jest zbyt niska. Nie oznacza to, że każdy wariant o danym K narusza Dmax. Dla L=1193, pitch=77,7, typ P/T obie granice 3, optimum 4. Szczegóły i oryginalne raporty: [BENCHMARKS.md](BENCHMARKS.md#m2b--2026-12-08), [archiwum](benchmarks/README_M2B.md).
+
+M2C: przydział każdej operacji dokładnie raz, niepuste fazy, konflikty fizycznych stempli, maski i pełna walidacja P0. Dopiero poprawny plan z K równym granicy daje P1. W razie niepowodzenia rekonstrukcji lub braku dowodu użyć fazowego CP-SAT z istniejącym fallbackiem do referencji. Nie odrzucać rozwiązania produkcyjnego na podstawie pojedynczego niepoprawnego pokrycia; nie sumować granic. Wzmocnienie granic w solverze i pomiar rzeczywistego czasu pełnej ścieżki dopiero po weryfikacji. Dotychczasowe solwery pozostają bez zmian w M2B.

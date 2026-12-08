@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M2A zakończony (7/7 Passed; transformacja modularna i zgodność pełnych przypisań STD/SER). Skopiuj blok [M2B](#m2b). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2B zakończony (26 testów M2 Passed, 300/300 enumeracja, 218/218 COVER_OK, 203/218 LB_arc=K*, 157/218 Dmax). Skopiuj blok [M2C](#m2c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -132,6 +132,8 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M2B — Minimum pokrycia z cięciem
 
+Stan: zakończony, kod [685c32e](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/685c32e037c5c60bd2e23b39f27f15945732fcd7); wyniki i CSV w BENCHMARKS.md i docs/benchmarks. Poniższy prompt jest historyczny.
+
 Dla małych problemów LB_arc zgadza się z pełną enumeracją pokryć. Wynik zawiera również wybrane fazy.
 
 ```text
@@ -150,7 +152,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Dowód z granicy wymaga planu P0 z K równym granicy. D03 i D04 kierują do prawidłowych rozstrzygnięć.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2C.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M2C. M2B zakończony w 685c32e. 218/218 COVER_OK, 203/218 LB_arc=K*, 157/218 Dmax, max granic 216/218. Porównawcze CSV w docs/benchmarks/README_M2B.md. Zachowaj istniejące solwery i ich dowód/fallback; najpierw wydziel lub wykorzystaj wspólne przypisywanie bez powielania logiki, nie zmieniaj WPF produkcyjnego, PLC, MachineConfig.Load ani .slnx. Kod kompaktowy, komentarze po polsku.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
 Połącz wynik M2B ze skojarzeniem i walidatorem. Zacznij od D03, gdzie minimum pokrycia 1 nie wystarcza i pełne minimum to 2. Odtwórz maski, sortuj fizyczne fazy, sprawdź wszystkie odstępy, cięcie i przydziały. Użyj maksimum poprawnych dolnych granic. Gdy poprawny plan osiąga tę liczbę, mamy dowód P1. W przeciwnym razie przejdź do pełnego modelu z M1E. Osobno obsłuż brak zastosowania algorytmu, niepoprawny wariant, nierozstrzygnięcie i dowód niewykonalności. Porównaj z pełnym CP-SAT i małą enumeracją.
