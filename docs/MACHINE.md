@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-08, M1G (wymagania M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-09, M3A.2 (wymagania technologiczne M0 bez zmian; doprecyzowanie odpowiedzialności i kontraktu konfiguracji). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -18,6 +18,8 @@ Wszystkie długości podawane są w milimetrach.
 | Szerokość standardowego otworu | 1,5 mm w kodzie, wyłącznie wizualizacja. |
 
 Współrzędna detalu rośnie od jego prawej krawędzi (czoła) ku lewej. Dla nieujemnej dostępnej długości `A = L - ML - MP` liczba otworów wynosi `N = floor(A / P) + 1`. Rzeczywisty prawy margines wynosi `MP_real = L - ML - (N - 1) * P`. Otwory leżą na pozycjach `MP_real + i * P`, dla `i = 0..N-1`. Kod zwraca pustą listę przy ujemnym A. Nie dodajemy promienia standardowego stempla do marginesów. Przypadki bez wymaganych operacji i sprzeczne dane wymagają jawnego rozpoznania — nie mogą skutkować wysłaniem pustego harmonogramu.
+
+**Odpowiedzialność za dane zlecenia (ustalenie M3A.2):** użytkownik potwierdził walidację długości, marginesów, podziałki i typu narzędzia w aplikacji nadrzędnej Z25023_Mostostal. Moduł cięcia przyjmuje poprawne dane produktu; nie powiela tej walidacji. Samodzielne wejście WPF i niepoprawne dane poza tym kontraktem nie uzyskały dodatkowych zabezpieczeń w M3A.2. Pusta lub błędna fizycznie receptura nie może być wydana.
 
 ### Seratacja
 
@@ -49,7 +51,7 @@ Wartości domyślne konfiguracji (aktualny `MachineConfig` i uzgodnienia M0):
 | `CycleTimeSeconds` | 2,01 s (wartość nominalna w konfiguracji) |
 | `MaxDisplacement` | 900 mm |
 
-Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Load()`; aktualnie zakres gilotyny i włączenie SER mogą być nadpisane w UI. Docelowo wszystkie komponenty korzystają z jednej efektywnej konfiguracji. Stary zakres 1850,7–2650,7 mm jest nieaktualny. Nie utrwalać go w nowych testach jako rzeczywistego zakresu maszyny.
+Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Load()`; aktualnie zakres gilotyny i włączenie SER mogą być nadpisane w UI. Docelowo wszystkie komponenty korzystają z jednej efektywnej konfiguracji. Dmax jest stałym ograniczeniem technologicznym maszyny, zgodnie z deklaracją użytkownika niezmienianym w czasie pracy. Kod WPF wywołuje Load() w kilku miejscach, ale pojedynczy przebieg optymalizacji korzysta z jednej efektywnej konfiguracji. Dowód P1 i LB dotyczą wyłącznie tego przebiegu. Nie zmieniono sposobu ładowania konfiguracji. Stary zakres 1850,7–2650,7 mm jest nieaktualny. Nie utrwalać go w nowych testach jako rzeczywistego zakresu maszyny.
 
 ### Strefy i układ współrzędnych
 
@@ -101,3 +103,5 @@ Ustalenia M0 pozostają w mocy. Poniższe punkty opisują miejsca kontroli w kod
 - **Interfejs.** `StandardDisplacement` pierwszego kroku musi zachować rzeczywisty przesuw przez granicę okresu. `StartupDisplacement` jest oddzielnym polem. Przed zmianami potwierdzić istniejące mapowanie w odbiorcy. Zakres M5 obejmuje pętlę produkcyjną i test zgodności formatu.
 
 Przypadki kontrolne dla granicy przesuwu i dokładności geometrii są w [BENCHMARKS.md](BENCHMARKS.md).
+
+Od M3A.2 wspólny ProductionValidator.ValidateResult kontroluje wynik Hybrid przed zwróceniem: okres i fazy, indeksy i powielone stemple przed maską, fizyczną geometrię, cykliczne przesuwy i cięcie. Nie jest to jeszcze walidacja finalnej kolejności receptury po rotacji ani kwalifikacja po stronie PLC (M5/M6).

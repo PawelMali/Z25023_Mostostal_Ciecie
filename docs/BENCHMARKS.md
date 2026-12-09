@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M2C po audycie, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M3A.2, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -322,11 +322,20 @@ Weryfikacja konstruktywna 436/436 wierszy: niezależna geometria, fizyczne fazy 
 
 109 etykiet STD to 55 różnych geometrii (P/T nie zmienia STD), SER 109. Obecny zestaw ma zatem 164 różne geometrie w obu trybach. 61 STD z Phase to 4,240318 s z 4,4889524 s łącznego planowania Hybrid (ok. 94,5%). 46 z nich ma LB_arc=K, lecz zapisany wybór faz nie spełnia Dmax; 15 wymaga większego K. Nie wynika z tego, że wszystkie warianty pokrycia naruszają Dmax. CSV nie rejestruje konkretnego powodu null w Arc. Największy potencjalny zysk należy najpierw profilować na ścieżce STD z CP-SAT. Szybka SER nie uzasadnia sama w sobie przebudowy generatora.
 
-### Plan M3 po audycie (nie są to wykonane testy)
+### Plan M3 po audycie — aktualizacja po M3A.2
 
-- M3A.1: regresja D03 Dmax 900→901 i fałszywa LB; kontrola powiązania dowodu z instancją. M3A.2: kontrprzykład osi 301 na detalu 300, błędna konfiguracja, maska/indeks/okres/faza, zachowanie zgodności starego JSON.
+- M3A.1 zamknięty analitycznie, testu Dmax 900→901 ani testów arbitralnej LB nie dodano: kontrakt stałej konfiguracji i kontrolowanej instancji planowania. M3A.2 zamknięty w uzgodnionym zakresie wspólnej walidacji wyniku; dane produktu waliduje aplikacja nadrzędna, bez nowych testów jednostkowych.
 - M3A.3: 10 000 tanich deterministycznych prób geometrii/transformacji; niezależna mała enumeracja i reprezentatywne pełne porównania Hybrid–Reference (bez arcMinimumCycles, allowCutOnly=false). Trudne przypadki z §7 audytu, wymuszony fallback, konflikty, Halla, D01–D04, obie instancje z LB=3. Rejestrować odtwarzalne dane i seed, rozstrzygnięcia, Unknown i ERROR osobno.
 - M3A.4: x64 Release bez debuggera, SHA i konfiguracja, cold/warm, liczba prób, seed/workery, naprzemienne lub losowe bloki pomiarowe. Raport mediany, P95, P99 z odpowiednią liczebnością, maksimum i wszystkich >2 s; zachować surowe wiersze z błędami. Protokół audytu jest punktem odniesienia, nakład powtórzeń dostosować do kosztu i wiarygodności statystyki. Mierzyć zarządzane alokacje; szczegółową pamięć natywną tylko przy zidentyfikowanej potrzebie. Pomiar przygotowania, Arc, LB, rekonstrukcji, budowy modelu i solve obu CP oraz końcowej P0; osobno I/O i opóźnienie UI. Referencję bez LB uruchomić także jako dłuższą serię dowodową.
 - M3B: wspólny budżet/anulowanie i jawna polityka po przekroczeniu 2 s; brak P1 nie jest wynikiem gotowym do produkcji. Nie zastępować celu <2 s samym percentylem. Dopuszczalne optymalizacje dopiero po profilu, z powtarzalną korzyścią i niezależnym potwierdzeniem P0/P1. Nie zmieniać historycznych CSV.
 
 Kryteria szczegółowe w ROADMAP.md; audyt nie zastępuje kwalifikacji gotowej receptury ani odbioru technologicznego.
+
+
+### M3A.1 i M3A.2 — 2026-12-09
+
+Kod M3A.2: [f118866](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/f1188663af978f2df021a3d6b76c63061a06964d). Użytkownik potwierdził lokalną weryfikację kolejnych trzech kroków (wydzielenie ValidateResult, kontrole przed maską, wspólne wyjście Hybrid) jako OK. Nie dostarczono nowych CSV/JSON ani dokładnych liczników testów; nie dopisujemy wyników 218/218 czy nowych czasów na podstawie samego potwierdzenia. Historyczny punkt odniesienia M2C pozostaje bez zmian. Nie dodano nowych testów xUnit. M3A.1 oceniony na podstawie kodu i kontraktu użytkownika, nie wykonania regresji zmiany Dmax.
+
+Od tego commita Run wywołuje publiczny ProductionValidator.ValidateResult zamiast prywatnej kopii; CheckOperationCoverage pozostaje osobno. Hybrid wykonuje tę samą fizyczną kontrolę również przed zwróceniem każdego HasSolution, więc PlanningSeconds obejmuje końcowe P0 w Hybrid, a ValidationSeconds zewnętrzną powtórną kontrolę plus coverage. TotalSeconds obejmuje obie; nie zmieniono 39 kolumn schema 3. Błąd wewnętrznej walidacji Hybrid jest wyjątkiem i klasyfikacją ERROR w benchmarku, nie Infeasible ani zwykłym VALIDATION_ERROR z kontroli zewnętrznej. Dla Phase/Reference walidacja pozostaje zewnętrzna w Run. Przy porównaniu M2C–M3A.4 odnotować różnicę zakresu i nie traktować jej automatycznie jako regresji czasu solvera.
+
+M3A.3: najpierw automatyczne, deterministyczne porównania Hybrid z pełnym Reference bez LB_arc i bez balansu. Sprawdzić rzeczywiste P0 i dowód P1, porównywać K i rozstrzygnięcia, nie dokładny wybór faz. Stopniowo rozszerzyć o reprezentatywne dane i niezależną małą enumerację, nie powielać ręcznie istniejących przypadków. Testy spoza kontraktu produktu nie są głównym celem; wymuszone sztuczne grafy/fallback wyraźnie oddzielić od rzeczywistych zleceń.

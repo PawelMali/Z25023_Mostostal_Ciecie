@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Niezależny audyt wykonano i zarchiwizowano. Skopiuj blok [M3A.1](#m3a-1) — kontrakt dowodu P1 i LB. Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Niezależny audyt wykonano i zarchiwizowano. M3A.1 zakończony analitycznie, M3A.2 zakończony (kod f118866). Skopiuj blok [M3A.3](#m3a-3) — automatyczne testy różnicowe. Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -166,48 +166,34 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M3A — Kontrakt dowodu, kwalifikacja, testy i profilowanie
 
-Po niezależnym audycie M2C ([Audyt M2C z 9 grudnia 2026](audits/AUDIT_M2C_20261209.md)) zaczynamy od [M3A.1](#m3a-1), następnie [M3A.2](#m3a-2), [M3A.3](#m3a-3), [M3A.4](#m3a-4). Każdy blok jest samodzielny.
+M3A.1 i M3A.2 zakończone w uzgodnionym zakresie. Kontynuacja od [M3A.3](#m3a-3), następnie [M3A.4](#m3a-4). Oryginalny [audyt M2C](audits/AUDIT_M2C_20261209.md) pozostaje historyczny; obowiązują nowsze decyzje z ROADMAP.md i PROJECT_CONTEXT.md.
 
 <a id="m3a-1"></a>
 
-### M3A.1 — Kontrakt dowodu P1 i LB
+### M3A.1 — Kontrakt dowodu P1 i LB (zakończony)
 
-Odbiór: D03: 900→2, 901→1; brak fałszywego P1 starego planu i możliwości przekazania arbitralnej LB przez produkcyjne API. Regresja 218 przypadków bez zmiany K.
-
-```text
-Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
-
-Zacznij od jednego testu RefineBalance dla D03: STD, L=895, ML=MP=420, pitch=33,3, rzaz 6. Przy Dmax=900 minimum 2, po zmianie na 901 minimum 1. Stary plan nadal P0, ale przy zerowym budżecie nie wolno przenosić jego P1. Przeczytaj istniejące testy, zwłaszcza odwrotny kierunek Dmax. Pokaż tylko pierwszy test i oczekiwany błąd przed naprawą. Potem wybierz najmniejszą zmianę kontraktu, bez rozbudowanych certyfikatów/hashowania, jeśli można zachować dowód w ramach jednej instancji. Zamknij arbitralne arcMinimumCycles, sprawdź kompletność i zgodność wejścia. Reference w testach różnicowych zawsze bez LB_arc.
-
-Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.2.
-```
+M3A.1 zakończony analitycznie, bez zmian kodu: użytkownik potwierdził, że Dmax jest stałym ograniczeniem technologicznym maszyny, ustalanym przez konfigurację i niezmienianym w czasie pracy. WPF faktycznie wywołuje MachineConfig.Load() w kilku miejscach; w pojedynczym przebiegu Hybrid, Arc, Phase i Reference otrzymują tę samą efektywną konfigurację, operacje i kandydatów. Dowód P1 i LB_arc wolno używać tylko w tej samej instancji planowania. Nie używać wyników historycznych po zmianie detalu/ograniczeń; nie przekazywać arbitralnej LB. Nie wdrażamy identyfikatorów instancji, certyfikatów, zmian widoczności API ani testu Dmax 900→901. Ryzyko błędnego użycia publicznego API pozostaje poza kontrolowaną ścieżką. Reference w niezależnych testach bez arcMinimumCycles (allowCutOnly=false).
 
 <a id="m3a-2"></a>
 
-### M3A.2 — Kwalifikacja danych i wspólna walidacja
+### M3A.2 — Wspólna walidacja (zakończony)
 
-Odbiór: L=300, ML=-1, MP=300, pitch=33,3: oś 301 odrzucona jako błąd danych. Stary JSON bez Dmax nadal działa; błędna konfiguracja nie jest cicho uznawana za prawidłowe wejście produkcyjne. Nieprawidłowy okres, faza, indeks stempla, maska, cięcie lub przesuw nie przechodzą kwalifikacji.
-
-```text
-Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
-
-Zacznij od kontrprzykładu STD: L=300, ML=-1, MP=300, pitch=33,3. Oś 301 mm jest w rzazie, mimo że maska, nóż i przesuw mogą się zgadzać. Odrzuć jako błąd wejścia przed solverem. Ustal minimalny zakres zgodny z MACHINE.md, bez arbitralnych progów marginesów. Zachowaj starszy JSON bez Dmax i istniejące Load(); nie ukrywaj błędu konfiguracji przy kwalifikacji produkcyjnej. Wspólna kontrola wyników wykorzystuje istniejące IsValidIncumbent i ProductionValidator, sprawdza fazy/okres/indeksy przed maską oraz geometrię fizyczną. Odróżnij błąd danych, brak operacji i niewykonalność. Pokaż pierwszy test i poczekaj.
-
-Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.3.
-```
+M3A.2 zakończony w ograniczonym zakresie, kod [f118866](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/f1188663af978f2df021a3d6b76c63061a06964d). Użytkownik potwierdził, że aplikacja nadrzędna Z25023_Mostostal waliduje długość, marginesy, podziałkę i typ narzędzia; nie powielamy tego w module cięcia ani nie przebudowujemy MachineConfig.Load(). ProductionValidator.ValidateResult przeniesiono z OptimizationBenchmark i rozszerzono o kontrolę kompletności wyniku, okresu względem detalu, faz w [0,T), indeksów stempli (0..MaxPunches-1 oraz <32) i powielonych fizycznych stempli przed utworzeniem maski. Sortuje fazy, wyznacza cykliczne przesuwy (min/max), tworzy SimulationStep i używa ValidatePeriod, ValidateDisplacements oraz ValidateKnife. Duplikaty faz ujawniają się jako zerowy przesuw. Hybrid ma jedno miejsce zwracania wyniku; każdy result.HasSolution przechodzi tę kontrolę niezależnie od ścieżki Arc/Phase/Reference. Błędy fizyczne powodują InvalidOperationException, nie Infeasible; brak rozwiązania przekazywany bez zmian. P1 nadal wymaga CycleCountOptimal z tej samej instancji; fizyczna walidacja nie jest dowodem P1. Kontrola identyfikatorów operacji CheckOperationCoverage nadal osobno w benchmarku. Bez zmian solverów, WPF produkcyjnego, PLC, testów i formatu danych. Użytkownik potwierdził lokalną weryfikację trzech kroków jako OK; brak nowych surowych CSV/JSON, dokładnych liczników testów i pomiarów, nie deklarujemy ich jako zweryfikowanych.
 
 <a id="m3a-3"></a>
 
 ### M3A.3 — Rozszerzone testy różnicowe
 
-Odbiór: Zero niewyjaśnionych rozbieżności P0, K i wykonalności w rozstrzygniętych przypadkach; małe instancje rozstrzygnięte dokładnie. Każde Unknown/ERROR odrębnie z odtwarzalnym wejściem, nie jest dowodem niewykonalności ani zgodności.
+Odbiór: zero niewyjaśnionych rozbieżności P0, K i wykonalności w rozstrzygniętych przypadkach, niezależna mała enumeracja; odtwarzalne dane dla każdego Unknown lub błędu. Nie utożsamiać Unknown z Infeasible ani zgodnością.
 
 ```text
-Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+Kontynuujemy projekt PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. Etap M3A.3. GitHub tylko do odczytu. Sam edytuję w Visual Studio. Sprawdź bieżący SHA i przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i PROMPTS.md (M3A.3) oraz docs/audits/AUDIT_M2C_20261209.md. Kod M3A.2 f118866. Nowsze decyzje projektowe mają pierwszeństwo przed pierwotnymi rekomendacjami audytu.
 
-Zaprojektuj pierwszy niezależny test różnicowy małej instancji. Enumeruj fizyczne przypisania w tickach i sprawdzaj maski, cięcie, niepustość faz oraz Dmax przez zero. Porównaj Hybrid z pełnym Reference bez arcMinimumCycles (allowCutOnly=false). Potem 10 000 lekkich prób geometrii, asymetryczne marginesy, progi SER ±1 tick, krawędzie, offset, skrajne długości, mały/duży NWD, granice noża i Dmax, bit 31, D01–D04, konflikty i Halla, błędy/timeout/fallback. Oddziel sztuczne grafy od realnej geometrii i małą enumerację od większych porównań. Porównuj K i P0, nie identyczność faz. Zapisuj seed i pełne rozbieżne wejście. Unknown nie zaliczaj jako zgodność.
+M3A.1 zakończony analitycznie: stałe Dmax, dowody i LB tylko w ramach bieżącego procesu, bez rozbudowanych certyfikatów i zmian API. Aplikacja nadrzędna waliduje produkt; nie powielamy tej kontroli i nie zmieniamy MachineConfig.Load(). M3A.2 zakończony: ProductionValidator.ValidateResult wspólny dla benchmarku i końcowej kontroli wszystkich ścieżek Hybrid; sprawdza okres, fazy, indeksy, powielone stemple, maski, cięcie i cykliczne przesuwy. Wynik fizycznie błędny w Hybrid powoduje wyjątek. P0 i dowód P1 obowiązkowe, cel pełnego planowania <2 s bez zmian.
 
-Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.4.
+Zacznij od automatycznych testów różnicowych Hybrid–Reference na identycznych operacjach/kandydatach, pełny Reference bez arcMinimumCycles, balance:false, allowCutOnly:false. Najpierw przejrzyj istniejące testy i zaproponuj jeden praktyczny, deterministyczny test parametryzowany lub pętlę obejmującą kilka różnorodnych poprawnych geometrii STD/SER, porównując K, P0, dowód P1 i wykonalność, nie identyczne fazy. Uwzględnij istniejący zestaw i nie powielaj ręcznie dziesiątek testów. Następnie niezależna mała enumeracja, stopniowo więcej lekkich prób geometrii/transformacji (docelowo do 10 000), reprezentatywny podzbiór pełnych solve, asymetryczne marginesy, granice SER, zawijanie, NWD, granice noża i Dmax, bit 31 oraz celowane wymuszenie fallbacku. Sztuczne grafy tylko dla uzasadnionych testów wewnętrznych, nie traktuj ich jak rzeczywistych zleceń. Nie wracaj do odrzuconych testów zmiany konfiguracji w trakcie pracy ani do rozbudowanej walidacji wejścia. Zapisuj seed i pełne rozbieżne wejście. Unknown/ERROR osobno, nie zaliczaj jako zgodność; porównuj rozstrzygnięte minima.
+
+Prowadź mnie po polsku, jeden logiczny krok naraz. Dokładne ścieżki, pełne metody, kompaktowy C#, komentarze po polsku. Nie zmieniaj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load, nie rób zbędnych refaktoryzacji. Teraz podaj pierwszy test i oczekiwany rezultat, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie. Po odbiorze wskaż M3A.4.
 ```
 
 <a id="m3a-4"></a>
