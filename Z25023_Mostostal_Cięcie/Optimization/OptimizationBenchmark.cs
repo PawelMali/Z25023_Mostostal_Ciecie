@@ -130,7 +130,7 @@ public class OptimizationBenchmark
                 double? maxDisplacement = null;
 
                 var validationErrors = result.HasSolution
-                    ? ValidateResult(detail, result, out minDisplacement, out maxDisplacement)
+                    ? new ProductionValidator(_machine).ValidateResult(detail, result, out minDisplacement, out maxDisplacement)
                     : new List<string>();
 
                 watch.Stop();
@@ -316,52 +316,6 @@ public class OptimizationBenchmark
         var assignedIds = result.Cycles.SelectMany(c => c.Assignments).Select(a => a.OperationId).ToList();
 
         return requiredIds.Count == operations.Count && assignedIds.Count == operations.Count && requiredIds.SetEquals(assignedIds);
-    }
-
-    private List<string> ValidateResult(DetailConfig detail, OptimizationResult result, out double? minDisplacement, out double? maxDisplacement)
-    {
-        minDisplacement = null;
-        maxDisplacement = null;
-
-        if (result.Cycles.Count == 0 || !result.KnifePosition.HasValue)
-            return new List<string> { "Niekompletny harmonogram produkcyjny." };
-
-        var cycles = result.Cycles.OrderBy(c => c.PhaseTicks).ToList();
-        var steps = new List<SimulationStep>();
-
-        long previousDelta = cycles.Last().PhaseTicks - result.PeriodTicks;
-        double knifeX = result.KnifePosition.Value;
-
-        foreach (var cycle in cycles)
-        {
-            double delta = PositionMath.ToMillimeters(cycle.PhaseTicks);
-            double displacement = PositionMath.ToMillimeters(cycle.PhaseTicks - previousDelta);
-
-            steps.Add(new SimulationStep(
-                StepNumber: steps.Count + 1,
-                Delta: delta,
-                StepDisplacement: displacement,
-                FrontPosition: 0,
-                PunchesMask: cycle.PunchesMask,
-                IsCutActive: cycle.IsCutActive,
-                CutTargetX: knifeX,
-                Info: "CP-SAT"));
-
-            previousDelta = cycle.PhaseTicks;
-        }
-
-        // Uwzględniamy wszystkie przesuwy, również przez granicę okresu.
-        minDisplacement = steps.Min(s => s.StepDisplacement);
-        maxDisplacement = steps.Max(s => s.StepDisplacement);
-
-        var validator = new ProductionValidator(_machine);
-        var errors = new List<string>();
-
-        errors.AddRange(validator.ValidatePeriod(detail, steps));
-        errors.AddRange(validator.ValidateDisplacements(detail, steps));
-        errors.AddRange(validator.ValidateKnife(detail, steps));
-
-        return errors;
     }
 
     private List<DetailConfig> BuildTestCases()

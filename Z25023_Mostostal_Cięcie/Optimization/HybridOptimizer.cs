@@ -24,23 +24,41 @@ public class HybridOptimizer
 
         arcSolutionUsed = arcResult != null;
 
+        OptimizationResult result;
+
         if (arcResult != null)
-            return arcResult;
-
-        // 2. Model fazowy wymaga braku konfliktów fizycznych stempli.
-        bool hasPunchConflicts = candidates.Any(c => c.Assignments.GroupBy(a => a.PunchIndex).Any(g => g.Count() > 1));
-
-        if (hasPunchConflicts)
         {
-            var referenceOptimizer = new CpSatReferenceOptimizer(_machine);
-            var referenceResult = referenceOptimizer.Optimize(detail, operations, candidates, balance: false, arcMinimumCycles: arcMinimumCycles);
+            result = arcResult;
+        }
+        else
+        {
+            // 2. Kontrola konfliktów fizycznych stempli.
+            bool hasPunchConflicts = candidates.Any(c => c.Assignments.GroupBy(a => a.PunchIndex).Any(g => g.Count() > 1));
 
-            return referenceResult with { ReferenceFallbackUsed = true };
+            if (hasPunchConflicts)
+            {
+                var referenceOptimizer = new CpSatReferenceOptimizer(_machine);
+                result = referenceOptimizer.Optimize(detail, operations, candidates, balance: false, arcMinimumCycles: arcMinimumCycles);
+                result = result with { ReferenceFallbackUsed = true };
+            }
+            else
+            {
+                // 3. Model fazowy ze wzmocnioną dolną granicą.
+                var phaseOptimizer = new CpSatPhaseOptimizer(_machine);
+                result = phaseOptimizer.Optimize(detail, operations, candidates, arcMinimumCycles: arcMinimumCycles);
+            }
         }
 
-        // 3. Model fazowy ze wzmocnioną dolną granicą.
-        var phaseOptimizer = new CpSatPhaseOptimizer(_machine);
+        // 4. Wspólna kontrola fizycznej poprawności wyniku.
+        if (result.HasSolution)
+        {
+            var validator = new ProductionValidator(_machine);
+            var errors = validator.ValidateResult(detail, result, out _, out _);
 
-        return phaseOptimizer.Optimize(detail, operations, candidates, arcMinimumCycles: arcMinimumCycles);
+            if (errors.Count > 0)
+                throw new InvalidOperationException("Niepoprawny harmonogram produkcyjny: " + string.Join(" | ", errors));
+        }
+
+        return result;
     }
 }
