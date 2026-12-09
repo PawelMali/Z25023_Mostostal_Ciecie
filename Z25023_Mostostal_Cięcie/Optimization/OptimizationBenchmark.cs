@@ -88,7 +88,11 @@ public class OptimizationBenchmark
             "PhaseTicks",
             "CutPhaseTicks",
             "ArcMinimumCycles",
-            "ArcSolutionUsed");
+            "ArcSolutionUsed",
+            "TotalLoadBalanceScore",
+            "IdealBalanceLowerBound",
+            "GeometricBalanceLowerBound",
+            "BalanceLowerBoundSeconds");
 
         foreach (var detail in testCases)
         {
@@ -142,6 +146,33 @@ public class OptimizationBenchmark
 
                 // P1 - udowodnione minimum liczby taktów poprawnego harmonogramu.
                 bool p1OK = p0OK && result.CycleCountOptimal;
+
+                long? totalLoadBalanceScore = null;
+                long? idealBalanceLowerBound = null;
+                long? geometricBalanceLowerBound = null;
+                double? balanceLowerBoundSeconds = null;
+
+                if (p1OK)
+                {
+                    totalLoadBalanceScore = result.Cycles.Sum(c =>
+                    {
+                        long load = c.StandardPunchCount + c.SerrationPunchCount;
+                        return load * load;
+                    });
+
+                    var boundWatch = Stopwatch.StartNew();
+
+                    var bounds = BalanceLowerBoundCalculator.Calculate(operations, candidates, result.CycleCount);
+
+                    boundWatch.Stop();
+
+                    idealBalanceLowerBound = bounds.IdealLowerBound;
+                    geometricBalanceLowerBound = bounds.GeometricLowerBound;
+                    balanceLowerBoundSeconds = boundWatch.Elapsed.TotalSeconds;
+
+                    if (bounds.IdealLowerBound > bounds.GeometricLowerBound || bounds.GeometricLowerBound > totalLoadBalanceScore.Value)
+                        throw new InvalidOperationException("Nieprawidłowa dolna granica balansu.");
+                }
 
                 bool isSlow = watch.Elapsed.TotalSeconds > 2.0;
 
@@ -249,7 +280,11 @@ public class OptimizationBenchmark
                     string.Join(",", result.Cycles.OrderBy(c => c.PhaseTicks).Select(c => c.PhaseTicks)),
                     string.Join(",", result.Cycles.Where(c => c.IsCutActive).Select(c => c.PhaseTicks)),
                     arcMinimumCycles,
-                    arcSolutionUsed);
+                    arcSolutionUsed,
+                    totalLoadBalanceScore,
+                    idealBalanceLowerBound,
+                    geometricBalanceLowerBound,
+                    balanceLowerBoundSeconds);
             }
             catch (Exception ex)
             {
@@ -279,7 +314,8 @@ public class OptimizationBenchmark
                     planningSeconds,
                     validationSeconds,
                     null, null, null, null, null, null,
-                    arcMinimumCycles, arcSolutionUsed);
+                    arcMinimumCycles, arcSolutionUsed,
+                    null, null, null, null);
             }
 
             completed++;

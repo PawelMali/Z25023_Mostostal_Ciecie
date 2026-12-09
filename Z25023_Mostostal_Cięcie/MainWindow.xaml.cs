@@ -514,7 +514,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var metadata = new
                 {
-                    ReportSchemaVersion = arcCover ? 1 : 3,
+                    ReportSchemaVersion = arcCover ? 1 : 4,
                     StartedAt = startedAt,
                     BenchmarkMode = benchmarkMode,
                     Mode = mode,
