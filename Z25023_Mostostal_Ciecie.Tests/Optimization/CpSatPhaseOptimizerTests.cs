@@ -93,6 +93,8 @@ public class CpSatPhaseOptimizerTests
         var optimizer = new CpSatPhaseOptimizer(machine);
         var result = optimizer.Optimize(detail, operations, candidates);
 
+        Assert.True(result.ReferenceFallbackUsed);
+
         Assert.Equal(3, result.TheoreticalMinimumCycles);
 
         if (expectedCycles == 0)
@@ -120,5 +122,26 @@ public class CpSatPhaseOptimizerTests
             Assert.InRange(cycle.PhaseTicks - previousPhase, 1L, 35000L);
             previousPhase = cycle.PhaseTicks;
         }
+    }
+
+    [Fact]
+    public void Optimize_WhenTimeLimitExceeded_UsesReferenceModel()
+    {
+        var machine = new MachineConfig { EnableSerration = false };
+        var detail = new DetailConfig(895, 420, 420, 33.3, CuttingType.T);
+
+        var operations = new ProductionLogic(machine).BuildRequiredOperations(detail);
+        var candidates = new CycleCandidateGenerator(machine).Generate(detail, operations);
+
+        var optimizer = new CpSatPhaseOptimizer(machine);
+
+        // Wymuszenie natychmiastowego zakończenia modelu fazowego.
+        var result = optimizer.Optimize(detail, operations, candidates, maxSeconds: 0);
+
+        Assert.True(result.ReferenceFallbackUsed);
+        Assert.True(result.HasSolution);
+        Assert.True(result.CycleCountOptimal);
+        Assert.Equal(2, result.CycleCount);
+        Assert.Empty(new ProductionValidator(machine).ValidateResult(detail, result, out _, out _));
     }
 }
