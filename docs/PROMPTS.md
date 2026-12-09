@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Niezależny audyt wykonano i zarchiwizowano. M3A.1 zakończony analitycznie, M3A.2 zakończony (kod f118866). Skopiuj blok [M3A.3](#m3a-3) — automatyczne testy różnicowe. Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Niezależny audyt wykonano i zarchiwizowano. M3A.1 zakończony analitycznie, M3A.2 zakończony (kod f118866). M3A.3 zakończony (testy 3e562b4, 110 porównań, 6 enumeracji, 10 000 prób łuków i fallback Passed). Skopiuj blok [M3A.4](#m3a-4) — profilowanie i benchmark Release. Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -166,7 +166,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M3A — Kontrakt dowodu, kwalifikacja, testy i profilowanie
 
-M3A.1 i M3A.2 zakończone w uzgodnionym zakresie. Kontynuacja od [M3A.3](#m3a-3), następnie [M3A.4](#m3a-4). Oryginalny [audyt M2C](audits/AUDIT_M2C_20261209.md) pozostaje historyczny; obowiązują nowsze decyzje z ROADMAP.md i PROJECT_CONTEXT.md.
+M3A.1–M3A.3 zakończone w uzgodnionym zakresie. Kontynuacja od [M3A.4](#m3a-4). Oryginalny [audyt M2C](audits/AUDIT_M2C_20261209.md) pozostaje historyczny; obowiązują nowsze decyzje z ROADMAP.md i PROJECT_CONTEXT.md.
 
 <a id="m3a-1"></a>
 
@@ -182,7 +182,11 @@ M3A.2 zakończony w ograniczonym zakresie, kod [f118866](https://github.com/Pawe
 
 <a id="m3a-3"></a>
 
-### M3A.3 — Rozszerzone testy różnicowe
+### M3A.3 — Rozszerzone testy różnicowe (zakończony)
+
+M3A.3 zakończony w uzgodnionym zakresie, kod testów [3e562b4](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/3e562b48d3c49161e6d2a13ca0c016b8fe0711c0). Użytkownik potwierdził lokalnie 10/10 wybranych porównań Hybrid–Reference, 2/2 testy parametryzowane obejmujące 100 losowych porównań (50 STD i 50 SER), 6/6 niezależnych enumeracji STD, 1/1 test 10 000 prób reprezentacji łukowej (622 ms) oraz Passed po rozszerzeniu testu warunku Halla o ReferenceFallbackUsed i dodaniu wymuszonego timeoutu Phase. Łącznie 20 nowych przypadków xUnit i dwie istniejące instancje testu Halla z dodatkową asercją. Kod produkcyjny bez zmian. Nie uruchamiano testów poza środowiskiem użytkownika; brak pełnego raportu całej solucji.
+
+Poniższy prompt jest historycznym planem, nie poleceniem ponownej realizacji.
 
 Odbiór: zero niewyjaśnionych rozbieżności P0, K i wykonalności w rozstrzygniętych przypadkach, niezależna mała enumeracja; odtwarzalne dane dla każdego Unknown lub błędu. Nie utożsamiać Unknown z Infeasible ani zgodnością.
 
@@ -203,9 +207,9 @@ Prowadź mnie po polsku, jeden logiczny krok naraz. Dokładne ścieżki, pełne 
 Odbiór: Surowe CSV+JSON, SHA, definicje czasów, mediana/P95/P99 z odpowiednią próbą, maksimum, liczba >2 s, P0/P1 i nierozstrzygnięcia. Wymuszony pełny fallback. Wskazany rzeczywisty najdroższy etap.
 
 ```text
-Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9, ostatnia zmiana produkcyjna M3A.2 f118866, testy M3A.3 3e562b4. M3A.1–M3A.3 zamknięte: stałe Dmax, walidacja produktu w aplikacji nadrzędnej, wspólny ValidateResult w Hybrid, 110 porównań z Reference bez LB_arc, 6 enumeracji STD, 10 000 prób łukowych i fallback Passed. Nie powtarzaj M3A.3 bez wykazanej potrzeby. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
 
-Zacznij od telemetrii czasu pełnego planowania: operacje/kandydaci, Arc/cięcie, LB, rekonstrukcja, model i solve Phase, Reference, P0, a także powód fallbacku, K, F, A i źródło dowodu. Zachowaj znaczenie PlanningSeconds/TotalSeconds. Uruchom x64 Release bez debuggera na tym samym sprzęcie, kontrolowane ustawienia workerów/seed, cold start osobno i warm-up. Powtórzenia dostosuj do kosztu; dla wiarygodnego P99 pojedynczej instancji potrzeba odpowiednio dużej próby, raportuj metodę i liczebność. Osobno 55 unikalnych STD i 109 SER, 61 STD solverowych, wymuszony Reference i trudne instancje. Zapisz CSV+JSON, medianę, P95/P99, maksimum, wszystkie >2 s i nierozstrzygnięcia. Mierz zarządzane alokacje, natywne szczegółowo tylko przy potrzebie. Nie zmieniaj algorytmu przed pomiarami.
+Zacznij od sprawdzenia aktualnej metodologii i bazowych pomiarów istniejącym benchmarkiem Phase/Hybrid STD/SER bez balansu w Release bez debuggera. Pokaż mi tylko pierwszy praktyczny krok. Zachowaj CSV/JSON, ustawienia i SHA. Dopiero na podstawie pomiarów dobierz minimalną potrzebną telemetrię czasu pełnego planowania: operacje/kandydaci, Arc/cięcie, LB, rekonstrukcja, model i solve Phase, Reference, P0, a także powód fallbacku, K, F, A i źródło dowodu. Zachowaj znaczenie PlanningSeconds/TotalSeconds; od M3A.2 wewnętrzna fizyczna P0 Hybrid wchodzi do PlanningSeconds, a zewnętrzna kontrola benchmarku do ValidationSeconds. Nie porównuj naiwnie z M2C. 622 ms testu 10 000 prób łukowych nie jest czasem planowania. Uruchom x64 Release bez debuggera na tym samym sprzęcie, kontrolowane ustawienia workerów/seed, cold start osobno i warm-up. Powtórzenia dostosuj do kosztu; dla wiarygodnego P99 pojedynczej instancji potrzeba odpowiednio dużej próby, raportuj metodę i liczebność. Osobno 55 unikalnych STD i 109 SER, 61 STD solverowych, wymuszony Reference i trudne instancje. Zapisz CSV+JSON, medianę, P95/P99, maksimum, wszystkie >2 s i nierozstrzygnięcia. Mierz zarządzane alokacje, natywne szczegółowo tylko przy potrzebie. Nie zmieniaj algorytmu przed pomiarami.
 
 Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3B.1.
 ```

@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M3A.2, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M3A.3, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -322,10 +322,10 @@ Weryfikacja konstruktywna 436/436 wierszy: niezależna geometria, fizyczne fazy 
 
 109 etykiet STD to 55 różnych geometrii (P/T nie zmienia STD), SER 109. Obecny zestaw ma zatem 164 różne geometrie w obu trybach. 61 STD z Phase to 4,240318 s z 4,4889524 s łącznego planowania Hybrid (ok. 94,5%). 46 z nich ma LB_arc=K, lecz zapisany wybór faz nie spełnia Dmax; 15 wymaga większego K. Nie wynika z tego, że wszystkie warianty pokrycia naruszają Dmax. CSV nie rejestruje konkretnego powodu null w Arc. Największy potencjalny zysk należy najpierw profilować na ścieżce STD z CP-SAT. Szybka SER nie uzasadnia sama w sobie przebudowy generatora.
 
-### Plan M3 po audycie — aktualizacja po M3A.2
+### Plan M3 po audycie — aktualizacja po M3A.3
 
 - M3A.1 zamknięty analitycznie, testu Dmax 900→901 ani testów arbitralnej LB nie dodano: kontrakt stałej konfiguracji i kontrolowanej instancji planowania. M3A.2 zamknięty w uzgodnionym zakresie wspólnej walidacji wyniku; dane produktu waliduje aplikacja nadrzędna, bez nowych testów jednostkowych.
-- M3A.3: 10 000 tanich deterministycznych prób geometrii/transformacji; niezależna mała enumeracja i reprezentatywne pełne porównania Hybrid–Reference (bez arcMinimumCycles, allowCutOnly=false). Trudne przypadki z §7 audytu, wymuszony fallback, konflikty, Halla, D01–D04, obie instancje z LB=3. Rejestrować odtwarzalne dane i seed, rozstrzygnięcia, Unknown i ERROR osobno.
+- M3A.3 zakończony w wykonanym zakresie (szczegóły niżej); 110 porównań z Reference bez LB_arc, niezależna mała enumeracja STD, 10 000 prób przypisań łukowych i celowany fallback Phase.
 - M3A.4: x64 Release bez debuggera, SHA i konfiguracja, cold/warm, liczba prób, seed/workery, naprzemienne lub losowe bloki pomiarowe. Raport mediany, P95, P99 z odpowiednią liczebnością, maksimum i wszystkich >2 s; zachować surowe wiersze z błędami. Protokół audytu jest punktem odniesienia, nakład powtórzeń dostosować do kosztu i wiarygodności statystyki. Mierzyć zarządzane alokacje; szczegółową pamięć natywną tylko przy zidentyfikowanej potrzebie. Pomiar przygotowania, Arc, LB, rekonstrukcji, budowy modelu i solve obu CP oraz końcowej P0; osobno I/O i opóźnienie UI. Referencję bez LB uruchomić także jako dłuższą serię dowodową.
 - M3B: wspólny budżet/anulowanie i jawna polityka po przekroczeniu 2 s; brak P1 nie jest wynikiem gotowym do produkcji. Nie zastępować celu <2 s samym percentylem. Dopuszczalne optymalizacje dopiero po profilu, z powtarzalną korzyścią i niezależnym potwierdzeniem P0/P1. Nie zmieniać historycznych CSV.
 
@@ -338,4 +338,24 @@ Kod M3A.2: [f118866](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit
 
 Od tego commita Run wywołuje publiczny ProductionValidator.ValidateResult zamiast prywatnej kopii; CheckOperationCoverage pozostaje osobno. Hybrid wykonuje tę samą fizyczną kontrolę również przed zwróceniem każdego HasSolution, więc PlanningSeconds obejmuje końcowe P0 w Hybrid, a ValidationSeconds zewnętrzną powtórną kontrolę plus coverage. TotalSeconds obejmuje obie; nie zmieniono 39 kolumn schema 3. Błąd wewnętrznej walidacji Hybrid jest wyjątkiem i klasyfikacją ERROR w benchmarku, nie Infeasible ani zwykłym VALIDATION_ERROR z kontroli zewnętrznej. Dla Phase/Reference walidacja pozostaje zewnętrzna w Run. Przy porównaniu M2C–M3A.4 odnotować różnicę zakresu i nie traktować jej automatycznie jako regresji czasu solvera.
 
-M3A.3: najpierw automatyczne, deterministyczne porównania Hybrid z pełnym Reference bez LB_arc i bez balansu. Sprawdzić rzeczywiste P0 i dowód P1, porównywać K i rozstrzygnięcia, nie dokładny wybór faz. Stopniowo rozszerzyć o reprezentatywne dane i niezależną małą enumerację, nie powielać ręcznie istniejących przypadków. Testy spoza kontraktu produktu nie są głównym celem; wymuszone sztuczne grafy/fallback wyraźnie oddzielić od rzeczywistych zleceń.
+Plan po M3A.2 (zrealizowany poniżej): najpierw automatyczne, deterministyczne porównania Hybrid z pełnym Reference bez LB_arc i bez balansu. Sprawdzić rzeczywiste P0 i dowód P1, porównywać K i rozstrzygnięcia, nie dokładny wybór faz. Stopniowo rozszerzyć o reprezentatywne dane i niezależną małą enumerację, nie powielać ręcznie istniejących przypadków. Testy spoza kontraktu produktu nie są głównym celem; wymuszone sztuczne grafy/fallback wyraźnie oddzielić od rzeczywistych zleceń.
+
+
+### M3A.3 — 2026-12-09
+
+Kod testów [3e562b4](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/3e562b48d3c49161e6d2a13ca0c016b8fe0711c0), tylko trzy pliki w Z25023_Mostostal_Ciecie.Tests/Optimization. Zgłoszone wyniki użytkownika:
+
+| Test | Nowe przypadki xUnit | Zakres | Wynik |
+|---|---:|---|---|
+| HybridOptimizerTests.Optimize_MatchesIndependentReference | 10 | 5 geometrii (300, 993, 994, 1193, 2500 mm), STD/SER | 10/10 Passed |
+| HybridOptimizerTests.Optimize_RandomGeometry_MatchesIndependentReference | 2 | 50 STD + 50 SER, seed 25023; L 300–2500 mm, marginesy 10–100 mm, 9 podziałek, P/T | 2/2 Passed, 100 porównań |
+| HybridOptimizerTests.Optimize_MatchesExhaustiveSearch | 6 | STD, 1–3 otwory, długości 894 / 894,01 / 895 / 993 / 1800 / 2500 mm, niezależne przypisania do 32 stempli | 6/6 Passed |
+| OperationArcGeneratorTests.Generate_RandomGeometry_PreservesPhysicalAssignments | 1 | seed 25024, 10 000 prób (5000 z SER włączoną, 5000 STD); co piąty okres wielokrotnością 3330 ticków, jedna operacja na detal | Passed, 622 ms |
+| CpSatPhaseOptimizerTests.Optimize_WhenMatchingFails_UsesReferenceModel | 0 | 2 istniejące instancje, dodano asercję ReferenceFallbackUsed | Passed wg zgłoszenia ostatniego kroku |
+| CpSatPhaseOptimizerTests.Optimize_WhenTimeLimitExceeded_UsesReferenceModel | 1 | L=895, ML=MP=420, P=33,3, maxSeconds:0, fallback do Reference, K=2 i P0/P1 | Passed wg zgłoszenia ostatniego kroku |
+
+20 nowych instancji xUnit, 2 rozszerzone. W obu trybach porównania losowego użyto tego samego seedu i zakresu; marginesy 10–100 mm są tylko doborem testowym. W enumeracji stałe: rzaz 600 ticków, półrzaz 300, Dmax 90000, gilotyna 190600–279000, pozycje narzędzi (2*i-31)*1665; w próbach łuków dodatkowo offset SER 555 ticków. 110 porównań pełnych dotyczy wykonalnych zleceń, z Reference bez LB_arc i bez balansu (limit Reference 60 s wyłącznie w teście); oba wyniki muszą mieć P1, równe K, fizyczne P0 i zgodną liczbę przypisań. Współdzielą generator operacji/kandydatów i walidator, więc nie są całkowicie niezależnym dowodem geometrii. Niezależna enumeracja sześciu detali STD (1–3 otworów, wszystkie przypisania fizycznych stempli) obejmuje także niewykonalność; wykorzystuje stałe parametry domyślnej maszyny, niezależne ticki i wzory faz, Dmax oraz cięcie. Próby 10 000 dotyczą pojedynczej wylosowanej operacji na detal, a nie pełnego harmonogramu ani niezależnego wyznaczenia wszystkich osi STD/SER; potwierdzają fizyczne przypisania, offsety i unikalne fazy łuku. Nie są dowodem poprawności dla całej dziedziny wejść. Celowane testy awaryjne dotyczą Phase (w tym dotychczasowe sztucznie zawężone kandydatury); nie potwierdzono osobnego nowego testu bezpośredniego konfliktu stempli w Hybrid. Nie mnożymy testów bez wykazanej potrzeby; pozostałe ryzyka rozpatrzyć przy profilowaniu i integracji, nie deklarować ich jako przebadanych.
+
+622 ms to zgłoszony czas jednego testu (średnio 62,2 µs na próbę wraz z generowaniem danych), nie kontrolowany benchmark ani czas planowania. Brak nowych CSV/JSON wydajnościowych. Kod produkcyjny bez zmian; nie uruchamiano testów samodzielnie poza środowiskiem użytkownika.
+
+M3A.4 — najpierw punkt odniesienia w Release na istniejącym benchmarku Phase i Hybrid, STD/SER bez balansu i debuggera, z zachowaniem CSV/JSON i konfiguracji. Następnie kontrolowane powtórzenia cold/warm oraz profil etapów i wymuszonej ścieżki awaryjnej; zakres telemetrii dobrać do wyników, nie przebudowywać solverów przed pomiarem. PlanningSeconds Hybrid od M3A.2 obejmuje wewnętrzną fizyczną P0, TotalSeconds również zewnętrzną kontrolę benchmarku. Raportować P0/P1, K, medianę/P95/P99 z liczebnością, maksimum i wszystkie przekroczenia 2 s, rozróżniać Unknown/ERROR od Infeasible. Cel <2 s pozostaje bez zmian.
