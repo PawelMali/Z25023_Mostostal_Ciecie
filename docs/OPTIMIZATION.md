@@ -1,15 +1,15 @@
 # Model i algorytmy optymalizacji
 
-Stan: M3A.4, 2026-12-09 (M3A.1 zamknięty analitycznie; ostatnia zmiana produkcyjna M3A.2). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M4A.2, 2026-12-09 (M3A.1 zamknięty analitycznie; ostatnia zmiana produkcyjna M3A.2). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
 - P0: harmonogram musi być dopuszczalny technologicznie.
 - P1: minimalna liczba taktów z dowodem optimum. Czas produkcji jednego detalu w stanie ustalonym to `liczba taktów * CycleTimeSeconds`.
-- P2 (propozycja robocza kolejności celów miękkich): regularność mechanicznego obciążenia i unikanie małych pakietów.
-- P3 (propozycja robocza): symetria sił i bliskość narzędzi względem środka prasy.
+- P2 (zatwierdzony M4A.1): minimalizacja B=Σ(STD_i+SER_i)², czyli wariancji łącznej liczby aktywnych stempli przy stałym N i K.
+- P3 (drugorzędny, odłożony): symetria sił względem środka prasy.
 
-P2 i P3 są opcjonalne, ich wzajemna hierarchia i funkcje celu nie są ustalone. Nie wolno pogorszyć P0 ani P1 dla poprawy balansu. Nie analizujemy zużycia poszczególnych stempli. Próg 8 stempli nie ma podstawy technologicznej. Dowód globalnej optymalności balansu nie jest wymagany.
+Balans jest opcjonalny; P2 jest głównym celem, P3 nie jest obecnie optymalizowany. Nie maksymalizujemy minimum jako osobnego celu; małe takty raportujemy diagnostycznie. Nie wolno pogorszyć P0 ani P1 dla poprawy balansu. Nie analizujemy zużycia poszczególnych stempli. Próg 8 stempli nie ma podstawy technologicznej. Dowód globalnej optymalności balansu nie jest wymagany.
 
 ## 2. Współrzędne i powtarzalny okres
 
@@ -247,6 +247,6 @@ Wyniki uzasadniają dalsze pomiary istniejącej implementacji, nie zmianę matem
 
 M3A.4 zakończony w ograniczonym zakresie: [bazowy Release](benchmarks/README_M3A4.md), [commit archiwum 7eb3397](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7eb339707c17f3253c4565131ff6a46c885e68e5). 436/436 P0/P1, 218/218 zgodnych K, brak przekroczeń 2 s; Hybrid maks. 235,328 ms STD i 3,682 ms SER, 157/218 przypadków bez CP-SAT. Pojedyncze serie, nie gwarancja wydajności. Kod produkcyjny bez zmian.
 
-Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 → M4A.2 → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
+Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 (zakończony) → M4A.2 (zakończony) → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
 
-[BALANCING.md](BALANCING.md) opisuje proponowaną funkcję sumy kwadratów całkowitych obciążeń, granice globalne i klas reszt, dokładny model przepływu dla ustalonych faz, heurystyczne poszukiwanie faz, warunkowe DP oraz opcjonalny CP-SAT. Rozróżniamy globalny dowód K/P1, optimum nowego celu B dla ustalonych faz i globalne optimum B. P0 sprawdzane po zmianie; stare miary nie stanowią dowodu nowego celu. Na tym etapie to plan, nie implementacja.
+[BALANCING.md](BALANCING.md) opisuje zatwierdzoną funkcję sumy kwadratów całkowitych obciążeń, zaimplementowane granice globalne i komponentów grafu, dokładny model przepływu dla ustalonych faz, heurystyczne poszukiwanie faz, warunkowe DP oraz opcjonalny CP-SAT. Rozróżniamy globalny dowód K/P1, optimum nowego celu B dla ustalonych faz i globalne optimum B. P0 sprawdzane po zmianie; stare miary nie stanowią dowodu nowego celu. M4A.1 i M4A.2 zakończone. `BalanceLowerBoundCalculator` wyznacza idealną granicę i silniejszą granicę komponentową na pełnym zbiorze kandydatów przez Union-Find, pojemności i DP po liczbie taktów. Konflikty slotów, Dmax i cięcie są w tej granicy rozluźnione; LB nie dowodzi wykonalności. MCF, zmiana faz i integracja pozostają planem. M4A.1 zakończony: zatwierdzono B=Σ(STD_i+SER_i)² jako jedyny główny cel opcjonalnego balansu (minimalizacja wariancji przy stałym N i K). M4A.2 zakończony w zakresie implementacji i benchmarku, kod [1757073](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/175707382e9b63b251589d8e01ec6110c082718b), 5/5 Passed według użytkownika, 218/218 P0/P1, 59/218 silniejszych granic geometrycznych, 54/218 bazowych planów z dowodem globalnego optimum B. Wyniki i ograniczenia: [README_M4A2.md](benchmarks/README_M4A2.md). Balansowanie MCF jeszcze niezaimplementowane.

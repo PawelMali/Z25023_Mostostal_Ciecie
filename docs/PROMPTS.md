@@ -166,7 +166,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M3A — Kontrakt dowodu, kwalifikacja, testy i profilowanie
 
-M3A.1–M3A.4 zakończone w uzgodnionym zakresie. Kontynuacja od [M4A.1](#m4a-1), potem M4 przed M3B. Oryginalny [audyt M2C](audits/AUDIT_M2C_20261209.md) pozostaje historyczny; obowiązują nowsze decyzje z ROADMAP.md i PROJECT_CONTEXT.md.
+M3A.1–M3A.4 zakończone w uzgodnionym zakresie. Kontynuacja od [M4B.1](#m4b-1), potem M4 przed M3B. Oryginalny [audyt M2C](audits/AUDIT_M2C_20261209.md) pozostaje historyczny; obowiązują nowsze decyzje z ROADMAP.md i PROJECT_CONTEXT.md.
 
 <a id="m3a-1"></a>
 
@@ -256,11 +256,13 @@ Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokume
 
 ## M4A — Matematyka obciążenia
 
-Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 → M4A.2 → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
+Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 (zakończony) → M4A.2 (zakończony) → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
 
 <a id="m4a-1"></a>
 
 ### M4A.1 — Funkcja kosztu
+
+Zakończony — prompt historyczny. Zatwierdzono B=Σ(STD_i+SER_i)² bez dodatkowego kryterium minimum. Centrowanie odłożone.
 
 ```text
 Pracujemy nad PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md, BALANCING.md i odpowiednią sekcję PROMPTS.md. Bazowy Release: docs/benchmarks/README_M3A4.md (7eb3397), kod produkcyjny f118866, testy 3e562b4. M3A.1–M3A.4 zakończone. Najpierw P0 i udowodnione K/P1, potem opcjonalny balans bez zwiększenia K i bez pogorszenia uzgodnionej miary, ponowna walidacja P0. Cel całego planowania <2 s, nie deklaruj go przed pomiarem. Nie wracaj do odrzuconych testów zmiennego Dmax ani walidacji aplikacji nadrzędnej. Bez zużycia narzędzi, bez progu 8. Zachowaj istniejące solvery jako odniesienie, nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load. Sam edytuję w Visual Studio; po polsku, jeden logiczny krok naraz, dokładne ścieżki, pełne metody, kompaktowy C#, komentarze po polsku. Czekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
@@ -271,6 +273,8 @@ Zacznij analitycznie, bez zmian kodu. Przeanalizuj FixedPhaseBalancer i CpSatRef
 <a id="m4a-2"></a>
 
 ### M4A.2 — Dolne granice balansu
+
+Zakończony — prompt historyczny. Zaimplementowano komponenty grafu, pojemności i DP, nie osobny algorytm klas reszt. Kod [1757073](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/175707382e9b63b251589d8e01ec6110c082718b), 5/5 Passed, [benchmark 218 przypadków](benchmarks/README_M4A2.md).
 
 ```text
 Pracujemy nad PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md, BALANCING.md i odpowiednią sekcję PROMPTS.md. Bazowy Release: docs/benchmarks/README_M3A4.md (7eb3397), kod produkcyjny f118866, testy 3e562b4. M3A.1–M3A.4 zakończone. Najpierw P0 i udowodnione K/P1, potem opcjonalny balans bez zwiększenia K i bez pogorszenia uzgodnionej miary, ponowna walidacja P0. Cel całego planowania <2 s, nie deklaruj go przed pomiarem. Nie wracaj do odrzuconych testów zmiennego Dmax ani walidacji aplikacji nadrzędnej. Bez zużycia narzędzi, bez progu 8. Zachowaj istniejące solvery jako odniesienie, nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load. Sam edytuję w Visual Studio; po polsku, jeden logiczny krok naraz, dokładne ścieżki, pełne metody, kompaktowy C#, komentarze po polsku. Czekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
@@ -286,10 +290,12 @@ Wyprowadź LB(N,K) dla zatwierdzonego celu B i poprawną globalną granicę po k
 
 ### M4B.1 — MinCostFlow
 
-```text
-Pracujemy nad PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md, BALANCING.md i odpowiednią sekcję PROMPTS.md. Bazowy Release: docs/benchmarks/README_M3A4.md (7eb3397), kod produkcyjny f118866, testy 3e562b4. M3A.1–M3A.4 zakończone. Najpierw P0 i udowodnione K/P1, potem opcjonalny balans bez zwiększenia K i bez pogorszenia uzgodnionej miary, ponowna walidacja P0. Cel całego planowania <2 s, nie deklaruj go przed pomiarem. Nie wracaj do odrzuconych testów zmiennego Dmax ani walidacji aplikacji nadrzędnej. Bez zużycia narzędzi, bez progu 8. Zachowaj istniejące solvery jako odniesienie, nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load. Sam edytuję w Visual Studio; po polsku, jeden logiczny krok naraz, dokładne ścieżki, pełne metody, kompaktowy C#, komentarze po polsku. Czekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+**Następny etap.** M4A.1 i M4A.2 zakończone; nowa miara i LB już zatwierdzone.
 
-Zaprojektuj dokładny model operacja→slot (faza, PunchIndex)→takt; integralność, pojemność slotu 1, wszystkie operacje raz, minimum 1 operacja w takcie przez dolne ograniczenia, koszty marginalne 1,3,5,... dla B. Zweryfikuj C# API OR-Tools z używaną wersją. Zachowaj pełne OperationAssignment, fazy, cięcie, nóż i K, P0 po zmianie. Rozróżnij optimum fazowe i globalne; nie obiecuj czasu. Uzgodnij ograniczony eksperymentalny budżet i zachowanie bazy. Następny M4B.2.
+```text
+Pracujemy nad PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md, BALANCING.md i odpowiednią sekcję PROMPTS.md. Bazowy Release: docs/benchmarks/README_M3A4.md (7eb3397), kod produkcyjny f118866, testy 3e562b4. M3A.1–M3A.4 i M4A.1–M4A.2 zakończone. Ostatni kod 175707382e9b63b251589d8e01ec6110c082718b. Przeczytaj także docs/benchmarks/README_M4A2.md i BalanceLowerBoundCalculator.cs, jego testy, OptimizationBenchmark, OptimizedCycle, FixedPhaseBalancer oraz HybridOptimizer. Zatwierdzono B=Σ(STD_i+SER_i)² (minimalizacja wariancji), bez osobnego celu minimum, bez wag/progów, centrowanie odłożone. 5/5 Passed, 218/218 P0/P1, 59/218 silniejszych LB, 54/218 bazowych planów osiąga globalną LB. Najpierw P0 i udowodnione K/P1, potem opcjonalny balans bez zwiększenia K i bez pogorszenia uzgodnionej miary, ponowna walidacja P0. Cel całego planowania <2 s, nie deklaruj go przed pomiarem. Nie wracaj do odrzuconych testów zmiennego Dmax ani walidacji aplikacji nadrzędnej. Bez zużycia narzędzi, bez progu 8. Zachowaj istniejące solvery jako odniesienie, nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load. Sam edytuję w Visual Studio; po polsku, jeden logiczny krok naraz, dokładne ścieżki, pełne metody, kompaktowy C#, komentarze po polsku. Czekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+
+Zaprojektuj dokładny model operacja→slot (faza, PunchIndex)→takt; integralność, pojemność slotu 1, wszystkie operacje raz, minimum 1 operacja w takcie przez dolne ograniczenia, koszty marginalne 1,3,5,... dla B. Zweryfikuj C# API OR-Tools z używaną wersją. Zachowaj pełne OperationAssignment, fazy, cięcie, nóż i K, P0 po zmianie. Rozróżnij optimum fazowe i globalne; nie obiecuj czasu. Uzgodnij ograniczony eksperymentalny budżet i zachowanie bazy przed uruchomieniem balansu. Najpierw osobna klasa, bez integracji produkcyjnej. Użyj trzech regresji z BALANCING.md: 28,1→15,14 (B=421), 14,21→15,20 (B=625, ustalone fazy; 17,18 tylko przy innych fazach w M4B.3), SER 48/6→8,8,8,8,8,8 (B=384). Odtwórz konkretne archiwalne fazy i nóż; nie zakładaj, że Hybrid zwróci identyczny plan w kolejnych uruchomieniach. Zachowaj stare solwery i znaczenie ich flag; nowy dowód globalny tylko po poprawnym P0/P1 i osiągnięciu poprawnej globalnej LB albo pełnym dowodzie. Następny M4B.2.
 ```
 
 <a id="m4b-2"></a>
