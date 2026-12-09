@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M3A.3, 2026-12-09 (M3A.1 zamknięty analitycznie; ostatnia zmiana produkcyjna M3A.2). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M3A.4, 2026-12-09 (M3A.1 zamknięty analitycznie; ostatnia zmiana produkcyjna M3A.2). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -240,4 +240,13 @@ M3A.3 zakończony w uzgodnionym zakresie, kod testów [3e562b4](https://github.c
 
 110 porównań pełnych dotyczy wykonalnych zleceń, z Reference bez LB_arc i bez balansu (limit Reference 60 s wyłącznie w teście); oba wyniki muszą mieć P1, równe K, fizyczne P0 i zgodną liczbę przypisań. Współdzielą generator operacji/kandydatów i walidator, więc nie są całkowicie niezależnym dowodem geometrii. Niezależna enumeracja sześciu detali STD (1–3 otworów, wszystkie przypisania fizycznych stempli) obejmuje także niewykonalność; wykorzystuje stałe parametry domyślnej maszyny, niezależne ticki i wzory faz, Dmax oraz cięcie. Próby 10 000 dotyczą pojedynczej wylosowanej operacji na detal, a nie pełnego harmonogramu ani niezależnego wyznaczenia wszystkich osi STD/SER; potwierdzają fizyczne przypisania, offsety i unikalne fazy łuku. Nie są dowodem poprawności dla całej dziedziny wejść. Celowane testy awaryjne dotyczą Phase (w tym dotychczasowe sztucznie zawężone kandydatury); nie potwierdzono osobnego nowego testu bezpośredniego konfliktu stempli w Hybrid. Nie mnożymy testów bez wykazanej potrzeby; pozostałe ryzyka rozpatrzyć przy profilowaniu i integracji, nie deklarować ich jako przebadanych.
 
-Wyniki uzasadniają dalsze pomiary istniejącej implementacji, nie zmianę matematyki przed profilem. M3A.4 ma ustalić rzeczywiste koszty, M3B nadal odpowiada za wspólny budżet i decyzję końcową. Opcjonalny balans, rotacja receptury i WPF produkcyjny pozostają późniejszymi etapami.
+Wyniki uzasadniają dalsze pomiary istniejącej implementacji, nie zmianę matematyki przed profilem. M3A.4 dostarczył bazowy Release; M4 realizujemy przed M3B, który nadal odpowiada za wspólny budżet i decyzję końcową. Rotacja receptury i WPF produkcyjny pozostają M5.
+
+
+## Plan matematycznego balansowania — M4
+
+M3A.4 zakończony w ograniczonym zakresie: [bazowy Release](benchmarks/README_M3A4.md), [commit archiwum 7eb3397](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7eb339707c17f3253c4565131ff6a46c885e68e5). 436/436 P0/P1, 218/218 zgodnych K, brak przekroczeń 2 s; Hybrid maks. 235,328 ms STD i 3,682 ms SER, 157/218 przypadków bez CP-SAT. Pojedyncze serie, nie gwarancja wydajności. Kod produkcyjny bez zmian.
+
+Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 → M4A.2 → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
+
+[BALANCING.md](BALANCING.md) opisuje proponowaną funkcję sumy kwadratów całkowitych obciążeń, granice globalne i klas reszt, dokładny model przepływu dla ustalonych faz, heurystyczne poszukiwanie faz, warunkowe DP oraz opcjonalny CP-SAT. Rozróżniamy globalny dowód K/P1, optimum nowego celu B dla ustalonych faz i globalne optimum B. P0 sprawdzane po zmianie; stare miary nie stanowią dowodu nowego celu. Na tym etapie to plan, nie implementacja.

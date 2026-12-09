@@ -391,3 +391,10 @@ Histogram Hybrid (przedziały tylko opisowe): 1–4:279; 5–8:238; 9–12:84; 1
 
 
 Surowe pliki, konfiguracja, SHA i ograniczenia: [README_M3A4.md](benchmarks/README_M3A4.md). M3A.4 zamknięty w ograniczonym zakresie, bez nowych zmian kodu; szczegółowe profilowanie po balansowaniu.
+
+
+## Plan benchmarków M4 i M3B
+
+Uzgodniona kolejność: M3A.4 (bazowy Release, zakończony) → M4A.1 → M4A.2 → M4B.1–M4B.5 → M3B.1 → M3B.2 → M5A/M5B → M6. Szczegółowe profilowanie, powtórzenia i decyzje wydajnościowe po wdrożeniu balansu; nie rozwijać minimalizacji K bez zmierzonej potrzeby. Przed M4B uzgodnić eksperymentalny ograniczony budżet balansu i zachowanie planu bazowego, produkcyjny wspólny termin/anulowanie w M3B.1. Cel całego procesu <2 s bez zmian; P0/P1 obowiązkowe, dowód optimum balansu opcjonalny.
+
+Nowy B=Σ(STD_i+SER_i)² (kandydat na miarę) raportować osobno od starego BalanceScore. Dla każdej instancji P0/P1 i K, B przed/po, globalna LB i LB przy ustalonych fazach z poprawną semantyką, minimum/rozstęp obciążeń, takty n=1 i n≤3 (statystyki, nie progi), czas MCF, przeszukiwania faz, CP-SAT i walidacji, status/źródło dowodu oraz przyczyna zakończenia. Porównanie MCF z pełnym CP-SAT przy tej samej funkcji celu i identycznych fazach; oddzielić globalne szukanie faz od dokładnego przepływu. W M3B kontrolowany Release, cold/warm, powtórzenia, seed/workers, alokacje w potrzebnym zakresie, max i przekroczenia 2 s, fallback/anulowanie, raport kompletnej ścieżki z balansem. Szczegóły [BALANCING.md](BALANCING.md). Wyniki przyszłych etapów nie zostały jeszcze zmierzone.

@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-09, M3A.2 (wymagania technologiczne M0 bez zmian; doprecyzowanie odpowiedzialności i kontraktu konfiguracji). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-09, M3A.4 (wymagania technologiczne M0 bez zmian; doprecyzowanie odpowiedzialności i kontraktu konfiguracji). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -105,3 +105,8 @@ Ustalenia M0 pozostają w mocy. Poniższe punkty opisują miejsca kontroli w kod
 Przypadki kontrolne dla granicy przesuwu i dokładności geometrii są w [BENCHMARKS.md](BENCHMARKS.md).
 
 Od M3A.2 wspólny ProductionValidator.ValidateResult kontroluje wynik Hybrid przed zwróceniem: okres i fazy, indeksy i powielone stemple przed maską, fizyczną geometrię, cykliczne przesuwy i cięcie. Nie jest to jeszcze walidacja finalnej kolejności receptury po rotacji ani kwalifikacja po stronie PLC (M5/M6).
+
+
+## Doprecyzowanie kierunku M4
+
+Wymagania technologiczne bez zmian: najpierw poprawny harmonogram i udowodnione minimum taktów. Balans opcjonalny, siły STD/SER porównywalne, preferować równomierne łączne obciążenie i unikać małych taktów, centrowanie sił drugorzędne. Bez progu 8 i celu zużycia narzędzi. Proponowana miara B=Σ(STD_i+SER_i)² oraz ewentualne kryteria dodatkowe do uzgodnienia w M4A.1; nie są nowymi twardymi warunkami maszyny. Szczegóły planu: [BALANCING.md](BALANCING.md).
