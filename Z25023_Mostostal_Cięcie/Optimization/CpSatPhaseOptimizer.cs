@@ -16,7 +16,7 @@ public class CpSatPhaseOptimizer
         _machine = machine;
     }
 
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, double maxSeconds = 1.5, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false, int? arcMinimumCycles = null)
     {
         var watch = Stopwatch.StartNew();
         double maxTotalSeconds = unlimited ? double.PositiveInfinity : 1.8;
@@ -78,6 +78,9 @@ public class CpSatPhaseOptimizer
 
         int displacementMinimum = checked((int)(1 + (periodTicks - 1) / maxDisplacementTicks));
         int theoreticalMinimum = Math.Max(referenceOptimizer.CalculateTheoreticalMinimumCycles(operations, candidates), displacementMinimum);
+        // Wzmocnienie granicy przez dokładne minimum pokrycia łukowego.
+        if (arcMinimumCycles.HasValue)
+            theoreticalMinimum = Math.Max(theoreticalMinimum, arcMinimumCycles.Value);
 
         OptimizationResult SolveReference(double previousSolverSeconds)
         {
@@ -85,7 +88,7 @@ public class CpSatPhaseOptimizer
 
             double referenceLimit = unlimited ? double.PositiveInfinity : 10.0;
 
-            var referenceResult = referenceOptimizer.Optimize(detail, operations, candidates, balance: false, maxCycleSeconds: referenceLimit);
+            var referenceResult = referenceOptimizer.Optimize(detail, operations, candidates, balance: false, maxCycleSeconds: referenceLimit, arcMinimumCycles: arcMinimumCycles);
 
             return referenceResult with
             {
@@ -139,7 +142,7 @@ public class CpSatPhaseOptimizer
         int cutIndex = selectedIndices.First(i => knifePositions[i].HasValue);
 
         // 7. Odtworzenie przypisań z zachowaniem wszystkich wybranych faz.
-        var cycles = TryBuildCycles(operations, candidates, selectedIndices, cutIndex);
+        var cycles = PhaseCycleBuilder.TryBuildCycles(operations, candidates, selectedIndices, cutIndex);
 
         if (cycles == null)
         {
@@ -233,72 +236,6 @@ public class CpSatPhaseOptimizer
             result = result with { Status = OptimizationStatus.Optimal };
 
         return result;
-    }
-
-    /// <summary>
-    /// Odtwarza przypisania operacji, gwarantując niepustość każdej wybranej fazy.
-    /// </summary>
-    private List<OptimizedCycle>? TryBuildCycles(IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, IReadOnlyList<int> selectedIndices, int cutIndex)
-    {
-        // Skojarzenie: identyfikator operacji -> indeks fazy.
-        var phaseByOperation = new Dictionary<int, int>();
-
-        // Szukanie ścieżki powiększającej skojarzenie.
-        bool TryAssign(int phaseIndex, HashSet<int> visited)
-        {
-            foreach (var assignment in candidates[phaseIndex].Assignments)
-            {
-                int operationId = assignment.OperationId;
-
-                if (!visited.Add(operationId))
-                    continue;
-
-                if (!phaseByOperation.TryGetValue(operationId, out int previousPhase) || TryAssign(previousPhase, visited))
-                {
-                    phaseByOperation[operationId] = phaseIndex;
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // 1. Każda wybrana faza otrzymuje odrębną operację.
-        foreach (int i in selectedIndices)
-        {
-            if (!TryAssign(i, new HashSet<int>()))
-                return null;
-        }
-
-        // 2. Odtworzenie przypisań wynikających ze skojarzenia.
-        var assignmentsByPhase = selectedIndices.ToDictionary(i => i, i => new List<OperationAssignment>());
-
-        foreach (var pair in phaseByOperation)
-        {
-            var assignment = candidates[pair.Value].Assignments.First(a => a.OperationId == pair.Key);
-            assignmentsByPhase[pair.Value].Add(assignment);
-        }
-
-        // 3. Przypisanie pozostałych operacji.
-        var assignedOperations = phaseByOperation.Keys.ToHashSet();
-
-        foreach (int i in selectedIndices)
-        {
-            foreach (var assignment in candidates[i].Assignments)
-            {
-                if (assignedOperations.Add(assignment.OperationId))
-                    assignmentsByPhase[i].Add(assignment);
-            }
-        }
-
-        if (assignedOperations.Count != operations.Count || operations.Any(o => !assignedOperations.Contains(o.Id)))
-            return null;
-
-        // 4. Budowa wszystkich wybranych taktów bez pomijania faz.
-        return selectedIndices.Select(i => new OptimizedCycle(
-            candidates[i].PhaseTicks,
-            assignmentsByPhase[i].OrderBy(a => a.PunchIndex).ToArray(),
-            i == cutIndex)).OrderBy(c => c.PhaseTicks).ToList();
     }
 
     private long? FindKnifePosition(long phaseTicks, long periodTicks)

@@ -496,7 +496,8 @@ namespace Z25023_Mostostal_Cięcie
                 string benchmarkMode = cmbBenchmarkMode.SelectedValue as string ?? "Phase";
 
                 bool arcCover = benchmarkMode == "ArcCover";
-                bool phaseOnly = !arcCover && benchmarkMode != "Reference" && benchmarkMode != "ReferenceBalance";
+                bool hybrid = benchmarkMode == "Hybrid";
+                bool phaseOnly = !arcCover && !hybrid && benchmarkMode != "Reference" && benchmarkMode != "ReferenceBalance";
                 bool balanceFixedPhases = benchmarkMode is "FixedBalance" or "GlobalBalance" or "Unlimited";
                 bool refineGlobalBalance = benchmarkMode is "GlobalBalance" or "Unlimited";
                 bool unlimited = benchmarkMode == "Unlimited";
@@ -513,7 +514,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var metadata = new
                 {
-                    ReportSchemaVersion = arcCover ? 1 : 2,
+                    ReportSchemaVersion = arcCover ? 1 : 3,
                     StartedAt = startedAt,
                     BenchmarkMode = benchmarkMode,
                     Mode = mode,
@@ -527,7 +528,8 @@ namespace Z25023_Mostostal_Cięcie
                     OrToolsVersion = typeof(CpSolver).Assembly.GetName().Version?.ToString(),
                     RuntimeVersion = Environment.Version.ToString(),
                     ProcessorCount = Environment.ProcessorCount,
-                    MachineConfig = machineConfig
+                    MachineConfig = machineConfig,
+                    Hybrid = hybrid
                 };
 
                 // Zapis pełnej konfiguracji uruchomienia benchmarku.
@@ -536,8 +538,8 @@ namespace Z25023_Mostostal_Cięcie
                 var benchmark = new OptimizationBenchmark(machineConfig);
 
                 string summary = await System.Threading.Tasks.Task.Run(() => arcCover
-                        ? benchmark.RunArcCover(reportPath)
-                        : benchmark.Run(reportPath, phaseOnly: phaseOnly, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited, balanceReference: balanceReference));
+                    ? benchmark.RunArcCover(reportPath)
+                    : benchmark.Run(reportPath, phaseOnly: phaseOnly, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited, balanceReference: balanceReference, hybrid: hybrid));
 
                 MessageBox.Show(summary, "Benchmark optymalizatora");
             }

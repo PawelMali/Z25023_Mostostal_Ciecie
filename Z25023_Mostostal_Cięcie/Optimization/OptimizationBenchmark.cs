@@ -17,14 +17,15 @@ public class OptimizationBenchmark
         _machine = machine;
     }
 
-    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false, bool balanceReference = true)
+    public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false, bool balanceReference = true, bool hybrid = false)
     {
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
         var optimizer = new CpSatReferenceOptimizer(_machine);
         var phaseOptimizer = new CpSatPhaseOptimizer(_machine);
+        var hybridOptimizer = new HybridOptimizer(_machine);
 
-         var testCases = BuildTestCases();
+        var testCases = BuildTestCases();
 
         int completed = 0;
         int validCases = 0;
@@ -35,6 +36,7 @@ public class OptimizationBenchmark
         int unknownCases = 0;
         int modelInvalidCases = 0;
         int errors = 0;
+        int arcSolutionCases = 0;
 
         var totalWatch = Stopwatch.StartNew();
 
@@ -84,7 +86,9 @@ public class OptimizationBenchmark
             "MinDisplacement",
             "MaxDisplacement",
             "PhaseTicks",
-            "CutPhaseTicks");
+            "CutPhaseTicks",
+            "ArcMinimumCycles",
+            "ArcSolutionUsed");
 
         foreach (var detail in testCases)
         {
@@ -93,6 +97,8 @@ public class OptimizationBenchmark
 
             double? planningSeconds = null;
             double? validationSeconds = null;
+            int? arcMinimumCycles = null;
+            bool? arcSolutionUsed = null;
 
             try
             {
@@ -100,9 +106,21 @@ public class OptimizationBenchmark
 
                 var candidates = generator.Generate(detail, operations);
 
-                var result = phaseOnly
-                    ? phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited)
-                    : optimizer.Optimize(detail, operations, candidates, balance: balanceReference);
+                OptimizationResult result;
+
+                if (hybrid)
+                {
+                    result = hybridOptimizer.Optimize(detail, operations, candidates, out arcMinimumCycles, out bool usedArc);
+                    arcSolutionUsed = usedArc;
+                }
+                else if (phaseOnly)
+                {
+                    result = phaseOptimizer.Optimize(detail, operations, candidates, balanceFixedPhases: balanceFixedPhases, refineGlobalBalance: refineGlobalBalance, unlimited: unlimited);
+                }
+                else
+                {
+                    result = optimizer.Optimize(detail, operations, candidates, balance: balanceReference);
+                }
 
                 planningSeconds = watch.Elapsed.TotalSeconds;
 
@@ -132,9 +150,16 @@ public class OptimizationBenchmark
                     validCases++;
 
                     if (p1OK)
+                    {
                         provenOptimalCases++;
+
+                        if (arcSolutionUsed == true)
+                            arcSolutionCases++;
+                    }
                     else
+                    {
                         nonOptimalCases++;
+                    }
                 }
 
                 if (isSlow)
@@ -222,7 +247,9 @@ public class OptimizationBenchmark
                     minDisplacement,
                     maxDisplacement,
                     string.Join(",", result.Cycles.OrderBy(c => c.PhaseTicks).Select(c => c.PhaseTicks)),
-                    string.Join(",", result.Cycles.Where(c => c.IsCutActive).Select(c => c.PhaseTicks)));
+                    string.Join(",", result.Cycles.Where(c => c.IsCutActive).Select(c => c.PhaseTicks)),
+                    arcMinimumCycles,
+                    arcSolutionUsed);
             }
             catch (Exception ex)
             {
@@ -251,7 +278,8 @@ public class OptimizationBenchmark
                     false,
                     planningSeconds,
                     validationSeconds,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null,
+                    arcMinimumCycles, arcSolutionUsed);
             }
 
             completed++;
@@ -270,6 +298,7 @@ public class OptimizationBenchmark
             $"Przetestowano: {completed}\n" +
             $"Poprawne harmonogramy (P0): {validCases}\n" +
             $"Udowodnione minima (P1): {provenOptimalCases}\n" +
+            (hybrid ? $"Udowodnione minima bez CP-SAT: {arcSolutionCases}/{completed}\n" : "") +
             $"Poprawne bez dowodu minimum: {nonOptimalCases}\n" +
             $"Udowodniona niewykonalność: {infeasibleCases}\n" +
             $"Brak rozstrzygnięcia: {unknownCases}\n" +

@@ -599,7 +599,7 @@ public class CpSatReferenceOptimizer
     /// <summary>
     /// Wyznacza optymalną, powtarzalną pętlę produkcyjną.
     /// </summary>
-    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false, bool balance = true, double maxCycleSeconds = 10)
+    public OptimizationResult Optimize(DetailConfig detail, IReadOnlyList<RequiredOperation> operations, IReadOnlyList<CycleCandidate> candidates, bool allowCutOnly = false, bool balance = true, double maxCycleSeconds = 10, int? arcMinimumCycles = null)
     {
         // 1. Przygotowanie danych
         long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
@@ -616,6 +616,10 @@ public class CpSatReferenceOptimizer
         // Dolna granica wynikająca z pojemności narzędzi i maksymalnego przesuwu.
         int displacementMinimum = checked((int)(1 + (periodTicks - 1) / maxDisplacementTicks));
         int theoreticalMinimum = Math.Max(CalculateTheoreticalMinimumCycles(operations, candidates), displacementMinimum);
+
+        // Granica łukowa dotyczy modelu bez taktów przeznaczonych wyłącznie do cięcia.
+        if (!allowCutOnly && arcMinimumCycles.HasValue)
+            theoreticalMinimum = Math.Max(theoreticalMinimum, arcMinimumCycles.Value);
 
         // 2. Budowa modelu
         // 2. Budowa modelu
