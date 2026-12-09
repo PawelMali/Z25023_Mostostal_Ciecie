@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M2C, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M2C po audycie, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -308,3 +308,25 @@ Kod [813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a40
 | Suma BalanceScore | 117659 | 119383 | 16492 | 18981 |
 
 Przyspieszenie sumy PlanningSeconds 5,94x (STD 2,52x, SER 85,46x), 218/218 par z identycznym K. Bez CP-SAT 157/218 (72,0%). Połączona granica równa K w 216/218. Wszystkie wyniki z jednej serii Debug, bez powtórzeń, bez balansu; JSON ApplicationVersion wskazuje c93f971, bazę lokalnego kodu przed commitem M2C. Nie jest to dowód gwarancji 2 s ani dowód poprawności w całym zakresie. M3A: testy różnicowe i kontrolowany Release, warm-up, powtórzenia, mediany/P95/P99/max, pomiar alokacji, trudne przypadki, diagnostyka fallbacku. W dokumentacji M1F i części M1G nie zarchiwizowano wszystkich raportów; dokładne historyczne liczby z brakujących plików nie są niezależnie potwierdzone. Nie używać ich jako nowych pomiarów.
+
+
+### Niezależna weryfikacja M2C — 2026-12-09
+
+Źródło: [Audyt M2C z 9 grudnia 2026](audits/AUDIT_M2C_20261209.md) (§4–7), [weryfikacja_m2c.py](audits/weryfikacja_m2c.py). Audyt wykonany poza repozytorium, bez uruchamiania WPF/xUnit. Weryfikator korzysta z biblioteki standardowej Python 3.10+; odczytuje oryginalne CSV (kontrola Git SHA, więc nie konwertować zakończeń wierszy) i JSON:
+
+```text
+python docs/audits/weryfikacja_m2c.py docs/benchmarks
+```
+
+Weryfikacja konstruktywna 436/436 wierszy: niezależna geometria, fizyczne fazy i przypisania, odtworzenie masek zgodnych z obciążeniami, Dmax i cięcie. Dowód istnienia, nie potwierdzenie identyczności indywidualnych masek aplikacji. 203/218 LB_arc=K, max trzech granic=K w 216/218. Dla pozostałych dwóch STD (L=1193, marginesy 30,4, pitch=77,7, P/T) enumeracja 955860 trójek na przypadek: 64 pokrywające operacje, 32 dopuszczające cięcie, 0 spełniających Dmax. K=4 zweryfikowane konstruktywnie. W rezultacie wszystkie 218 minimów potwierdzone niezależnie od deklaracji CP-SAT.
+
+109 etykiet STD to 55 różnych geometrii (P/T nie zmienia STD), SER 109. Obecny zestaw ma zatem 164 różne geometrie w obu trybach. 61 STD z Phase to 4,240318 s z 4,4889524 s łącznego planowania Hybrid (ok. 94,5%). 46 z nich ma LB_arc=K, lecz zapisany wybór faz nie spełnia Dmax; 15 wymaga większego K. Nie wynika z tego, że wszystkie warianty pokrycia naruszają Dmax. CSV nie rejestruje konkretnego powodu null w Arc. Największy potencjalny zysk należy najpierw profilować na ścieżce STD z CP-SAT. Szybka SER nie uzasadnia sama w sobie przebudowy generatora.
+
+### Plan M3 po audycie (nie są to wykonane testy)
+
+- M3A.1: regresja D03 Dmax 900→901 i fałszywa LB; kontrola powiązania dowodu z instancją. M3A.2: kontrprzykład osi 301 na detalu 300, błędna konfiguracja, maska/indeks/okres/faza, zachowanie zgodności starego JSON.
+- M3A.3: 10 000 tanich deterministycznych prób geometrii/transformacji; niezależna mała enumeracja i reprezentatywne pełne porównania Hybrid–Reference (bez arcMinimumCycles, allowCutOnly=false). Trudne przypadki z §7 audytu, wymuszony fallback, konflikty, Halla, D01–D04, obie instancje z LB=3. Rejestrować odtwarzalne dane i seed, rozstrzygnięcia, Unknown i ERROR osobno.
+- M3A.4: x64 Release bez debuggera, SHA i konfiguracja, cold/warm, liczba prób, seed/workery, naprzemienne lub losowe bloki pomiarowe. Raport mediany, P95, P99 z odpowiednią liczebnością, maksimum i wszystkich >2 s; zachować surowe wiersze z błędami. Protokół audytu jest punktem odniesienia, nakład powtórzeń dostosować do kosztu i wiarygodności statystyki. Mierzyć zarządzane alokacje; szczegółową pamięć natywną tylko przy zidentyfikowanej potrzebie. Pomiar przygotowania, Arc, LB, rekonstrukcji, budowy modelu i solve obu CP oraz końcowej P0; osobno I/O i opóźnienie UI. Referencję bez LB uruchomić także jako dłuższą serię dowodową.
+- M3B: wspólny budżet/anulowanie i jawna polityka po przekroczeniu 2 s; brak P1 nie jest wynikiem gotowym do produkcji. Nie zastępować celu <2 s samym percentylem. Dopuszczalne optymalizacje dopiero po profilu, z powtarzalną korzyścią i niezależnym potwierdzeniem P0/P1. Nie zmieniać historycznych CSV.
+
+Kryteria szczegółowe w ROADMAP.md; audyt nie zastępuje kwalifikacji gotowej receptury ani odbioru technologicznego.

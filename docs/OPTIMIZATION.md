@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M2C, 2026-12-09. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M2C po audycie, 2026-12-09 (poprawki M3 jeszcze niewdrożone). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -208,3 +208,18 @@ Kod [813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a40
 HybridOptimizer: Arc → Phase → istniejący Reference fallback; przy konfliktach fizycznych kandydatów bezpośredni Reference. Null z Arc nie jest dowodem niewykonalności. Opcjonalny argument arcMinimumCycles przekazuje udowodnioną granicę do Phase i Reference (Reference ignoruje ją przy allowCutOnly=true); zachowano domyślne zachowanie pozostałych wywołań. Założenie: kompletne operacje i kandydaci odpowiadają tej samej geometrii łukowej. Nie przekazywać dowolnego oszacowania jako granicy; sprawdzenie kontraktu dla nietypowych konfiguracji pozostaje M3. Brak specjalnego catch dla wszystkich wyjątków geometrii, nie należy utożsamiać fallbacku z gwarancją obsługi każdego wyjątku. Budżet Phase/Reference nie jest globalnym limitem 2 s; do rozstrzygnięcia M3B.
 
 Benchmark M2C potwierdza pełne P0/P1 dla obecnych 218 przypadków, 157 bez solve, pozostałe Phase, zero Reference. Wspólna granica równa K w 216/218. Nie ma jeszcze produkcyjnej integracji Hybrid ani opcjonalnego balansu hybrydowego. Zob. [archiwum M2C](benchmarks/README_M2C.md). Niezależna walidacja ProductionValidator w benchmarku pozostaje dodatkowa względem IsValidIncumbent; M3 rozszerzy zakres danych i sprawdzi poprawność dowodów.
+
+
+## Wnioski audytu M2C i kontrakty do realizacji w M3
+
+[Audyt M2C z 9 grudnia 2026](audits/AUDIT_M2C_20261209.md), §2–6. Zachować matematykę modularną i dokładne pokrycie z cięciem. Założenia: dodatni regularny skok fizyczny w ciągłej strefie, kompletne zgodne akcje, spójne ticki i okres; PointCount nie zastępuje PunchCount. Różne klasy reszt są niezależne tylko dla relaksacji pokrycia, nie Dmax. Poprawny plan o K=LB_arc sam wystarcza do dowodu P1, pod warunkiem pełnego P0 i wiarygodnej LB. Nie trzeba liczyć komponentów dla samego dowodu takiego planu; ewentualne uproszczenie po profilu.
+
+**Usterki stanu M2C (nie naprawiono w tym commicie).**
+- RefineBalance ufa CycleCountOptimal po sprawdzeniu dopuszczalności starego planu. D03 L=895, ML=MP=420, pitch=33,3, rzaz 6: Dmax=900 wymaga K=2, Dmax=901 dopuszcza K=1 przy fazie 458,35 i nożu 2263,35. Stary K=2 nadal P0, ale nie P1. Dowód i LB przypisać do tej samej niezmiennej instancji; przy zmianie problemu ponownie dowodzić P1.
+- Publiczne int? arcMinimumCycles może sztucznie zawyżyć LB i zmienić optimum lub wymusić Infeasible. Zamknąć surowy parametr wewnątrz zaufanej ścieżki, zapewnić zgodność operacji i kandydatów z geometrią i regułą cięcia. Reference w niezależnej kontroli bez LB_arc. Zawężone sztuczne modele nie dowodzą optimum pełnego problemu.
+- IsValidIncumbent to walidacja względem dostarczonych kandydatów, nie pełna samodzielna kwalifikacja fizyczna. Benchmark dodatkowo wykonuje ProductionValidator z masek. Wspólna kwalifikacja danych i wyniku musi sprawdzić okres względem detalu, normalizację i unikalność faz, indeksy przed przesunięciem bitowym, strefy, przypisania, niepustość, cięcie, Dmax i fizyczne maski. Nie przepuszczać pozaproduktowych operacji (L=300, ML=-1, MP=300, pitch=33,3 → oś 301).
+- Nieobsługiwana poprawna geometria różni się od błędu danych; nie dodawać ogólnego catch maskującego błędy. Zweryfikować reprezentowalność półrzazu i fizycznych osi oraz arytmetykę przy granicach wejścia. Domyślna geometria z audytu nie powoduje przepełnienia.
+- Fallback obecnie ma niezależne limity (Phase 1,5 s, Reference 10 s; opcjonalny balans kolejne limity), nie globalne 2 s. Wynik planu, źródło dowodu, przyczyna zakończenia i status próby awaryjnej muszą być rozróżniane. Przed M4 uzgodnić budżet od wejścia do końcowej P0 i anulowanie.
+- FixedPhaseBalancer zakłada brak konfliktów stempli, którego nie gwarantuje każda ścieżka Reference. Przed wykorzystaniem w Hybrid potwierdzić założenie lub dodać więzy konfliktowe; walidować wynik ponownie. Eksperymentalne allowCutOnly nie jest kompletną referencją dla Dmax; nie używać w odbiorze produkcyjnym, który wyklucza samodzielne cięcie.
+
+M4 wybierze miarę miękką na przykładach (całkowite obciążenie i małe takty, rozrzut, moment sił względem środka jako drugorzędny); obecny BalanceScore pozostaje historyczną miarą, nie pomiarem sił. M5 wymaga kwalifikacji finalnej receptury po rotacji, a nie samego wyniku modelu lub komunikatu sukcesu WPF. Nie wydawać niecertyfikowanego planu. Szczegóły etapów w ROADMAP.md.

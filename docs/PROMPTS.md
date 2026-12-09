@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Skopiuj blok [M3A](#m3a); alternatywnie najpierw [niezależny audyt](#audit-m2c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Niezależny audyt wykonano i zarchiwizowano. Skopiuj blok [M3A.1](#m3a-1) — kontrakt dowodu P1 i LB. Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -164,32 +164,98 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 <a id="m3a"></a>
 
-## M3A — Testy różnicowe i profilowanie
+## M3A — Kontrakt dowodu, kwalifikacja, testy i profilowanie
 
-Raport obejmuje oba tryby, rozbieżności, medianę, P95, P99, maksimum i odtwarzalne dane wejściowe.
+Po niezależnym audycie M2C ([Audyt M2C z 9 grudnia 2026](audits/AUDIT_M2C_20261209.md)) zaczynamy od [M3A.1](#m3a-1), następnie [M3A.2](#m3a-2), [M3A.3](#m3a-3), [M3A.4](#m3a-4). Każdy blok jest samodzielny.
+
+<a id="m3a-1"></a>
+
+### M3A.1 — Kontrakt dowodu P1 i LB
+
+Odbiór: D03: 900→2, 901→1; brak fałszywego P1 starego planu i możliwości przekazania arbitralnej LB przez produkcyjne API. Regresja 218 przypadków bez zmiany K.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M3A. M2C zakończony w 813a409; 218/218 P0/P1, 157/218 bez CP-SAT, 109/109 SER bez solve. Przeczytaj docs/benchmarks/README_M2C.md i źródłowe CSV/JSON. Wyniki jednorazowe Debug, nie gwarancja produkcyjna. Uwzględnij wyniki niezależnego audytu, jeśli użytkownik je dostarczy. Nie powielaj istniejących testów; preferuj deterministyczne testy różnicowe, walidację pełnej geometrii i Release z powtórzeniami. Nie zmieniaj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia.
-GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
 
-Porównaj poprawioną referencję, solver fazowy, ścieżkę geometryczną z ewentualnym pełnym modelem i stare algorytmy jako porównanie. Ustal sprzęt, Release, rozgrzewkę, liczbę powtórzeń, seed i wersje. Zacznij od jednej powtarzalnej próby. Następnie przygotuj 10 000 lekkich testów geometrii i walidacji oraz reprezentatywny podzbiór pełnych porównań. Porównuj K i P0, a nie identyczność faz. Rejestruj, ile przypadków zamknięto z granicy i ile wymagało CP-SAT. Przy rozbieżności zachowaj możliwie mały przypadek odtwarzający problem.
+Zacznij od jednego testu RefineBalance dla D03: STD, L=895, ML=MP=420, pitch=33,3, rzaz 6. Przy Dmax=900 minimum 2, po zmianie na 901 minimum 1. Stary plan nadal P0, ale przy zerowym budżecie nie wolno przenosić jego P1. Przeczytaj istniejące testy, zwłaszcza odwrotny kierunek Dmax. Pokaż tylko pierwszy test i oczekiwany błąd przed naprawą. Potem wybierz najmniejszą zmianę kontraktu, bez rozbudowanych certyfikatów/hashowania, jeśli można zachować dowód w ramach jednej instancji. Zamknij arbitralne arcMinimumCycles, sprawdź kompletność i zgodność wejścia. Reference w testach różnicowych zawsze bez LB_arc.
 
-Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M3A przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M3B.
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.2.
+```
+
+<a id="m3a-2"></a>
+
+### M3A.2 — Kwalifikacja danych i wspólna walidacja
+
+Odbiór: L=300, ML=-1, MP=300, pitch=33,3: oś 301 odrzucona jako błąd danych. Stary JSON bez Dmax nadal działa; błędna konfiguracja nie jest cicho uznawana za prawidłowe wejście produkcyjne. Nieprawidłowy okres, faza, indeks stempla, maska, cięcie lub przesuw nie przechodzą kwalifikacji.
+
+```text
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+
+Zacznij od kontrprzykładu STD: L=300, ML=-1, MP=300, pitch=33,3. Oś 301 mm jest w rzazie, mimo że maska, nóż i przesuw mogą się zgadzać. Odrzuć jako błąd wejścia przed solverem. Ustal minimalny zakres zgodny z MACHINE.md, bez arbitralnych progów marginesów. Zachowaj starszy JSON bez Dmax i istniejące Load(); nie ukrywaj błędu konfiguracji przy kwalifikacji produkcyjnej. Wspólna kontrola wyników wykorzystuje istniejące IsValidIncumbent i ProductionValidator, sprawdza fazy/okres/indeksy przed maską oraz geometrię fizyczną. Odróżnij błąd danych, brak operacji i niewykonalność. Pokaż pierwszy test i poczekaj.
+
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.3.
+```
+
+<a id="m3a-3"></a>
+
+### M3A.3 — Rozszerzone testy różnicowe
+
+Odbiór: Zero niewyjaśnionych rozbieżności P0, K i wykonalności w rozstrzygniętych przypadkach; małe instancje rozstrzygnięte dokładnie. Każde Unknown/ERROR odrębnie z odtwarzalnym wejściem, nie jest dowodem niewykonalności ani zgodności.
+
+```text
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+
+Zaprojektuj pierwszy niezależny test różnicowy małej instancji. Enumeruj fizyczne przypisania w tickach i sprawdzaj maski, cięcie, niepustość faz oraz Dmax przez zero. Porównaj Hybrid z pełnym Reference bez arcMinimumCycles (allowCutOnly=false). Potem 10 000 lekkich prób geometrii, asymetryczne marginesy, progi SER ±1 tick, krawędzie, offset, skrajne długości, mały/duży NWD, granice noża i Dmax, bit 31, D01–D04, konflikty i Halla, błędy/timeout/fallback. Oddziel sztuczne grafy od realnej geometrii i małą enumerację od większych porównań. Porównuj K i P0, nie identyczność faz. Zapisuj seed i pełne rozbieżne wejście. Unknown nie zaliczaj jako zgodność.
+
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3A.4.
+```
+
+<a id="m3a-4"></a>
+
+### M3A.4 — Profilowanie i benchmark Release
+
+Odbiór: Surowe CSV+JSON, SHA, definicje czasów, mediana/P95/P99 z odpowiednią próbą, maksimum, liczba >2 s, P0/P1 i nierozstrzygnięcia. Wymuszony pełny fallback. Wskazany rzeczywisty najdroższy etap.
+
+```text
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+
+Zacznij od telemetrii czasu pełnego planowania: operacje/kandydaci, Arc/cięcie, LB, rekonstrukcja, model i solve Phase, Reference, P0, a także powód fallbacku, K, F, A i źródło dowodu. Zachowaj znaczenie PlanningSeconds/TotalSeconds. Uruchom x64 Release bez debuggera na tym samym sprzęcie, kontrolowane ustawienia workerów/seed, cold start osobno i warm-up. Powtórzenia dostosuj do kosztu; dla wiarygodnego P99 pojedynczej instancji potrzeba odpowiednio dużej próby, raportuj metodę i liczebność. Osobno 55 unikalnych STD i 109 SER, 61 STD solverowych, wymuszony Reference i trudne instancje. Zapisz CSV+JSON, medianę, P95/P99, maksimum, wszystkie >2 s i nierozstrzygnięcia. Mierz zarządzane alokacje, natywne szczegółowo tylko przy potrzebie. Nie zmieniaj algorytmu przed pomiarami.
+
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3B.1.
 ```
 
 <a id="m3b"></a>
 
-## M3B — Wybór rozwiązania i budżet czasu
+## M3B — Budżet i wybór docelowej implementacji
 
-Wybrano ścieżkę na podstawie pomiarów i uzgodniono sposób obsługi braku dowodu.
+Po M3A.4: [M3B.1](#m3b-1), następnie [M3B.2](#m3b-2). Bez złagodzenia P0/P1 ani celu czasu.
+
+<a id="m3b-1"></a>
+
+### M3B.1 — Wspólny budżet czasu i anulowanie
+
+Odbiór: Wymuszony fallback/anulowanie respektuje uzgodnioną politykę; brak dowodu P1 nie kwalifikuje receptury. Brak fałszywych P1 i Infeasible; zachowanie poprawnego planu roboczego tylko jako diagnostyki tej samej instancji. Raport wszystkich przekroczeń 2 s.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M3B.
-GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
 
-Przeczytaj aktualne wyniki z M3A. Zacznij od wskazania rzeczywistego najwolniejszego etapu. Porównuj pojedynczo mocniejsze granice, składowe, AddHint i konfigurację solvera. Nie usuwaj faz na podstawie samego pokrycia, bo mogą być potrzebne dla Dmax lub cięcia. Przy każdej redukcji uzasadnij zachowanie optimum. Uzgodnijmy sposób anulowania i dalszych obliczeń po około 2 s. Brak dowodu po tym czasie pozostaje stanem nierozstrzygniętym. Jeśli ścieżka geometryczna nie daje korzyści, zachowaj prostszy wariant.
+Przeczytaj wyniki M3A.4. Zacznij od jednego testu wymuszonego fallbacku i upływu budżetu; zaprojektuj jeden termin całego żądania, kontrolę przed i po budowie modeli, pozostały czas solverów, rezerwę na końcowe P0 oraz anulowanie. Osobno rozstrzygnij z użytkownikiem możliwość jawnej dłuższej analizy po 2 s. Brak dowodu pozostaje nierozstrzygnięty, nie wydaje receptury. Nie deklaruj ścisłego czasu UI na podstawie limitu natywnego solve. Odróżnij plan roboczy od statusu fallbacku, ModelInvalid, wyjątku, anulowania i niewykonalności. Zachowuj tylko aktualny plan tej samej instancji.
 
-Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz. Przy zmianie kodu podaj ścieżkę i pełną metodę albo małą klasę, kompaktowy C# i sposób weryfikacji. Poczekaj na mój wynik. Po odbiorze M3B przygotuj podsumowanie, poprawki do dokumentacji i opis commita oraz wskaż kolejny blok M4A.
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M3B.2.
+```
+
+<a id="m3b-2"></a>
+
+### M3B.2 — Wybór docelowej implementacji
+
+Odbiór: Decyzja oparta na kontrolowanym Release, zerze rozbieżności P0/P1 i powtarzalnej korzyści ponad rozrzut. Nie pogarszać poprawności ani celu <2 s. Jeśli wyniki spełniają wymagania, zachować prostszą wersję.
+
+```text
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3. GitHub tylko do odczytu. Sam edytuję kod w Visual Studio. Sprawdź bieżący SHA; przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md oraz docs/audits/AUDIT_M2C_20261209.md. Kod M2C: 813a409, audyt stanu b0b0df9. Uwzględnij wykonane wcześniej podetapy. P0 i udowodnione P1 są obowiązkowe, cel pełnego planowania <2 s pozostaje bez zmian. Nie modyfikuj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia; nie wykonuj niepotrzebnych refaktoryzacji. Kompaktowy C#, komentarze po polsku, dokładne ścieżki i pełne zmieniane metody. Jeden logiczny krok naraz, poczekaj na mój wynik. Zmiany dokumentacji i commit tylko na moje polecenie.
+
+Na podstawie Release i M3B.1 oceń Hybrid jako docelowy silnik. Nie przepisywać LINQ ani eliminować CP-SAT bez zmierzonej potrzeby. Porównaj pojedynczo, jeśli uzasadnione: Phase z/bez poprawnej LB, uproszczenie dowodu dla K=LB_arc po pełnym P0, generowanie tylko wybranych fizycznych przypisań, pełny graf dopiero w fallbacku, ograniczona próba innego minimum dla 46 STD. Zachować wszystkie fizyczne alternatywy po zawijaniu, nie liczyć LB komponentów pełnego problemu na okrojonej liście. 15 STD wymaga K>LB_arc. Sprawdź P0/P1 niezależnie i porównaj te same wejścia, nie akceptuj zysku poniżej rozrzutu. Jeśli nie ma istotnej korzyści, wybierz obecną prostszą implementację. Po odbiorze wskaż M4A.
+
+Po odbiorze przygotuj opis wykonanej pracy, testów i proponowany commit; dokumentację aktualizuj wyłącznie po moim poleceniu. Następny podetap: M4A.
 ```
 
 <a id="m4a"></a>
@@ -279,6 +345,8 @@ Wznawiamy pracę w PawelMali/Z25023_Mostostal_Ciecie na gałęzi Seratacja-Optim
 <a id="audit-m2c"></a>
 
 ## Niezależny audyt po M2C
+
+Wykonany dla b0b0df9; [raport](audits/AUDIT_M2C_20261209.md) i [weryfikator](audits/weryfikacja_m2c.py). Poniższy prompt jest historyczny i może posłużyć do ponownego audytu w przyszłości.
 
 ```text
 Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3, kod M2C 813a409. Przeprowadź niezależny, krytyczny audyt matematyki, implementacji, wydajności i roadmapy. Nie wykonuj commitów ani zmian. Odczytaj docs/, kod i testy oraz oryginalne CSV/JSON w docs/benchmarks/. Zweryfikuj twierdzenia zamiast je przyjmować. Oceń transformację modularną, dokładność łuków, wymuszenie cięcia, dolne granice i ich kontrakt, skojarzenia, fizyczne przypisania, walidację P0, dowód P1, statusy, wyjątki, fallback i budżet całości. Szukaj kontrprzykładów oraz nieobsługiwanej geometrii. Przelicz pomiary, oddziel statyczną analizę od wykonanych testów, uwzględnij Debug i brak powtórzeń. Oceń pełne generowanie kandydatów, enumerację cięcia, alokacje, walidację i solvery; nie optymalizuj bez dowodu korzyści. Zaproponuj Release z warm-up/powtórzeniami, medianą/P95/P99/max, alokacjami i trudnymi instancjami. Oceń Hybrid i alternatywy, zasadność dalszego eliminowania CP-SAT, M3–M6 i opcjonalny balans przy stałym K. Raport po polsku: wnioski, dowody, konkretne błędy z lokalizacjami, ryzyko, korzyści/nakład, kryteria odbioru, zweryfikowana roadmapa i prompty wdrożeniowe. Użytkownik sam zmienia kod w Visual Studio, krok po kroku. Nie udawaj wykonania testów ani pomiarów, których nie możesz uruchomić.
