@@ -1,6 +1,6 @@
 # Model i algorytmy optymalizacji
 
-Stan: M2B, 2026-12-08. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
+Stan: M2C, 2026-12-09. Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.
 
 ## 1. Kryterium obowiązkowe i cele opcjonalne
 
@@ -199,3 +199,12 @@ Kod [685c32e](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/685c32
 26 testów M2 zgłoszonych jako Passed, w tym niezależna enumeracja 300 instancji. W 218 rzeczywistych przypadkach porównano pełne przypisania generatorów, zgodność pokrycia oraz cykliczne przesuwy. LB_arc równe pełnemu optimum w 203/218; max(LB_arc, LB_CP) w 216/218. Ograniczenie przesuwu spełnia 157/218 pokryć (48 STD, 109 SER). W 46 STD wybrane fazy naruszają Dmax mimo K równego optimum; w 15 STD granica jest zbyt niska. Nie oznacza to, że każdy wariant o danym K narusza Dmax. Dla L=1193, pitch=77,7, typ P/T obie granice 3, optimum 4. Szczegóły i oryginalne raporty: [BENCHMARKS.md](BENCHMARKS.md#m2b--2026-12-08), [archiwum](benchmarks/README_M2B.md).
 
 M2C: przydział każdej operacji dokładnie raz, niepuste fazy, konflikty fizycznych stempli, maski i pełna walidacja P0. Dopiero poprawny plan z K równym granicy daje P1. W razie niepowodzenia rekonstrukcji lub braku dowodu użyć fazowego CP-SAT z istniejącym fallbackiem do referencji. Nie odrzucać rozwiązania produkcyjnego na podstawie pojedynczego niepoprawnego pokrycia; nie sumować granic. Wzmocnienie granic w solverze i pomiar rzeczywistego czasu pełnej ścieżki dopiero po weryfikacji. Dotychczasowe solwery pozostają bez zmian w M2B.
+
+
+## Stan po M2C
+
+Kod [813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a4098005e00ea8f134d05720d31f71ad4dc2b). PhaseCycleBuilder wydziela istniejące skojarzenie faza–operacja (ścieżki powiększające), po czym przypisuje pozostałe operacje jednokrotnie. Zakłada brak konfliktów stempli w kandydatach. ArcCycleBuilder mapuje wybrane fizyczne fazy na pełne CycleCandidate, sprawdza kompletność/unikalność i wybraną fazę cięcia, odrzuca konflikty. ArcOptimizer generuje łuki, zachowuje LB_arc nawet gdy nie uda się zrekonstruować planu, stosuje max(LB_arc, LB_capacity, ceil(T/Dmax)); jeśli K nie osiąga granicy, zwraca null. Po rekonstrukcji wywołuje IsValidIncumbent (przypisania, niepustość, noż, Dmax wraz z granicą okresu) przed CycleCountOptimal=true. Oblicza BalanceScore bez optymalizacji, BalanceOptimal tylko gdy wynik 0; SolverTimeSeconds=0 oznacza brak solve, nie zerowy czas planowania. Status Feasible może mieć udowodnione P1.
+
+HybridOptimizer: Arc → Phase → istniejący Reference fallback; przy konfliktach fizycznych kandydatów bezpośredni Reference. Null z Arc nie jest dowodem niewykonalności. Opcjonalny argument arcMinimumCycles przekazuje udowodnioną granicę do Phase i Reference (Reference ignoruje ją przy allowCutOnly=true); zachowano domyślne zachowanie pozostałych wywołań. Założenie: kompletne operacje i kandydaci odpowiadają tej samej geometrii łukowej. Nie przekazywać dowolnego oszacowania jako granicy; sprawdzenie kontraktu dla nietypowych konfiguracji pozostaje M3. Brak specjalnego catch dla wszystkich wyjątków geometrii, nie należy utożsamiać fallbacku z gwarancją obsługi każdego wyjątku. Budżet Phase/Reference nie jest globalnym limitem 2 s; do rozstrzygnięcia M3B.
+
+Benchmark M2C potwierdza pełne P0/P1 dla obecnych 218 przypadków, 157 bez solve, pozostałe Phase, zero Reference. Wspólna granica równa K w 216/218. Nie ma jeszcze produkcyjnej integracji Hybrid ani opcjonalnego balansu hybrydowego. Zob. [archiwum M2C](benchmarks/README_M2C.md). Niezależna walidacja ProductionValidator w benchmarku pozostaje dodatkowa względem IsValidIncumbent; M3 rozszerzy zakres danych i sprawdzi poprawność dowodów.

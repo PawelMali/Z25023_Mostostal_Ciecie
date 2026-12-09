@@ -1,6 +1,6 @@
 # Prompty do pracy w Visual Studio
 
-**Aktualny punkt wznowienia:** M2B zakończony (26 testów M2 Passed, 300/300 enumeracja, 218/218 COVER_OK, 203/218 LB_arc=K*, 157/218 Dmax). Skopiuj blok [M2C](#m2c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
+**Aktualny punkt wznowienia:** M2C i M2 zakończone (kod 813a409, 37 testów M2 Passed, 218/218 P0/P1, 157/218 bez CP-SAT). Skopiuj blok [M3A](#m3a); alternatywnie najpierw [niezależny audyt](#audit-m2c). Nie synchronizujemy pliku .slnx z lokalnym rozwiązaniem Visual Studio. Każdy blok jest samodzielny. W tym samym czacie po sprawdzeniu kroku wystarczy wpisać „dalej” albo wkleić komunikat kompilatora lub wynik testu. Przy powrocie po przerwie przydatny jest [prompt wznowienia](#wznowienie).
 
 [M1A](#m1a) · [M1B](#m1b) · [M1C](#m1c) · [M1D](#m1d) · [M1E](#m1e) · [M1F](#m1f) · [M1G](#m1g) · [M2A](#m2a) · [M2B](#m2b) · [M2C](#m2c) · [M3A](#m3a) · [M3B](#m3b) · [M4A](#m4a) · [M4B](#m4b) · [M5A](#m5a) · [M5B](#m5b) · [M6](#m6)
 
@@ -149,6 +149,8 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ## M2C — Weryfikacja kandydata i pełny model
 
+Zakończony, kod [813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a4098005e00ea8f134d05720d31f71ad4dc2b); raporty w docs/benchmarks/README_M2C.md. Prompt poniżej historyczny.
+
 Dowód z granicy wymaga planu P0 z K równym granicy. D03 i D04 kierują do prawidłowych rozstrzygnięć.
 
 ```text
@@ -167,7 +169,7 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 Raport obejmuje oba tryby, rozbieżności, medianę, P95, P99, maksimum i odtwarzalne dane wejściowe.
 
 ```text
-Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M3A.
+Pracujemy na GitHub w PawelMali/Z25023_Mostostal_Ciecie, gałąź Seratacja-Optimizer-v3. Etap M3A. M2C zakończony w 813a409; 218/218 P0/P1, 157/218 bez CP-SAT, 109/109 SER bez solve. Przeczytaj docs/benchmarks/README_M2C.md i źródłowe CSV/JSON. Wyniki jednorazowe Debug, nie gwarancja produkcyjna. Uwzględnij wyniki niezależnego audytu, jeśli użytkownik je dostarczy. Nie powielaj istniejących testów; preferuj deterministyczne testy różnicowe, walidację pełnej geometrii i Release z powtórzeniami. Nie zmieniaj .slnx, PLC, produkcyjnego WPF ani MachineConfig.Load bez uzgodnienia.
 GitHub tylko do odczytu. Sprawdź bieżący commit i przeczytaj w docs/ pliki PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md i AI_WORKFLOW.md oraz kod związany z tym etapem. Uwzględnij wykonane już zmiany.
 
 Porównaj poprawioną referencję, solver fazowy, ścieżkę geometryczną z ewentualnym pełnym modelem i stare algorytmy jako porównanie. Ustal sprzęt, Release, rozgrzewkę, liczbę powtórzeń, seed i wersje. Zacznij od jednej powtarzalnej próby. Następnie przygotuj 10 000 lekkich testów geometrii i walidacji oraz reprezentatywny podzbiór pełnych porównań. Porównuj K i P0, a nie identyczność faz. Rejestruj, ile przypadków zamknięto z granicy i ile wymagało CP-SAT. Przy rozbieżności zachowaj możliwie mały przypadek odtwarzający problem.
@@ -271,4 +273,13 @@ Ja wprowadzam zmiany w Visual Studio. Prowadź mnie po polsku, jeden krok naraz.
 
 ```text
 Wznawiamy pracę w PawelMali/Z25023_Mostostal_Ciecie na gałęzi Seratacja-Optimizer-v3. GitHub tylko do odczytu. Przeczytaj docs/PROJECT_CONTEXT.md, MACHINE.md, OPTIMIZATION.md, ROADMAP.md, BENCHMARKS.md, AI_WORKFLOW.md i odpowiedni blok PROMPTS.md. Sprawdź stan aktualnego kodu względem ostatniego potwierdzonego kroku. Jeśli podałem lokalne zmiany z Visual Studio, uwzględnij je. Gdy nie da się ustalić miejsca wznowienia, poproś o ostatni wynik testu. Kontynuuj od pierwszej brakującej czynności, po polsku, bez powtarzania odebranych kroków. Sam wpisuję kod. Po jednym kroku poczekaj na wynik.
+```
+
+
+<a id="audit-m2c"></a>
+
+## Niezależny audyt po M2C
+
+```text
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Optimizer-v3, kod M2C 813a409. Przeprowadź niezależny, krytyczny audyt matematyki, implementacji, wydajności i roadmapy. Nie wykonuj commitów ani zmian. Odczytaj docs/, kod i testy oraz oryginalne CSV/JSON w docs/benchmarks/. Zweryfikuj twierdzenia zamiast je przyjmować. Oceń transformację modularną, dokładność łuków, wymuszenie cięcia, dolne granice i ich kontrakt, skojarzenia, fizyczne przypisania, walidację P0, dowód P1, statusy, wyjątki, fallback i budżet całości. Szukaj kontrprzykładów oraz nieobsługiwanej geometrii. Przelicz pomiary, oddziel statyczną analizę od wykonanych testów, uwzględnij Debug i brak powtórzeń. Oceń pełne generowanie kandydatów, enumerację cięcia, alokacje, walidację i solvery; nie optymalizuj bez dowodu korzyści. Zaproponuj Release z warm-up/powtórzeniami, medianą/P95/P99/max, alokacjami i trudnymi instancjami. Oceń Hybrid i alternatywy, zasadność dalszego eliminowania CP-SAT, M3–M6 i opcjonalny balans przy stałym K. Raport po polsku: wnioski, dowody, konkretne błędy z lokalizacjami, ryzyko, korzyści/nakład, kryteria odbioru, zweryfikowana roadmapa i prompty wdrożeniowe. Użytkownik sam zmienia kod w Visual Studio, krok po kroku. Nie udawaj wykonania testów ani pomiarów, których nie możesz uruchomić.
 ```

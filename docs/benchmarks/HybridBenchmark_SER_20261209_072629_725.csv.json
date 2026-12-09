@@ -1,0 +1,33 @@
+{
+  "ReportSchemaVersion": 3,
+  "StartedAt": "2026-12-09T07:26:29.7255615+01:00",
+  "BenchmarkMode": "Hybrid",
+  "Mode": "SER",
+  "PhaseOnly": false,
+  "BalanceFixedPhases": false,
+  "RefineGlobalBalance": false,
+  "Unlimited": false,
+  "BalanceReference": false,
+  "ApplicationVersion": "1.0.0\u002Bc93f971d7004a4b41b462d18484ecc8e9500e3d7",
+  "BuildConfiguration": "Debug",
+  "OrToolsVersion": "9.15.6755.0",
+  "RuntimeVersion": "10.0.10",
+  "ProcessorCount": 8,
+  "MachineConfig": {
+    "ShearMin": 1906,
+    "ShearMax": 2790,
+    "BladeWidth": 6,
+    "Pitch": 33.3,
+    "MachineCenterIndex": 15.5,
+    "MaxPunches": 32,
+    "PunchWidth": 1.5,
+    "EnableSerration": true,
+    "SerrationWidth": 7,
+    "SerrationPitch": 11.1,
+    "SerrationMaxPunches": 16,
+    "SerrationToolOffsetX": 5.55,
+    "CycleTimeSeconds": 2.01,
+    "MaxDisplacement": 900
+  },
+  "Hybrid": true
+}

@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M2B, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Nie zawiera wymyślonych wyników pomiarów. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M2C, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -16,6 +16,8 @@ Stan: M2B, 2026-12-08. Dokument opisuje metodę odczytaną z kodu oraz przyszły
 Liczba przypadków: 6 * 9 * 2 + 1 = 109. Nie jest to pełne pokrycie zakresu technologicznego. Od M1E aktualny przycisk benchmarku używa ustawienia checkboxa seratacji.
 
 ## 2. Tryby i obecna metodologia
+
+Od M2C tryb Hybrid bez balansu w Run, schema 3: 39 kolumn, dodatkowo ArcMinimumCycles i ArcSolutionUsed (puste w pozostałych trybach Run). ArcCover pozostaje osobnym schema 1 (21 kolumn).
 
 - `RunBaseline(reportPath, optimizePackages: false/true)`: legacy bez/z optymalizacją pakietów. Symulacja czterech detali i wydzielenie okresu między kolejnymi cięciami; walidacja okresu.
 - `Run(reportPath, phaseOnly: false)`: pełny model referencyjny, domyślnie także drugi etap balansu, jeśli potrzebny; balanceReference: false wyłącza drugi solve.
@@ -282,3 +284,27 @@ Raporty oryginalne (21 kolumn) i porównawcze Phase M1G (37 kolumn): [opis i pli
 | max(LB_arc, LB_CP) = K* | 107 | 109 |
 
 Suma planowania 0,142921 vs 20,4185745 s (~143x); to relaksacja vs pełne rozwiązanie, nie porównanie dwóch pełnych optymalizatorów. 157 przypadków z poprawnym przesuwem i LB_arc=K*, 46 z LB_arc=K* lecz Dmax naruszonym, 15 z LB_arc<K*. Tylko dwa przypadki (L=1193, marginesy 30,4, HolePitch=77,7, typ P/T, STD) pozostają z max granic 3 i K*=4. Niezależnie przeliczono 218 okresów, liczbę faz, dodatnie cykliczne przesuwy, ich sumę, raportowany max i DisplacementOK, fazę cięcia i kongruencję noża, zakres 1906–2790 oraz spójność pomiarów. Porównano 218 kluczy z oryginalnymi Phase M1G. Brak fizycznych masek i gotowych przydziałów w CSV. Brak JSON ArcCover; nie można potwierdzić identycznych konfiguracji/warunków pomiaru, jednorazowe przebiegi. M2C ma ustalić skuteczność pełnej ścieżki.
+
+
+### M2C — 2026-12-09
+
+Kod [813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a4098005e00ea8f134d05720d31f71ad4dc2b). 11 nowych przypadków xUnit: 2 rekonstrukcji STD/SER, 4 Arc D01–D04, 4 Hybrid D01–D04, 1 wzmocnienia granicy dla L=1193 i pitch=44,4 (Phase/Reference). Użytkownik potwierdził Passed, 37 przypadków M2 łącznie. Wydzielenie PhaseCycleBuilder bez nowego testu. Nie uruchamiano testów samodzielnie poza środowiskiem użytkownika.
+
+[Archiwum czterech CSV i czterech JSON](benchmarks/README_M2C.md). Wszystkie 436 wierszy mają 39 kolumn. Dane ponownie odczytano z obiektów Git i przeliczono, porównano K po kluczu geometrycznym, sprawdzono cykliczne przesuwy i kongruencję noża.
+
+| Metryka | Phase STD | Hybrid STD | Phase SER | Hybrid SER |
+|---|---:|---:|---:|---:|
+| Przypadki | 109 | 109 | 109 | 109 |
+| P0OK / P1OK | 109/109 | 109/109 | 109/109 | 109/109 |
+| Suma taktów | 416 | 416 | 1027 | 1027 |
+| Suma operacji | 3707 | 3707 | 15655 | 15655 |
+| ArcSolutionUsed=True | nie dotyczy | 48 | nie dotyczy | 109 |
+| ReferenceFallbackUsed=True | 0 | 0 | 0 | 0 |
+| TheoreticalMinimumCycles=Cycles | 79 | 107 | 37 | 109 |
+| Suma PlanningSeconds [s] | 10,8471787 | 4,3038453 | 15,8187948 | 0,1851071 |
+| Suma TotalSeconds [s] | 10,8803002 | 4,3108722 | 15,8360398 | 0,2035177 |
+| Max PlanningSeconds [ms] | 1274,0436 | 238,5686 | 779,0401 | 5,9977 |
+| Max TotalSeconds [ms] | 1295,8041 | 238,6605 | 779,3832 | 6,2730 |
+| Suma BalanceScore | 117659 | 119383 | 16492 | 18981 |
+
+Przyspieszenie sumy PlanningSeconds 5,94x (STD 2,52x, SER 85,46x), 218/218 par z identycznym K. Bez CP-SAT 157/218 (72,0%). Połączona granica równa K w 216/218. Wszystkie wyniki z jednej serii Debug, bez powtórzeń, bez balansu; JSON ApplicationVersion wskazuje c93f971, bazę lokalnego kodu przed commitem M2C. Nie jest to dowód gwarancji 2 s ani dowód poprawności w całym zakresie. M3A: testy różnicowe i kontrolowany Release, warm-up, powtórzenia, mediany/P95/P99/max, pomiar alokacji, trudne przypadki, diagnostyka fallbacku. W dokumentacji M1F i części M1G nie zarchiwizowano wszystkich raportów; dokładne historyczne liczby z brakujących plików nie są niezależnie potwierdzone. Nie używać ich jako nowych pomiarów.
