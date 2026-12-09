@@ -1,6 +1,6 @@
 # Benchmarki, testy i kryteria odbioru
 
-Stan: M3A.3, 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
+Stan: M3A.4 (bazowy Release), 2026-12-09. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.
 
 ## 1. Aktualny zestaw benchmarkowy
 
@@ -359,3 +359,35 @@ Kod testów [3e562b4](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commi
 622 ms to zgłoszony czas jednego testu (średnio 62,2 µs na próbę wraz z generowaniem danych), nie kontrolowany benchmark ani czas planowania. Brak nowych CSV/JSON wydajnościowych. Kod produkcyjny bez zmian; nie uruchamiano testów samodzielnie poza środowiskiem użytkownika.
 
 M3A.4 — najpierw punkt odniesienia w Release na istniejącym benchmarku Phase i Hybrid, STD/SER bez balansu i debuggera, z zachowaniem CSV/JSON i konfiguracji. Następnie kontrolowane powtórzenia cold/warm oraz profil etapów i wymuszonej ścieżki awaryjnej; zakres telemetrii dobrać do wyników, nie przebudowywać solverów przed pomiarem. PlanningSeconds Hybrid od M3A.2 obejmuje wewnętrzną fizyczną P0, TotalSeconds również zewnętrzną kontrolę benchmarku. Raportować P0/P1, K, medianę/P95/P99 z liczebnością, maksimum i wszystkie przekroczenia 2 s, rozróżniać Unknown/ERROR od Infeasible. Cel <2 s pozostaje bez zmian.
+
+
+## M3A.4 — bazowy Release przed balansowaniem
+
+## Wyniki
+Każda seria: 109 etykiet; STD ma 109 unikalnych pełnych etykiet P/T, 55 geometrii bez P/T. SER 109 pełnych etykiet. P0/P1/CoverageOK True, Classification OK dla 436/436 wierszy; żadnych przekroczeń 2 s, błędów ani fallbacków Reference. Porównanie 218 par po pełnym wejściu: jednakowe K, N, liczba kandydatów i okres. STD: suma K=416, N=3707; SER: K=1027, N=15655. Zweryfikowano raportowane fazy, cykliczne odstępy 0<D<=900 mm, minimum/maksimum odstępu, zakres noża, kongruencję cięcia, liczby obciążeń i sumy operacji. CSV nie zawiera pełnych przypisań/masek — nie jest niezależnym dowodem wszystkich fizycznych operacji ani P1 dla dowolnego wejścia.
+
+| Tryb | Suma Total [s] | Średnia [ms] | Mediana [ms] | P95 [ms] | P99 [ms] | Max [ms] | Suma Planning [s] | Suma Validation [s] | Suma Solver [s] |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Phase STD | 9.0268322 | 82.815 | 59.074 | 208.912 | 240.763 | 252.865 | 9.0003509 | 0.0264813 | 8.250983 |
+| Phase SER | 15.3517823 | 140.842 | 88.148 | 477.261 | 601.279 | 702.491 | 15.3416556 | 0.0101267 | 14.8334277 |
+| Hybrid STD | 3.7414160 | 34.325 | 14.920 | 128.862 | 180.618 | 235.328 | 3.7374453 | 0.0039707 | 3.5124829 |
+| Hybrid SER | 0.0945717 | 0.868 | 0.702 | 2.023 | 3.050 | 3.682 | 0.0848735 | 0.0096982 | 0 |
+
+Kwantyle liniowe, n=109 na serię (nie rozkład wielokrotnych pomiarów jednej instancji). TotalSeconds obejmuje benchmarkową walidację, PlanningSeconds Hybrid od M3A.2 również wewnętrzną P0. Łącznie Phase 24.3786145 s, Hybrid 3.8359877 s (6.355×); STD 2.413×, SER 162.330×. Maksimum Hybrid STD: L=2500, ML=MP=30.4, P=55.5, typ P; SER: L=2500, ML=MP=30.4, P=11.1, typ P. Pozostały orientacyjny budżet do 2 s w zmierzonym maksimum: 1764.6725 ms STD, 1996.318 ms SER — nie gwarancja. Hybrid: 48/109 STD i 109/109 SER ścieżka łukowa, 61 STD Phase, 0 Reference.
+
+## Obciążenie przed balansowaniem
+
+Dla każdego taktu n=StandardLoads+SerrationLoads. Sumy kosztu B=Σn² i dolnej granicy idealnie równego rozkładu liczone per detal i następnie sumowane. Dla N=qK+r: LB=(K-r)q²+r(q+1)². Granica nie uwzględnia ograniczeń geometrii, nie przesądza osiągalności. Stary BalanceScore ma inną definicję i nie jest porównywalny.
+
+| Tryb | Takty | n=1 | n≤3 | Detale z n=1 | Detale z rozstępem ≤1 | Suma B | Suma LB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Phase STD | 416 | 31 | 94 | 25 | 46 | 58937 | 53819 |
+| Phase SER | 1027 | 13 | 70 | 8 | 3 | 288137 | 262313 |
+| Hybrid STD | 416 | 38 | 108 | 28 | 47 | 63069 | 53819 |
+| Hybrid SER | 1027 | 23 | 90 | 16 | 6 | 292597 | 262313 |
+| Hybrid razem | 1443 | 61 | 198 | 44 | 53 | 355666 | 316132 |
+
+Histogram Hybrid (przedziały tylko opisowe): 1–4:279; 5–8:238; 9–12:84; 13–16:413; 17–20:214; 21–24:83; 25–28:42; 29–32:90. Przykłady: STD 993/30.3/30.3/33.3 T: [28,1], K=2, N=29. STD 1193/30.4/30.4/11.1 P/T: [2,2,32,32,32,3], K=6, N=103. SER 1193/30.4/30.4/11.1 T: STD [0,0,0,3,2,2,16,16,16,16,16,16], SER [16,16,16,3,0,0,16,16,16,3,2,0], K=12, N=207. Wyrównanie idealne jest tylko granicą, nie potwierdzonym harmonogramem.
+
+
+Surowe pliki, konfiguracja, SHA i ograniczenia: [README_M3A4.md](benchmarks/README_M3A4.md). M3A.4 zamknięty w ograniczonym zakresie, bez nowych zmian kodu; szczegółowe profilowanie po balansowaniu.
