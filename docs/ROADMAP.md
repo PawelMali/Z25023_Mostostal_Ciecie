@@ -1,3 +1,48 @@
+# Roadmap — ścieżka pakietowa P
+
+**Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
+
+| Etap | Zakres | Kryterium odbioru |
+|---|---|---|
+| P0A | Gałąź i dokumentacja | Odrębny commit dokumentacyjny; bez zmian C# |
+| P0B | Porządkowanie kodu | Jednoznaczna granica aktywnego kodu i Experimental; kompilacja, zachowanie wizualizacji oraz porównanie masek, faz, noża i liczby taktów na próbie STD/SER; odnotować znane naruszenia Dmax, nie poprawiać ich po cichu |
+| P0C | Limit przesuwu w pakietach | Każdy wydany plan ma dodatnie przesuwy <= MaxDisplacement, także przez granicę okresu; geometria dokładnie raz, niepuste maski, dokładnie jedno cięcie, poprawna pozycja noża; jawny brak planu przy niepowodzeniu |
+| P1 | ToolLoadAnalyzer | Metryki pojedynczej maski i okresu; ręcznie sprawdzalne przykłady, offset SER i bit 31 |
+| P2 | WPF + benchmark bazowy | 109 przypadków STD + 109 SER, wersja Release, pełne metryki i błędy; wspólna baza K0 po P0C |
+| P3 | Przesuwanie pakietów | Poprawa przestrzennego balansu bez zwiększania K; każdy kandydat poprawny |
+| P4 | Elastyczne pakiety | Shift/Merge/Split/Transfer/Swap/Repack wdrażane tylko w razie potrzeby; budżety dodatkowych taktów i front Pareto |
+| P5 | Konfigurowalne narzędzie | 4 moduły x 8, sześć układów SER/STD, zgodne maski, geometria, walidacja i wizualizacja; STD bez SER nadal 32 STD |
+| P6 | Porównanie sześciu układów | Wspólne przypadki, budżety, metryki i kryteria; raport niewykonalnych/nieznalezionych planów |
+| P7 | Kompromis produkcyjny | Uzgodnione wagi/limity na podstawie pomiarów i danych mechanicznych, nie z góry |
+| P8 | Kwalifikacja | Regresje, finalna kolejność PLC, czas obliczeń i kwalifikacja mechaniczna przed produkcją |
+
+## P0B — plan sprzątania (bez zmiany działania)
+
+1. Spisać zależności w Core, Optimization, MainWindow.xaml(.cs), UI, testach i .csproj. Sprawdzić wywołania z projektu nadrzędnego, jeżeli dostępny lokalnie. Zapisać próbki aktualnego zachowania przed przenoszeniem.
+2. Wydzielić aktywne wspólne typy i matematykę (PositionMath, RequiredOperation/OperationKind); przenieść eksperymentalne metody walidacji wyników solverów poza aktywną odpowiedzialność, zachowując kompatybilność. Nie wyrywać zależności bez sprawdzenia.
+3. Przenieść klasy CP-SAT, Intervals, Hybrid, MCF, FixedPhase, modele i benchmarki do jednoznacznie oznaczonego katalogu/namespace Experimental; analogicznie oddzielić ich testy. Zachować kompilowalność. Oddzielić eksperymentalne kontrolki i handlery WPF od normalnej symulacji i skanera pakietów (np. osobny panel/partial); nie mieszać zmian merytorycznych z przenoszeniem plików.
+4. Nie usuwać Google.OrTools, dopóki kompilowane eksperymenty go wymagają. Osobny projekt eksperymentalny tylko jeśli rzeczywiście upraszcza zależności i po uzgodnieniu; bez ingerencji w lokalny .slnx. Nie usuwać archiwów testów i wyników.
+5. Kompilacja Release, wybrane istniejące testy, ręczne porównanie normalnego WPF STD/SER. Potwierdzić brak zmiany zachowania, zarejestrować znane błędy Dmax. Osobny commit użytkownika.
+
+## P0C — maksymalny przesuw w generatorze pakietów
+
+- Źródło limitu: `MachineConfig.MaxDisplacement` (domyślnie 900 mm); ticki 0,01 mm. Nie hardkodować 900 w logice.
+- Rozpatrywać fazy produkcyjne modulo L + BladeWidth, po scaleniu identycznych faz i sprawdzeniu konfliktów masek. Dla posortowanych unikalnych faz wymagać 0 < d <= Dmax dla każdej różnicy oraz L + BladeWidth + pierwsza faza - ostatnia faza. Przy jednym takcie odstęp jest równy okresowi.
+- Przed zaakceptowaniem planu bazowego oraz każdego przesunięcia/połączenia pakietów sprawdzać wszystkie odstępy. Jeżeli naruszone, próbować przesunąć całe pakiety; następnie podział/ponowne pakowanie rzeczywistych operacji w brakującą fazę. Sprawdzić globalnie geometrię, maski i cięcie; przeliczyć synchronizację noża. Nie wstawiać pustych taktów ani dodatkowych otworów, nie obcinać przesuwu i nie powielać uderzeń.
+- Jeżeli metoda heurystyczna nie znalazła planu, zwrócić czytelny błąd (nie dowód niewykonalności), nie wypuszczać wadliwego harmonogramu. Rozruch osobno, nie maskować błędu zerowym przesuwem pierwszego taktu okresu.
+- Weryfikacja: ValidatePeriod, ValidateDisplacements, ValidateKnife na finalnym okresie; 900,00 i 900,01 mm, odstęp przez granicę, przypadek wymagający naprawy, STD/SER, regresja 109+109. Zachować kontrakt PLC. Raportować liczbę przypadków poprawnych oraz braków rozwiązania i maksymalny przesuw; nie deklarować ukończenia bez wyników.
+- Dolna granica K >= ceil((L + BladeWidth)/Dmax) jest tylko warunkiem koniecznym. Nie gwarantuje poprawnej geometrii ani możliwości cięcia.
+
+## Stan do wznowienia
+
+P0A zapisany niniejszym commitem. P0B do rozpoczęcia. P0C niezaimplementowany. P1–P8 zaplanowane. Nie uruchomiono nowych testów ani benchmarków w P0A.
+
+---
+
+# Archiwum ścieżki M — stan bazowy f9b53c9
+
+Poniższy zapis jest zachowany dla odtwarzalności. Dawne cele, następne etapy, polecenia i statusy odnoszą się wyłącznie do zamrożonej ścieżki M; nie obowiązują w ścieżce P. Historyczne oznaczenia P0/P1 w raportach M oznaczają odpowiednio dopuszczalność i dowód minimum, nie etapy P0/P1 nowej ścieżki.
+
 # Plan rozwoju optymalizatora
 
 **Stan na 10 grudnia 2026 r.** M0 zakończone w [1505788](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1505788dc62fc77383e609056163171e30d6216b). W repozytorium pozostaje numeracja M0–M6. Testy M1A przeszły (2/2), kod zapisano w [ba48308](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/ba48308efdce689cd9a2e5c5c6441e9819849e62). M1A zakończony. M1B zakończony w ograniczonym zakresie ([a0e297d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/a0e297d0549e8f52951386d0c838290e2e17b6ea)); M1C zakończony ([1256c57](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1256c5738af4d0c9247cc0771afc498d44a71f7e)); M1D zakończony ([2bd32d5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/2bd32d565ec5a644da81df2864d131b6ca8dab38)); M1E zakończony ([af5713a](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/af5713a03608ac59a1f5216bd04f0e2388c7d7c5)); M1F zakończony ([b40249d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/b40249d4cfe2915e352de0cc4b846ff4429189dd)); M1G i M1 zakończone ([82efb9d](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/82efb9d5f56f630b48b1cb0a511548ad42fe2ba7)); M2A zakończony ([0ecf57c](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/0ecf57c54164ec3f9a478559ef408772d9d06d7c)); M2B zakończony ([685c32e](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/685c32e037c5c60bd2e23b39f27f15945732fcd7)); M2C i M2 zakończone w zakresie benchmarku ([813a409](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/813a4098005e00ea8f134d05720d31f71ad4dc2b)); M3A.1 zakończony analitycznie, M3A.2 zakończony w uzgodnionym zakresie ([f118866](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/f1188663af978f2df021a3d6b76c63061a06964d)); M3A.3 zakończony (testy [3e562b4](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/3e562b48d3c49161e6d2a13ca0c016b8fe0711c0)); M3A.4 zakończony w ograniczonym zakresie: [bazowy Release](benchmarks/README_M3A4.md), [commit archiwum 7eb3397](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7eb339707c17f3253c4565131ff6a46c885e68e5). 436/436 P0/P1, 218/218 zgodnych K, brak przekroczeń 2 s; Hybrid maks. 235,328 ms STD i 3,682 ms SER, 157/218 przypadków bez CP-SAT. Pojedyncze serie, nie gwarancja wydajności. Kod produkcyjny bez zmian. M4A.1 zakończony: zatwierdzono B=Σ(STD_i+SER_i)² jako jedyny główny cel opcjonalnego balansu (minimalizacja wariancji przy stałym N i K). M4A.2 zakończony w zakresie implementacji i benchmarku, kod [1757073](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/175707382e9b63b251589d8e01ec6110c082718b), 5/5 Passed według użytkownika, 218/218 P0/P1, 59/218 silniejszych granic geometrycznych, 54/218 bazowych planów z dowodem globalnego optimum B. Wyniki i ograniczenia: [README_M4A2.md](benchmarks/README_M4A2.md). M4B.1 zakończony w zakresie implementacji i trzech regresji, kod [1dab317](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/1dab3170b88a756534f3ddf60a7dd91e657719e7), HEAD po merge [363c956](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/363c956ce69777a5addc1711bd49bef3ba10c9fd). Użytkownik potwierdził 3/3 Passed: B 785→421, 637→625, 386→384; optimum ustalonych faz we wszystkich, globalne w A i C. Szczegóły: [README_M4B1.md](benchmarks/README_M4B1.md). M4B.2 zakończony w zakresie pięciu testów i benchmarku, kod [31969b0](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/31969b0cd71a7790982bb27e714b7ef3ee421213). 5/5 Passed według użytkownika; 872/872 P0/P1, 436/436 par o zgodnym optimum ustalonych faz; zero timeoutów w serii 100 ms. MCF średnio 0,578 ms vs CP-SAT 6,622 ms (11,47×), maks. 2,657 ms w tej serii. 104/218 globalnych dowodów, 114/218 pozostaje bez dowodu; B 355640→350944, LB 319724. MCF wybrany jako docelowy balancer ustalonych faz, CP-SAT jako referencja; integracja dopiero M4B.5. [Raport M4B.2](benchmarks/README_M4B2.md). Następny prompt to [M4B.3](PROMPTS.md#m4b-3).

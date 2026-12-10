@@ -1,3 +1,19 @@
+# Algorytm pakietowy — aktywny kierunek
+
+**Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
+
+Aktualny generator: ProductionLogic.CalculateBalancedChunks, CalculatePassesForChunk, GeneratePassPlacements, FindPassConnections, SelectBestConnections, TryOptimizePasses, CalculateOptimalKnifePosition i GenerateProductionSteps. Obecne kojarzenie maksymalizuje liczbę połączeń; `groups.Count >= originalCycles` odrzuca poprawę bez zmniejszenia taktów. Nie zmieniać tego w P0B.
+
+P0C: dodać gwarancję cyklicznego Dmax w generatorze, w tickach; nie polegać na samym raporcie walidatora. Naprawa przez przesunięcie/rozdzielenie rzeczywistych pakietów, przeliczenie cięcia, pełna walidacja końcowa, jawny brak poprawnego wyniku. Nie stosować solvera na nowej ścieżce. Szczegółowy kontrakt w ROADMAP P0C.
+
+P3–P4: deterministyczne przeszukiwanie lokalne, od całych pakietów do selektywnego podziału i przenoszenia operacji, tylko przy uzasadnieniu z pomiarów. Ocena kandydata po grupowaniu faz i pełnej kontroli geometrii; nie zakładać, że legalny lokalny ruch automatycznie daje poprawny okres. Beam Search wyłącznie w razie potrzeby. Nie wymagać dowodu minimum taktów. Funkcja kosztu oraz metryki w TOOL_LOAD. P5: wspólne mapowanie typu stempla dla generatora, walidatora i UI, bez przeróbek zamrożonych solverów poza separacją zależności.
+
+---
+
+# Archiwum ścieżki M — stan bazowy f9b53c9
+
+Poniższy zapis jest zachowany dla odtwarzalności. Dawne cele, następne etapy, polecenia i statusy odnoszą się wyłącznie do zamrożonej ścieżki M; nie obowiązują w ścieżce P. Historyczne oznaczenia P0/P1 w raportach M oznaczają odpowiednio dopuszczalność i dowód minimum, nie etapy P0/P1 nowej ścieżki.
+
 # Model i algorytmy optymalizacji
 
 Stan: M4B.2, 2026-12-10 (M3A.1 zamknięty analitycznie; ostatnia zmiana produkcyjna M3A.2). Model matematyczny z M0 pozostaje bez zmian. Wymagania technologiczne: [MACHINE.md](MACHINE.md). Poniższy model docelowy zawiera warunki, których kod jeszcze nie implementuje.

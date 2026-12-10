@@ -1,3 +1,31 @@
+# Prompty aktywnej ścieżki P
+
+**Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
+
+## P0B — uporządkowanie projektu (następny etap)
+
+Kontynuujemy `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, baza `Seratacja-BalanceTool` (f9b53c9). Sprawdź HEAD, przeczytaj aktualne sekcje PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS i AI_WORKFLOW. Historycznych poleceń M nie wykonuj.
+
+Zaczynamy P0B: uporządkowanie projektu i wyraźne oddzielenie eksperymentalnych solverów od normalnej ścieżki pakietowej. Sprawdź aktualne drzewo, zależności klas, .csproj, WPF XAML/code-behind i testy; wskaż, co pozostaje w aktywnym kodzie, co jest współdzielone, a co przeniesiemy do Experimental. Nie zmieniaj działania algorytmu, nie usuwaj solverów, nie zmieniaj .slnx ani formatu PLC. Najpierw zaproponuj jeden konkretny krok implementacyjny i sposób porównania zachowania przed/po. Kod zmieniam sam w VS, kompaktowe formatowanie. Asystent nie zmienia C# na GitHub. Znany brak wymuszenia Dmax naprawimy osobno w P0C.
+
+## P0C — limit przesuwu
+
+Po potwierdzeniu P0B sprawdź HEAD, aktualne ścieżki i kod. Wymuś MaxDisplacement w algorytmie pakietowym, bez solverów. Uwzględnij fazy w tickach i przejście przez granicę okresu. Próbuj przesunąć lub podzielić pakiety, ale nie twórz pustych taktów/otworów. Przelicz cięcie i sprawdź finalny okres istniejącym walidatorem. Jeśli nie znaleziono planu, jawny błąd bez wydania niepoprawnej receptury. Szczegóły i kryteria odbioru: ROADMAP P0C. Kod krok po kroku, wybrane regresje i benchmark 109+109.
+
+## P1 — analizator obciążenia
+
+Po odbiorze P0C przeczytaj aktualne dokumenty i kod. Zbuduj niezależny ToolLoadAnalyzer na podstawie maski i rzeczywistych pozycji stempli (4 moduły po 8). Model względny fSTD=fSER=1, moment, środek siły, siły modułów i ich nierównomierność oraz agregaty okresu. Nie zmieniaj algorytmu planowania. Kryteria i wzory w TOOL_LOAD.
+
+## P2–P8
+
+Na początku każdego etapu sprawdzić aktualny HEAD i potwierdzony odbiór poprzednika; używać zakresu ROADMAP i metryk TOOL_LOAD. Dalsze szczegółowe prompty dopracować po rzeczywistych wynikach, nie zgadywać architektury z wyprzedzeniem.
+
+---
+
+# Archiwum ścieżki M — stan bazowy f9b53c9
+
+Poniższy zapis jest zachowany dla odtwarzalności. Dawne cele, następne etapy, polecenia i statusy odnoszą się wyłącznie do zamrożonej ścieżki M; nie obowiązują w ścieżce P. Historyczne oznaczenia P0/P1 w raportach M oznaczają odpowiednio dopuszczalność i dowód minimum, nie etapy P0/P1 nowej ścieżki.
+
 # Prompty do pracy w Visual Studio
 
 **Aktualny punkt wznowienia:** M4B.3. M4B.2 zakończony w zakresie pięciu testów i benchmarku, kod [31969b0](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/31969b0cd71a7790982bb27e714b7ef3ee421213). 5/5 Passed według użytkownika; 872/872 P0/P1, 436/436 par o zgodnym optimum ustalonych faz; zero timeoutów w serii 100 ms. MCF średnio 0,578 ms vs CP-SAT 6,622 ms (11,47×), maks. 2,657 ms w tej serii. 104/218 globalnych dowodów, 114/218 pozostaje bez dowodu; B 355640→350944, LB 319724. MCF wybrany jako docelowy balancer ustalonych faz, CP-SAT jako referencja; integracja dopiero M4B.5. [Raport M4B.2](benchmarks/README_M4B2.md). Nie wykonano osobnej regresji wymuszonego łańcucha przeprzypisań ani kontrolowanych powtórzeń/serii wielowątkowej; test konfliktu syntetyczny, timeout sprawdzony przy zerowym budżecie. Benchmark nie gwarantuje <2 s ani osiągalności LB. Metadane wskazują 58c3a5f (lokalna implementacja przed commitem 31969b0).
