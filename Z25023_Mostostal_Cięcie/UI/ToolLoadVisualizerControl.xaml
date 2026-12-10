@@ -1,0 +1,196 @@
+﻿<UserControl x:Class="Z25023_Mostostal_Cięcie.UI.ToolLoadVisualizerControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Z25023_Mostostal_Cięcie.UI"
+             xmlns:ui="clr-namespace:Z25023_Mostostal_Cięcie.UI">
+
+    <Grid Background="#F0F0F0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="5.3*" MinWidth="250"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="3*" MinWidth="250"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEWY PANEL -->
+        <DockPanel Grid.Column="0" Margin="10">
+            <TextBlock DockPanel.Dock="Top" Text="Obciążenie poszczególnych taktów"
+                       FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+            <Border DockPanel.Dock="Top" Background="White" CornerRadius="5" Padding="8" Margin="0,0,0,10">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="↓ STD" Foreground="Red" Margin="0,0,15,0"/>
+                        <TextBlock Text="↓ SER" Foreground="DarkGreen" Margin="0,0,15,0"/>
+                        <TextBlock Text="● Środek nacisku" Foreground="Blue" Margin="0,0,15,0"/>
+                        <TextBlock Text="│ Oś prasy"/>
+                    </WrapPanel>
+                    <TextBlock Text="D – nierównomierność obciążenia czterech modułów. D = 0 oznacza jednakowe obciążenie modułów."
+                   FontSize="11" Foreground="DimGray" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                    <TextBlock Text="Liczby pod stemplami oznaczają indywidualny wkład do momentu [j.s.·mm]."
+                   FontSize="11" Foreground="DimGray" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <StackPanel x:Name="StepsPanel" HorizontalAlignment="Left"/>
+            </ScrollViewer>
+        </DockPanel>
+
+        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#CCCCCC"/>
+
+        <!-- PRAWY PANEL -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="10">
+
+                <TextBlock Text="Statystyka okresu produkcyjnego"
+                           FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                <Border Background="White" CornerRadius="5" Padding="12" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Obciążenie prasy" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <StackPanel x:Name="ForceStatsPanel" Visibility="Collapsed">
+
+                            <UniformGrid Columns="3" MaxWidth="420" HorizontalAlignment="Left">
+
+                                <StackPanel Margin="0,0,15,0">
+                                    <TextBlock Text="Liczba taktów" Foreground="Gray" FontSize="11"/>
+                                    <TextBlock x:Name="CycleCountText" FontSize="28" FontWeight="Bold"/>
+                                </StackPanel>
+
+                                <StackPanel Margin="0,0,15,0">
+                                    <TextBlock Text="Aktywacje stempli" Foreground="Gray" FontSize="11"/>
+                                    <TextBlock x:Name="TotalPunchesText" FontSize="28" FontWeight="Bold"/>
+                                </StackPanel>
+
+                                <StackPanel>
+                                    <TextBlock Text="Jednostemplowe" Foreground="Gray" FontSize="11"/>
+                                    <TextBlock x:Name="SinglePunchCyclesText" FontSize="28" FontWeight="Bold"/>
+                                </StackPanel>
+
+                            </UniformGrid>
+
+                            <Separator Margin="0,10"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Wskaźnik siły -->
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Siła nacisku [j.s.]" FontSize="13" FontWeight="SemiBold"/>
+                                    <ui:RangeGaugeControl x:Name="ForceGauge"/>
+                                </StackPanel>
+
+                                <!-- Statystyki zmienności -->
+                                <StackPanel Grid.Column="1" Margin="15,0,0,0" VerticalAlignment="Center">
+
+                                    <TextBlock Text="Zmienność CV" Foreground="Gray" FontSize="11"/>
+                                    <TextBlock x:Name="ForceCVText" FontSize="19" FontWeight="SemiBold"/>
+
+                                    <TextBlock Text="Odch. std." Foreground="Gray" FontSize="11" Margin="0,16,0,0"/>
+                                    <TextBlock x:Name="ForceStdDevText" FontSize="19" FontWeight="SemiBold"/>
+
+                                </StackPanel>
+                            </Grid>
+
+                            <Separator Margin="0,10,0,0"/>
+
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Moment mimośrodowy [j.s.·mm]" FontSize="14" FontWeight="Bold"/>
+                        <Viewbox Stretch="Uniform" Margin="0,10,0,0">
+                            <Canvas x:Name="MomentCanvas" Width="600" Height="240"/>
+                        </Viewbox>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="5" Padding="12" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Moment i mimośród" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <StackPanel x:Name="MomentStatsPanel" Visibility="Collapsed">
+
+                            <TextBlock Text="Moment mimośrodowy [j.s.·mm]" FontSize="13" FontWeight="SemiBold"/>
+                            <ui:RangeGaugeControl x:Name="MomentGauge"/>
+
+                            <Separator Margin="0,10"/>
+
+                            <TextBlock Text="Mimośród [mm]" FontSize="13" FontWeight="SemiBold"/>
+                            <ui:RangeGaugeControl x:Name="EccentricityGauge"/>
+
+                            <Separator Margin="0,10,0,0"/>
+
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="5" Padding="12" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Obciążenie modułów" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <StackPanel x:Name="ModuleStatsPanel" Visibility="Collapsed">
+
+                            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxWidth="420">
+                                <Canvas x:Name="ModuleCanvas" Width="360" Height="220"/>
+                            </Viewbox>
+
+                            <TextBlock Text="Wykorzystanie dostępnych stempli w pełnym okresie"
+                       FontSize="11" Foreground="Gray" TextWrapping="Wrap" TextAlignment="Center"/>
+
+                            <Separator Margin="0,10"/>
+
+                            <TextBlock Text="Nierównomierność modułów (D)" FontSize="13" FontWeight="SemiBold"/>
+                            <ui:RangeGaugeControl x:Name="ModuleImbalanceGauge"/>
+
+                            <Separator Margin="0,10"/>
+
+                            <TextBlock Text="Względna koncentracja obciążenia" FontSize="13" FontWeight="SemiBold"/>
+
+                            <TextBlock x:Name="RelativeImbalanceText" FontSize="24" FontWeight="Bold"
+                       Foreground="#005A9E" Margin="0,5"/>
+
+                            <ProgressBar x:Name="RelativeImbalanceBar" Minimum="0" Maximum="0.75"
+                         Height="12" Foreground="LightSteelBlue" Background="Gainsboro"/>
+
+                            <UniformGrid Columns="4" Margin="0,3,0,8">
+                                <TextBlock Text="0%" Foreground="Gray" FontSize="10" HorizontalAlignment="Left"/>
+                                <TextBlock Text="25%" Foreground="Gray" FontSize="10" HorizontalAlignment="Right"/>
+                                <TextBlock Text="50%" Foreground="Gray" FontSize="10" HorizontalAlignment="Right"/>
+                                <TextBlock Text="75%" Foreground="Gray" FontSize="10" HorizontalAlignment="Right"/>
+                            </UniformGrid>
+
+                            <TextBlock Text="0% – równomierne obciążenie modułów. 75% – obciążenie skoncentrowane w jednym module."
+                       FontSize="11" Foreground="Gray" TextWrapping="Wrap"/>
+
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Siła kolejnych taktów [j.s.]" FontSize="14" FontWeight="Bold"/>
+                        <Viewbox Stretch="Uniform" Margin="0,10,0,0">
+                            <Canvas x:Name="ForceCanvas" Width="600" Height="240"/>
+                        </Viewbox>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5">
+                            <TextBlock Text="■ STD" Foreground="Red" Margin="5"/>
+                            <TextBlock Text="■ SER" Foreground="LimeGreen" Margin="5"/>
+                            <TextBlock Text="— Średnia" Foreground="DarkBlue" Margin="5"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Model względny – jednostkowa siła stempla, bez siły gilotyny."
+                           Foreground="Gray" TextWrapping="Wrap" FontSize="11"/>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -218,7 +218,11 @@
                 <TabItem Header="Wizualizacja Detalu (CAD)">
                     <ui:DetailVisualizerControl x:Name="CadVisualizer" />
                 </TabItem>
-                
+
+                <TabItem Header="Obciążenie narzędzia">
+                    <ui:ToolLoadVisualizerControl x:Name="LoadVisualizer"/>
+                </TabItem>
+
             </TabControl>
         </Grid>
         </Grid>

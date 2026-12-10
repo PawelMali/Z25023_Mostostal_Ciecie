@@ -39,7 +39,9 @@ public class PackageBenchmarkTests
         // Zapis konfiguracji i środowiska benchmarku.
         var metadata = new
         {
-            ReportSchemaVersion = 2,
+            ReportSchemaVersion = 3,
+            ForceModel = "UnitPunchForce",
+            IncludeKnifeForce = false,
             StartedAt = startedAt,
             BenchmarkMode = "Packages",
             Mode = mode,

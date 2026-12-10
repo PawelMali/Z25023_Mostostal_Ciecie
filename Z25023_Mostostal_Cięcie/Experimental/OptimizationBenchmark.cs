@@ -404,6 +404,7 @@ public class OptimizationBenchmark
     {
         var logic = new ProductionLogic(_machine);
         var validator = new ProductionValidator(_machine);
+        var analyzer = new ToolLoadAnalyzer(_machine);
         var testCases = BuildTestCases();
 
         int passed = 0;
@@ -419,12 +420,25 @@ public class OptimizationBenchmark
             writer.Flush();
         }
 
+        string[] loadHeaders =
+        [
+            "MinForce", "MaxForce", "MeanForce", "ForceStdDev", "ForceCV",
+            "MaxAbsMoment", "RmsMoment", "MeanAbsEccentricity", "MaxAbsEccentricity",
+            "Module1Load", "Module2Load", "Module3Load", "Module4Load",
+            "MeanModuleImbalance", "MaxModuleImbalance", "MeanRelativeModuleImbalance",
+            "SinglePunchCycles", "ToolLayout",
+            "PunchMasksHex", "PhaseTicks", "DisplacementTicks", "CutFlags"
+        ];
+
         WriteRow(
+        [
             "Length", "MarginLeft", "MarginRight", "Pitch", "Type",
             "Cycles", "CombinedCycles", "Operations", "StandardOperations", "SerrationOperations",
             "KnifePosition", "StandardChunks", "MinDisplacement", "MaxDisplacement",
             "GeometryOK", "DisplacementsOK", "KnifeOK", "PlanningMs", "Status", "Errors",
-            "SerrationEnabled", "StandardLoads", "SerrationLoads", "TotalLoads", "TotalLoadBalanceScore");
+            "SerrationEnabled", "StandardLoads", "SerrationLoads", "TotalLoads", "TotalLoadBalanceScore",
+            .. loadHeaders
+        ]);
 
         foreach (var detail in testCases)
         {
@@ -474,6 +488,31 @@ public class OptimizationBenchmark
 
                 var errors = geometryErrors.Concat(displacementErrors).Concat(knifeErrors).ToList();
 
+                object?[] loadValues = new object?[loadHeaders.Length];
+
+                if (isValid)
+                {
+                    var period = analyzer.AnalyzePeriod(steps);
+
+                    long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+                    string toolLayout = string.Join("-", Enumerable.Range(0, 4)
+                        .Select(module => _machine.IsSerrationPunch(module * 8) ? "SER" : "STD"));
+
+                    loadValues =
+                    [
+                        period.MinForce, period.MaxForce, period.MeanForce, period.ForceStdDev, period.ForceCV,
+                        period.MaxAbsMoment, period.RmsMoment, period.MeanAbsEccentricity, period.MaxAbsEccentricity,
+                        period.ModuleLoads[0], period.ModuleLoads[1], period.ModuleLoads[2], period.ModuleLoads[3],
+                        period.MeanModuleImbalance, period.MaxModuleImbalance, period.MeanRelativeModuleImbalance,
+                        period.SinglePunchCycles, toolLayout,
+                        string.Join(",", steps.Select(s => s.PunchesMask.ToString("X8"))),
+                        string.Join(",", steps.Select(s => PositionMath.PositiveModulo(PositionMath.ToTicks(s.Delta), periodTicks))),
+                        string.Join(",", steps.Select(s => PositionMath.ToTicks(s.StepDisplacement))),
+                        string.Join(",", steps.Select(s => s.IsCutActive ? 1 : 0))
+                    ];
+                }
+
                 if (isValid)
                     passed++;
                 else
@@ -481,6 +520,7 @@ public class OptimizationBenchmark
 
                 // 5. Zapis wyniku.
                 WriteRow(
+                [
                     detail.Length, detail.MarginLeft, detail.MarginRight, detail.HolePitch, detail.Type,
                     steps.Count, combinedCycles, standardCount + serrationCount, standardCount, serrationCount,
                     steps[0].CutTargetX, optimalChunks,
@@ -488,7 +528,9 @@ public class OptimizationBenchmark
                     geometryOK, displacementsOK, knifeOK, watch.Elapsed.TotalMilliseconds,
                     isValid ? "OK" : "VALIDATION_ERROR", string.Join(" | ", errors),
                     _machine.EnableSerration, string.Join(",", standardLoads), string.Join(",", serrationLoads),
-                    string.Join(",", totalLoads), balanceScore);
+                    string.Join(",", totalLoads), balanceScore,
+                    .. loadValues
+                ]);
             }
             catch (Exception ex)
             {
@@ -496,12 +538,15 @@ public class OptimizationBenchmark
                 failed++;
 
                 WriteRow(
+                [
                     detail.Length, detail.MarginLeft, detail.MarginRight, detail.HolePitch, detail.Type,
                     null, null, null, null, null,
                     null, null, null, null,
                     null, null, null,
                     watch.Elapsed.TotalMilliseconds, "ERROR", ex.Message,
-                    _machine.EnableSerration, null, null, null, null);
+                    _machine.EnableSerration, null, null, null, null,
+                    .. new object?[loadHeaders.Length]
+                ]);
             }
         }
 

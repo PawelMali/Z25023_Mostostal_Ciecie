@@ -106,7 +106,8 @@ namespace Z25023_Mostostal_Cięcie
                 LoopSequenceDataGrid.ItemsSource = null;
                 VisualizationItemsControl.ItemsSource = null;
                 VisualizationItemsControl.Items.Clear();
-                CadVisualizer.DrawingCanvas.Children.Clear(); 
+                CadVisualizer.DrawingCanvas.Children.Clear();
+                LoadVisualizer.Clear();
 
                 // 1. Bezpieczne parsowanie parametrów wejściowych (wymuszamy kropkę jako separator dziesiętny)
                 var culture = new CultureInfo("pl-PL");
@@ -294,6 +295,8 @@ namespace Z25023_Mostostal_Cięcie
                 {
                     throw new InvalidOperationException("Nie znaleziono pełnego okresu produkcyjnego.");
                 }
+
+                LoadVisualizer.RenderPeriod(steadyStateSteps, machineConfig);
 
                 // Generowanie widoku dla Zgeneralizowanej Pętli
                 if (steadyStateSteps != null)
@@ -489,6 +492,8 @@ namespace Z25023_Mostostal_Cięcie
             {
                 CadVisualizer.DrawingCanvas.Children.Clear();
             }
+
+            LoadVisualizer.Clear();
 
             // Wywołujemy standardowe zamknięcie WPF
             base.OnClosed(e);
