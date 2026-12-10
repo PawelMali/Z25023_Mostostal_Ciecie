@@ -23,4 +23,4 @@ Użytkownik potwierdził 3/3 Passed lokalnie. Testy odtwarzają archiwalne fazy 
 
 Uzgodniono 100 ms miękkiego budżetu pojedynczego MCF (LB, graf, solve, odtworzenie i walidacja); brak udostępnionego limitu/anulowania natywnego Solve() w C# v9.15. Trzy regresje używają PositiveInfinity, nie potwierdzają wydajności ani fallbacku. Osobne testy konfliktów slotu, niepustości, łańcuchów, wrap, mała enumeracja, ścieżka LB i timeout/fallback oraz porównanie CP-SAT z identycznym B i 218 przypadków pozostają M4B.2. Cel <2 s całości niezweryfikowany dla balansu.
 
-Następny etap M4B.2, potem M4B.3 tylko jeśli potrzebna dalsza poprawa.
+M4B.2 zakończony w zakresie testów i benchmarku: [README_M4B2.md](README_M4B2.md). M4B.3 jest uzasadniony zmierzoną pozostałą luką.
