@@ -404,7 +404,6 @@ public class OptimizationBenchmark
     {
         var logic = new ProductionLogic(_machine);
         var validator = new ProductionValidator(_machine);
-
         var testCases = BuildTestCases();
 
         int passed = 0;
@@ -421,26 +420,11 @@ public class OptimizationBenchmark
         }
 
         WriteRow(
-            "Length",
-            "MarginLeft",
-            "MarginRight",
-            "Pitch",
-            "Type",
-            "Cycles",
-            "CombinedCycles",
-            "Operations",
-            "StandardOperations",
-            "SerrationOperations",
-            "KnifePosition",
-            "StandardChunks",
-            "MinDisplacement",
-            "MaxDisplacement",
-            "GeometryOK",
-            "DisplacementsOK",
-            "KnifeOK",
-            "PlanningMs",
-            "Status",
-            "Errors");
+            "Length", "MarginLeft", "MarginRight", "Pitch", "Type",
+            "Cycles", "CombinedCycles", "Operations", "StandardOperations", "SerrationOperations",
+            "KnifePosition", "StandardChunks", "MinDisplacement", "MaxDisplacement",
+            "GeometryOK", "DisplacementsOK", "KnifeOK", "PlanningMs", "Status", "Errors",
+            "SerrationEnabled", "StandardLoads", "SerrationLoads", "TotalLoads", "TotalLoadBalanceScore");
 
         foreach (var detail in testCases)
         {
@@ -450,24 +434,16 @@ public class OptimizationBenchmark
             {
                 // 1. Uruchomienie algorytmu bazowego.
                 double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int optimalChunks);
-
                 var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, optimalChunks, optimizePackages);
 
                 // 2. Wyznaczenie okresu produkcyjnego.
                 var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
 
                 if (cutIndices.Count < 2)
-                {
                     throw new InvalidOperationException("Brak pełnego okresu produkcyjnego.");
-                }
 
-                int startIndex = cutIndices.Count >= 3
-                    ? cutIndices[1] + 1
-                    : cutIndices[0] + 1;
-
-                int endIndex = cutIndices.Count >= 3
-                    ? cutIndices[2]
-                    : cutIndices[1];
+                int startIndex = cutIndices.Count >= 3 ? cutIndices[1] + 1 : cutIndices[0] + 1;
+                int endIndex = cutIndices.Count >= 3 ? cutIndices[2] : cutIndices[1];
 
                 var steps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
 
@@ -475,23 +451,24 @@ public class OptimizationBenchmark
 
                 // 3. Niezależna walidacja.
                 var geometryErrors = validator.ValidatePeriod(detail, steps);
-
                 var displacementErrors = validator.ValidateDisplacements(detail, steps);
-
                 var knifeErrors = validator.ValidateKnife(detail, steps);
 
                 bool geometryOK = geometryErrors.Count == 0;
                 bool displacementsOK = displacementErrors.Count == 0;
                 bool knifeOK = knifeErrors.Count == 0;
-
                 bool isValid = geometryOK && displacementsOK && knifeOK;
 
                 // 4. Statystyki wykorzystania stempli.
                 uint serrationMask = logic.GetSerrationZoneMask();
 
-                int serrationCount = steps.Sum(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & serrationMask));
+                var standardLoads = steps.Select(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & ~serrationMask)).ToArray();
+                var serrationLoads = steps.Select(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & serrationMask)).ToArray();
+                var totalLoads = steps.Select(s => System.Numerics.BitOperations.PopCount(s.PunchesMask)).ToArray();
 
-                int standardCount = steps.Sum(s => System.Numerics.BitOperations.PopCount(s.PunchesMask & ~serrationMask));
+                int standardCount = standardLoads.Sum();
+                int serrationCount = serrationLoads.Sum();
+                int balanceScore = totalLoads.Sum(load => load * load);
 
                 int combinedCycles = steps.Count(s => (s.PunchesMask & serrationMask) != 0 && (s.PunchesMask & ~serrationMask) != 0);
 
@@ -504,26 +481,14 @@ public class OptimizationBenchmark
 
                 // 5. Zapis wyniku.
                 WriteRow(
-                    detail.Length,
-                    detail.MarginLeft,
-                    detail.MarginRight,
-                    detail.HolePitch,
-                    detail.Type,
-                    steps.Count,
-                    combinedCycles,
-                    standardCount + serrationCount,
-                    standardCount,
-                    serrationCount,
-                    steps[0].CutTargetX,
-                    optimalChunks,
-                    steps.Min(s => s.StepDisplacement),
-                    steps.Max(s => s.StepDisplacement),
-                    geometryOK,
-                    displacementsOK,
-                    knifeOK,
-                    watch.Elapsed.TotalMilliseconds,
-                    isValid ? "OK" : "VALIDATION_ERROR",
-                    string.Join(" | ", errors));
+                    detail.Length, detail.MarginLeft, detail.MarginRight, detail.HolePitch, detail.Type,
+                    steps.Count, combinedCycles, standardCount + serrationCount, standardCount, serrationCount,
+                    steps[0].CutTargetX, optimalChunks,
+                    steps.Min(s => s.StepDisplacement), steps.Max(s => s.StepDisplacement),
+                    geometryOK, displacementsOK, knifeOK, watch.Elapsed.TotalMilliseconds,
+                    isValid ? "OK" : "VALIDATION_ERROR", string.Join(" | ", errors),
+                    _machine.EnableSerration, string.Join(",", standardLoads), string.Join(",", serrationLoads),
+                    string.Join(",", totalLoads), balanceScore);
             }
             catch (Exception ex)
             {
@@ -531,17 +496,12 @@ public class OptimizationBenchmark
                 failed++;
 
                 WriteRow(
-                    detail.Length,
-                    detail.MarginLeft,
-                    detail.MarginRight,
-                    detail.HolePitch,
-                    detail.Type,
+                    detail.Length, detail.MarginLeft, detail.MarginRight, detail.HolePitch, detail.Type,
                     null, null, null, null, null,
                     null, null, null, null,
                     null, null, null,
-                    watch.Elapsed.TotalMilliseconds,
-                    "ERROR",
-                    ex.Message);
+                    watch.Elapsed.TotalMilliseconds, "ERROR", ex.Message,
+                    _machine.EnableSerration, null, null, null, null);
             }
         }
 
