@@ -2,7 +2,9 @@
 
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
-Aktualny generator: ProductionLogic.CalculateBalancedChunks, CalculatePassesForChunk, GeneratePassPlacements, FindPassConnections, SelectBestConnections, TryOptimizePasses, CalculateOptimalKnifePosition i GenerateProductionSteps. Obecne kojarzenie maksymalizuje liczbę połączeń; `groups.Count >= originalCycles` odrzuca poprawę bez zmniejszenia taktów. Nie zmieniać tego w P0B.
+Aktualny generator: ProductionLogic.CalculateBalancedChunks, CalculatePassesForChunk, GeneratePassPlacements, FindPassConnections, SelectBestConnections, TryOptimizePasses, CalculateOptimalKnifePosition i GenerateProductionSteps. Obecne kojarzenie maksymalizuje liczbę połączeń; `groups.Count >= originalCycles` odrzuca poprawę bez zmniejszenia taktów. W P0B nie zmieniono tej logiki.
+
+Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i ProductionValidator (ValidatePeriod, ValidateDisplacements, ValidateKnife). Experimental: solvery, modele, OptimizationResultValidator delegujący walidację do Core, OptimizationBenchmark. MainWindow.Experimental.cs wydziela handler, a XAML zawiera rozwijaną sekcję eksperymentalną. Google.OrTools pozostaje w tym samym projekcie. Testy rozdzielone na Core i Experimental; PackageBenchmarkTests.cs zachował namespace Tests.Optimization. Normalny WPF nadal używa optimizePackages:true, skaner legacy bez tej opcji. ProductionLogic zmienił jedynie import; Dmax nadal nie jest wymuszany.
 
 P0C: dodać gwarancję cyklicznego Dmax w generatorze, w tickach; nie polegać na samym raporcie walidatora. Naprawa przez przesunięcie/rozdzielenie rzeczywistych pakietów, przeliczenie cięcia, pełna walidacja końcowa, jawny brak poprawnego wyniku. Nie stosować solvera na nowej ścieżce. Szczegółowy kontrakt w ROADMAP P0C.
 

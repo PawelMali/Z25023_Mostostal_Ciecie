@@ -2,15 +2,15 @@
 
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
-## P0B — uporządkowanie projektu (następny etap)
+## P0B — uporządkowanie projektu (zakończony organizacyjnie; prompt historyczny)
 
 Kontynuujemy `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, baza `Seratacja-BalanceTool` (f9b53c9). Sprawdź HEAD, przeczytaj aktualne sekcje PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS i AI_WORKFLOW. Historycznych poleceń M nie wykonuj.
 
 Zaczynamy P0B: uporządkowanie projektu i wyraźne oddzielenie eksperymentalnych solverów od normalnej ścieżki pakietowej. Sprawdź aktualne drzewo, zależności klas, .csproj, WPF XAML/code-behind i testy; wskaż, co pozostaje w aktywnym kodzie, co jest współdzielone, a co przeniesiemy do Experimental. Nie zmieniaj działania algorytmu, nie usuwaj solverów, nie zmieniaj .slnx ani formatu PLC. Najpierw zaproponuj jeden konkretny krok implementacyjny i sposób porównania zachowania przed/po. Kod zmieniam sam w VS, kompaktowe formatowanie. Asystent nie zmienia C# na GitHub. Znany brak wymuszenia Dmax naprawimy osobno w P0C.
 
-## P0C — limit przesuwu
+## P0C — limit przesuwu (następny etap)
 
-Po potwierdzeniu P0B sprawdź HEAD, aktualne ścieżki i kod. Wymuś MaxDisplacement w algorytmie pakietowym, bez solverów. Uwzględnij fazy w tickach i przejście przez granicę okresu. Próbuj przesunąć lub podzielić pakiety, ale nie twórz pustych taktów/otworów. Przelicz cięcie i sprawdź finalny okres istniejącym walidatorem. Jeśli nie znaleziono planu, jawny błąd bez wydania niepoprawnej receptury. Szczegóły i kryteria odbioru: ROADMAP P0C. Kod krok po kroku, wybrane regresje i benchmark 109+109.
+Repozytorium `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, baza `Seratacja-BalanceTool`. Kod po P0B: 7fafd98. Sprawdź HEAD, przeczytaj aktywne części PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS i AI_WORKFLOW. Core i Experimental są odseparowane organizacyjnie. Nie kontynuuj M4B.3. Najpierw odczytaj ProductionLogic, MachineConfig, ProductionValidator, WPF oraz RunBaseline i PackageBenchmarkTests. Ustal bazowe naruszenia Dmax na aktualnym kodzie; nie zakładaj ukończonej regresji P0B. Kod zmieniam sam w VS, krok po kroku, kompaktowe C#. Nie zmieniaj .slnx ani formatu PLC. Wymuś MaxDisplacement w algorytmie pakietowym, bez solverów. Uwzględnij fazy w tickach i przejście przez granicę okresu. Próbuj przesunąć lub podzielić pakiety, ale nie twórz pustych taktów/otworów. Przelicz cięcie i sprawdź finalny okres istniejącym walidatorem. Jeśli nie znaleziono planu, jawny błąd bez wydania niepoprawnej receptury. Szczegóły i kryteria odbioru: ROADMAP P0C. Kod krok po kroku, wybrane regresje i benchmark 109+109.
 
 ## P1 — analizator obciążenia
 

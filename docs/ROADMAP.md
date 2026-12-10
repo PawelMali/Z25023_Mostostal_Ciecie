@@ -24,6 +24,12 @@
 4. Nie usuwać Google.OrTools, dopóki kompilowane eksperymenty go wymagają. Osobny projekt eksperymentalny tylko jeśli rzeczywiście upraszcza zależności i po uzgodnieniu; bez ingerencji w lokalny .slnx. Nie usuwać archiwów testów i wyników.
 5. Kompilacja Release, wybrane istniejące testy, ręczne porównanie normalnego WPF STD/SER. Potwierdzić brak zmiany zachowania, zarejestrować znane błędy Dmax. Osobny commit użytkownika.
 
+## Odbiór P0B — 2026-12-10
+
+P0B: reorganizacja zakończona w [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). Według listy kontrolnej użytkownika potwierdzono kompilację Release, testy Core, symulacje STD i SER. Nie potwierdzono skanera pakietowego ani benchmarku eksperymentalnego; brak wyników porównania masek, faz, noża i K przed/po oraz liczby Passed. Odbiór organizacyjny; weryfikację różnicową uzupełnić w P0C. Asystent sprawdził drzewo, różnice i wybrane pliki, nie uruchamiał kompilacji.
+
+Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i ProductionValidator (ValidatePeriod, ValidateDisplacements, ValidateKnife). Experimental: solvery, modele, OptimizationResultValidator delegujący walidację do Core, OptimizationBenchmark. MainWindow.Experimental.cs wydziela handler, a XAML zawiera rozwijaną sekcję eksperymentalną. Google.OrTools pozostaje w tym samym projekcie. Testy rozdzielone na Core i Experimental; PackageBenchmarkTests.cs zachował namespace Tests.Optimization. Normalny WPF nadal używa optimizePackages:true, skaner legacy bez tej opcji. ProductionLogic zmienił jedynie import; Dmax nadal nie jest wymuszany.
+
 ## P0C — maksymalny przesuw w generatorze pakietów
 
 - Źródło limitu: `MachineConfig.MaxDisplacement` (domyślnie 900 mm); ticki 0,01 mm. Nie hardkodować 900 w logice.
@@ -35,7 +41,7 @@
 
 ## Stan do wznowienia
 
-P0A zapisany niniejszym commitem. P0B do rozpoczęcia. P0C niezaimplementowany. P1–P8 zaplanowane. Nie uruchomiono nowych testów ani benchmarków w P0A.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). **P0C do rozpoczęcia**; P1–P8 zaplanowane. Uzupełnić weryfikację różnicową w P0C.
 
 ---
 

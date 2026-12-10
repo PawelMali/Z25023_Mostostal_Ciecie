@@ -8,13 +8,17 @@ Priorytet: ograniczenie mechanicznego mimośrodu i koncentracji nacisku oraz ró
 
 Punkt wyjścia: normalna wizualizacja WPF wywołuje `CalculateOptimalKnifePosition` i `GenerateProductionSteps(..., optimizePackages: true)` z `Core/ProductionLogic.cs`. Algorytm pakietowy nie gwarantuje obecnie MaxDisplacement; istniejący `ProductionValidator.ValidateDisplacements` wykrywa naruszenia. Nie używać wyników niespełniających ograniczeń jako gotowej receptury.
 
-P0A: dokumentacja i gałąź utworzone, brak zmian C#, brak nowych pomiarów. Następny etap **P0B — uporządkowanie projektu**, potem P0C — wymuszenie cyklicznego limitu przesuwu.
+P0B: reorganizacja zakończona w [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). Według listy kontrolnej użytkownika potwierdzono kompilację Release, testy Core, symulacje STD i SER. Nie potwierdzono skanera pakietowego ani benchmarku eksperymentalnego; brak wyników porównania masek, faz, noża i K przed/po oraz liczby Passed. Odbiór organizacyjny; weryfikację różnicową uzupełnić w P0C. Asystent sprawdził drzewo, różnice i wybrane pliki, nie uruchamiał kompilacji.
+
+Następny etap **P0C — wymuszenie cyklicznego limitu przesuwu**.
 
 ## Rozdzielenie odpowiedzialności
 
 - Aktywne: MachineConfig, DetailConfig, ProductionLogic, ProductionValidator, SimulationStep, GeneralizedStep, geometria tickowa PositionMath, RequiredOperation/OperationKind, normalna wizualizacja WPF i testy/benchmark pakietów.
-- Eksperymentalne: dotychczasowe CP-SAT, algorytmy łukowe, Hybrid, fixed-phase, MCF, ich modele i benchmarki/testy. Zachować historię i odtwarzalność; nie rozwijać w ścieżce P. Dokładne granice zależności ustalić w P0B przed przenoszeniem.
+- Eksperymentalne: dotychczasowe CP-SAT, algorytmy łukowe, Hybrid, fixed-phase, MCF, ich modele i benchmarki/testy. Zachować historię i odtwarzalność; nie rozwijać w ścieżce P. Granica kodu wydzielona w P0B.
 - Użytkownik samodzielnie zmienia kod w Visual Studio; asystent na polecenie aktualizuje Markdown. Nie zmieniać .slnx ani formatu PLC.
+
+Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i ProductionValidator (ValidatePeriod, ValidateDisplacements, ValidateKnife). Experimental: solvery, modele, OptimizationResultValidator delegujący walidację do Core, OptimizationBenchmark. MainWindow.Experimental.cs wydziela handler, a XAML zawiera rozwijaną sekcję eksperymentalną. Google.OrTools pozostaje w tym samym projekcie. Testy rozdzielone na Core i Experimental; PackageBenchmarkTests.cs zachował namespace Tests.Optimization. Normalny WPF nadal używa optimizePackages:true, skaner legacy bez tej opcji. ProductionLogic zmienił jedynie import; Dmax nadal nie jest wymuszany.
 
 Dokumenty obowiązujące: [ROADMAP.md](ROADMAP.md), [TOOL_LOAD.md](TOOL_LOAD.md), [MACHINE.md](MACHINE.md), [OPTIMIZATION.md](OPTIMIZATION.md), [BENCHMARKS.md](BENCHMARKS.md), [AI_WORKFLOW.md](AI_WORKFLOW.md), [PROMPTS.md](PROMPTS.md).
 

@@ -119,3 +119,7 @@ Fizycznie narzędzie składa się z czterech modułów po osiem stempli: indeksy
 Aktualny generator pakietowy nie wymusza MaxDisplacement; walidator już sprawdza limit. P0C ma wymuszać go także w generatorze, w tym od ostatniego do pierwszego taktu kolejnego okresu. Zakaz pustych taktów, nadmiarowych otworów, powtórzeń i samodzielnego cięcia pozostaje. W razie braku znalezionego poprawnego planu nie wydawać receptury. Nie zmieniać rozruchu PLC.
 
 Model sił względnych i plan badań: [TOOL_LOAD.md](TOOL_LOAD.md). Bez charakterystyki sił STD/SER, wpływu gilotyny, rozkładu reakcji i dopuszczalnego obciążenia mimośrodowego konkretnej prasy nie można wyznaczyć bezpiecznych limitów mechanicznych. Nie traktować modelu jednostkowego jako potwierdzenia bezpieczeństwa.
+
+## Stan implementacji po P0B — 2026-12-10
+
+Kod: [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). PositionMath i RequiredOperation są w Core, walidacja wyników solverów w Experimental/OptimizationResultValidator. Wcześniejsze ścieżki Optimization i ProductionValidator.ValidateResult w opisach M dotyczą historii. ProductionValidator zachowuje ValidatePeriod, ValidateDisplacements i ValidateKnife. Parametry i wymagania technologiczne bez zmian. Generator pakietowy nadal nie wymusza MaxDisplacement; to zadanie P0C. Bez zmian fizycznego układu i formatu PLC.

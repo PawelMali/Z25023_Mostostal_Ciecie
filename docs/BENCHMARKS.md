@@ -10,6 +10,12 @@ Metryki: ToolLayout, CycleCount, CycleCountIncrease, MeanForce, MinForce, MaxFor
 
 P0A: nie uruchomiono nowych benchmarków ani testów. Historyczne CSV/JSON pozostają bez zmian.
 
+## Stan po P0B
+
+P0B: reorganizacja zakończona w [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). Według listy kontrolnej użytkownika potwierdzono kompilację Release, testy Core, symulacje STD i SER. Nie potwierdzono skanera pakietowego ani benchmarku eksperymentalnego; brak wyników porównania masek, faz, noża i K przed/po oraz liczby Passed. Odbiór organizacyjny; weryfikację różnicową uzupełnić w P0C. Asystent sprawdził drzewo, różnice i wybrane pliki, nie uruchamiał kompilacji.
+
+W [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3) dostępny jest również Experimental/OptimizationBenchmark.RunBaseline(reportPath, optimizePackages: true) oraz Experimental/PackageBenchmarkTests.cs w projekcie testowym. Test wymaga Release i zapisuje osobne CSV/JSON schema 2 dla STD/SER; RunBaseline wybiera okres pomiędzy cięciami i raportuje geometrię, przesuwy, cięcie, K, liczby stempli, B, czas oraz statusy. Assert sprawdza istnienie raportu, nie poprawność wszystkich wierszy. Brak pełnych masek/faz i metryk przestrzennych. W P0C wykorzystać benchmark 109+109, przeanalizować statusy CSV, poprawić pozostały namespace testu i oddzielić benchmark pakietów od eksperymentów w niezbędnym zakresie. Brak nowych wyników dla tego HEAD.
+
 ---
 
 # Archiwum ścieżki M — stan bazowy f9b53c9
