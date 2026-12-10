@@ -14,7 +14,24 @@ P0A: nie uruchomiono nowych benchmarków ani testów. Historyczne CSV/JSON pozos
 
 P0B: reorganizacja zakończona w [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). Według listy kontrolnej użytkownika potwierdzono kompilację Release, testy Core, symulacje STD i SER. Nie potwierdzono skanera pakietowego ani benchmarku eksperymentalnego; brak wyników porównania masek, faz, noża i K przed/po oraz liczby Passed. Odbiór organizacyjny; weryfikację różnicową uzupełnić w P0C. Asystent sprawdził drzewo, różnice i wybrane pliki, nie uruchamiał kompilacji.
 
-W [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3) dostępny jest również Experimental/OptimizationBenchmark.RunBaseline(reportPath, optimizePackages: true) oraz Experimental/PackageBenchmarkTests.cs w projekcie testowym. Test wymaga Release i zapisuje osobne CSV/JSON schema 2 dla STD/SER; RunBaseline wybiera okres pomiędzy cięciami i raportuje geometrię, przesuwy, cięcie, K, liczby stempli, B, czas oraz statusy. Assert sprawdza istnienie raportu, nie poprawność wszystkich wierszy. Brak pełnych masek/faz i metryk przestrzennych. W P0C wykorzystać benchmark 109+109, przeanalizować statusy CSV, poprawić pozostały namespace testu i oddzielić benchmark pakietów od eksperymentów w niezbędnym zakresie. Brak nowych wyników dla tego HEAD.
+W [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3) dostępny jest również Experimental/OptimizationBenchmark.RunBaseline(reportPath, optimizePackages: true) oraz Experimental/PackageBenchmarkTests.cs w projekcie testowym. Test wymaga Release i zapisuje osobne CSV/JSON schema 2 dla STD/SER; RunBaseline wybiera okres pomiędzy cięciami i raportuje geometrię, przesuwy, cięcie, K, liczby stempli, B, czas oraz statusy. Assert sprawdza istnienie raportu, nie poprawność wszystkich wierszy. Brak pełnych masek/faz i metryk przestrzennych. W P0C wykorzystano benchmark 109+109, przeanalizowano CSV i poprawiono namespace testu. RunBaseline nadal znajduje się w Experimental; ewentualne wydzielenie aktywnego benchmarku w P2.
+
+## P0C — wyniki 2026-12-10
+
+P0C zakończony w uzgodnionym zakresie, kod [d870099](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/d8700991184afb841cda0e79cc6e3543f64b3a5c). W benchmarku Release (OptimizePackages=true, limit 900 mm) 109/109 STD i 109/109 SER poprawnych okresów; zero błędów geometrii, przesuwu i cięcia. STD: 33 naruszenia usunięte, maksymalny przesuw 1043,60 → 889,00 mm, suma taktów 415 → 488. SER: 508,00 mm i 1124 takty bez zmian. Wyniki lokalne przed commitem kodu, metadane b3e69f8. Asystent ponownie przeliczył przekazane CSV i sprawdził zmiany kodu na GitHub. Liczby Passed testów jednostkowych i osobne wyniki ręcznej symulacji nie zostały przekazane. Nie przeprowadzono kompilacji przez asystenta.
+
+| Tryb / seria | OK/109 | Błędy przesuwu | Suma K | Maks. D [mm] | Średni maks. D [mm] | Śr. PlanningMs | Mediana | Maks. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| STD bazowy | 76 | 33 | 415 | 1043,60 | 727,75 | 0,208 | 0,032 | 13,920 |
+| STD P0C.2 | 109 | 0 | 488 | 889,00 | 582,13 | 0,274 | 0,044 | 20,447 |
+| STD końcowy | 109 | 0 | 488 | 889,00 | 582,13 | 0,397 | 0,060 | 28,262 |
+| SER bazowy | 109 | 0 | 1124 | 508,00 | 409,22 | 0,521 | 0,227 | 20,031 |
+| SER P0C.2 | 109 | 0 | 1124 | 508,00 | 409,22 | 0,460 | 0,210 | 16,707 |
+| SER końcowy | 109 | 0 | 1124 | 508,00 | 409,22 | 0,694 | 0,314 | 26,136 |
+
+W każdej serii 218/218 poprawnej geometrii i cięcia. STD 13 przypadków 1→2 takty, 20 przypadków 3→6; 76 wcześniej poprawnych bez zmiany K. Wszystkie raportowane kolumny P0C.2 i końcowej serii identyczne poza PlanningMs. Raport nie zawiera pełnych masek/faz, zatem nie jest dowodem bitowej identyczności. PlanningMs to czas generowania i ekstrakcji okresu przed walidacją raportową, nie czas całego testu/WPF. Benchmark nie potwierdza wszystkich konfiguracji ani bezpieczeństwa mechanicznego.
+
+Źródła przekazane w rozmowie (CSV i odpowiadające .csv.json, schema 2; nie dodano surowych plików do repozytorium): PackageBenchmark_STD_20261210_115558_392.csv, SER_20261210_115558_493.csv; STD_20261210_120408_160.csv, SER_20261210_120408_270.csv; STD_20261210_121709_739.csv, SER_20261210_121709_885.csv (wszystkie z prefiksem PackageBenchmark_). Bazowa wersja 48320ab, kolejne b3e69f8 z lokalnymi zmianami; bazowy ProductionLogic na GitHub różnił się od stanu P0B jedynie importem. Release, .NET 10.0.10, 8 procesorów logicznych wg metadanych, MaxDisplacement=900, ShearMin=1906, ShearMax=2790. P2 użyć końcowych wyników jako K0, ponowić pomiar po dodaniu metryk przestrzennych.
 
 ---
 

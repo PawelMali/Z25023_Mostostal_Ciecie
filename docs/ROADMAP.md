@@ -30,7 +30,7 @@ P0B: reorganizacja zakończona w [7fafd98](https://github.com/PawelMali/Z25023_M
 
 Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i ProductionValidator (ValidatePeriod, ValidateDisplacements, ValidateKnife). Experimental: solvery, modele, OptimizationResultValidator delegujący walidację do Core, OptimizationBenchmark. MainWindow.Experimental.cs wydziela handler, a XAML zawiera rozwijaną sekcję eksperymentalną. Google.OrTools pozostaje w tym samym projekcie. Testy rozdzielone na Core i Experimental; PackageBenchmarkTests.cs zachował namespace Tests.Optimization. Normalny WPF nadal używa optimizePackages:true, skaner legacy bez tej opcji. ProductionLogic zmienił jedynie import; Dmax nadal nie jest wymuszany.
 
-## P0C — maksymalny przesuw w generatorze pakietów
+## P0C — pierwotny plan (historyczny zakres)
 
 - Źródło limitu: `MachineConfig.MaxDisplacement` (domyślnie 900 mm); ticki 0,01 mm. Nie hardkodować 900 w logice.
 - Rozpatrywać fazy produkcyjne modulo L + BladeWidth, po scaleniu identycznych faz i sprawdzeniu konfliktów masek. Dla posortowanych unikalnych faz wymagać 0 < d <= Dmax dla każdej różnicy oraz L + BladeWidth + pierwsza faza - ostatnia faza. Przy jednym takcie odstęp jest równy okresowi.
@@ -39,9 +39,19 @@ Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i Productio
 - Weryfikacja: ValidatePeriod, ValidateDisplacements, ValidateKnife na finalnym okresie; 900,00 i 900,01 mm, odstęp przez granicę, przypadek wymagający naprawy, STD/SER, regresja 109+109. Zachować kontrakt PLC. Raportować liczbę przypadków poprawnych oraz braków rozwiązania i maksymalny przesuw; nie deklarować ukończenia bez wyników.
 - Dolna granica K >= ceil((L + BladeWidth)/Dmax) jest tylko warunkiem koniecznym. Nie gwarantuje poprawnej geometrii ani możliwości cięcia.
 
+## Odbiór P0C — 2026-12-10
+
+P0C zakończony w uzgodnionym zakresie, kod [d870099](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/d8700991184afb841cda0e79cc6e3543f64b3a5c). W benchmarku Release (OptimizePackages=true, limit 900 mm) 109/109 STD i 109/109 SER poprawnych okresów; zero błędów geometrii, przesuwu i cięcia. STD: 33 naruszenia usunięte, maksymalny przesuw 1043,60 → 889,00 mm, suma taktów 415 → 488. SER: 508,00 mm i 1124 takty bez zmian. Wyniki lokalne przed commitem kodu, metadane b3e69f8. Asystent ponownie przeliczył przekazane CSV i sprawdził zmiany kodu na GitHub. Liczby Passed testów jednostkowych i osobne wyniki ręcznej symulacji nie zostały przekazane. Nie przeprowadzono kompilacji przez asystenta.
+
+HasValidCyclicDisplacements normalizuje fazy do okresu L+BladeWidth w tickach, usuwa powtórzenia i sprawdza cykliczne odstępy. CalculateOptimalKnifePosition w STD odrzuca zbyt duże odstępy i próbuje kolejnej liczby pakietów przed wyborem noża; przy wyczerpaniu prób zgłasza wyjątek. TryOptimizePasses odrzuca połączenia naruszające Dmax, GenerateProductionSteps sprawdza fazy pełnego kompletu pakietów (pierwszy detal, STD/SER, także bez optymalizacji). MainWindow.RunSimulationButton_Click odrzuca brak pełnego okresu lub błędy trzech walidatorów przed wyświetleniem receptury. Nie zmieniono formatu PLC. Kontrola dotyczy stanu ustalonego; rozruch i wygaszanie nie są objęte tym dowodem. Bezpośredni odbiorcy ProductionLogic nadal muszą walidować końcowy okres. Nie wdrażamy ogólnej heurystyki naprawy przez przesuwanie/dzielenie pakietów SER: przy braku poprawnego planu zgłaszamy wyjątek, nie dowód niewykonalności. W P5 ponownie sprawdzić Dmax dla nowych układów.
+
+## P1 — analizator obciążenia
+
+P1.1: metryki jednej maski, 4 moduły x 8, siły jednostkowe, rzeczywiste pozycje, liczba STD/SER, F, M, C, D oraz D/F². P1.2: agregaty okresu z TOOL_LOAD (nie uwzględniać rozruchu). P1.3: mały zestaw ręcznie obliczonych testów (symetria, offset SER, bit 31, rozkład modułów i agregaty); nie rozbudowywać testów bez potrzeby. Model względny, bez siły gilotyny. W P1 nie zmieniać generatora, WPF ani solverów; integracja pomiarów i wizualizacja P2.
+
 ## Stan do wznowienia
 
-P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). **P0C do rozpoczęcia**; P1–P8 zaplanowane. Uzupełnić weryfikację różnicową w P0C.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. **P1 do rozpoczęcia**; P2–P8 zaplanowane.
 
 ---
 

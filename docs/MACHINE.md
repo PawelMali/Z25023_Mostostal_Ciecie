@@ -123,3 +123,9 @@ Model sił względnych i plan badań: [TOOL_LOAD.md](TOOL_LOAD.md). Bez charakte
 ## Stan implementacji po P0B — 2026-12-10
 
 Kod: [7fafd98](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/7fafd986a1aaa65d1cd932d1baa952bb6765f5a3). PositionMath i RequiredOperation są w Core, walidacja wyników solverów w Experimental/OptimizationResultValidator. Wcześniejsze ścieżki Optimization i ProductionValidator.ValidateResult w opisach M dotyczą historii. ProductionValidator zachowuje ValidatePeriod, ValidateDisplacements i ValidateKnife. Parametry i wymagania technologiczne bez zmian. Generator pakietowy nadal nie wymusza MaxDisplacement; to zadanie P0C. Bez zmian fizycznego układu i formatu PLC.
+
+## P0C — aktualny stan, 2026-12-10
+
+HasValidCyclicDisplacements normalizuje fazy do okresu L+BladeWidth w tickach, usuwa powtórzenia i sprawdza cykliczne odstępy. CalculateOptimalKnifePosition w STD odrzuca zbyt duże odstępy i próbuje kolejnej liczby pakietów przed wyborem noża; przy wyczerpaniu prób zgłasza wyjątek. TryOptimizePasses odrzuca połączenia naruszające Dmax, GenerateProductionSteps sprawdza fazy pełnego kompletu pakietów (pierwszy detal, STD/SER, także bez optymalizacji). MainWindow.RunSimulationButton_Click odrzuca brak pełnego okresu lub błędy trzech walidatorów przed wyświetleniem receptury. Nie zmieniono formatu PLC. Kontrola dotyczy stanu ustalonego; rozruch i wygaszanie nie są objęte tym dowodem. Bezpośredni odbiorcy ProductionLogic nadal muszą walidować końcowy okres. Nie wdrażamy ogólnej heurystyki naprawy przez przesuwanie/dzielenie pakietów SER: przy braku poprawnego planu zgłaszamy wyjątek, nie dowód niewykonalności. W P5 ponownie sprawdzić Dmax dla nowych układów.
+
+Weryfikacja 109 STD + 109 SER bez błędów w benchmarku; kod [d870099](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/d8700991184afb841cda0e79cc6e3543f64b3a5c). Wcześniejszy opis braku kontroli Dmax dotyczy P0B. Wymagania technologiczne bez zmian.

@@ -8,13 +8,13 @@ Kontynuujemy `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, ba
 
 Zaczynamy P0B: uporządkowanie projektu i wyraźne oddzielenie eksperymentalnych solverów od normalnej ścieżki pakietowej. Sprawdź aktualne drzewo, zależności klas, .csproj, WPF XAML/code-behind i testy; wskaż, co pozostaje w aktywnym kodzie, co jest współdzielone, a co przeniesiemy do Experimental. Nie zmieniaj działania algorytmu, nie usuwaj solverów, nie zmieniaj .slnx ani formatu PLC. Najpierw zaproponuj jeden konkretny krok implementacyjny i sposób porównania zachowania przed/po. Kod zmieniam sam w VS, kompaktowe formatowanie. Asystent nie zmienia C# na GitHub. Znany brak wymuszenia Dmax naprawimy osobno w P0C.
 
-## P0C — limit przesuwu (następny etap)
+## P0C — limit przesuwu (zakończony; prompt historyczny)
 
 Repozytorium `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, baza `Seratacja-BalanceTool`. Kod po P0B: 7fafd98. Sprawdź HEAD, przeczytaj aktywne części PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS i AI_WORKFLOW. Core i Experimental są odseparowane organizacyjnie. Nie kontynuuj M4B.3. Najpierw odczytaj ProductionLogic, MachineConfig, ProductionValidator, WPF oraz RunBaseline i PackageBenchmarkTests. Ustal bazowe naruszenia Dmax na aktualnym kodzie; nie zakładaj ukończonej regresji P0B. Kod zmieniam sam w VS, krok po kroku, kompaktowe C#. Nie zmieniaj .slnx ani formatu PLC. Wymuś MaxDisplacement w algorytmie pakietowym, bez solverów. Uwzględnij fazy w tickach i przejście przez granicę okresu. Próbuj przesunąć lub podzielić pakiety, ale nie twórz pustych taktów/otworów. Przelicz cięcie i sprawdź finalny okres istniejącym walidatorem. Jeśli nie znaleziono planu, jawny błąd bez wydania niepoprawnej receptury. Szczegóły i kryteria odbioru: ROADMAP P0C. Kod krok po kroku, wybrane regresje i benchmark 109+109.
 
-## P1 — analizator obciążenia
+## P1 — analizator obciążenia (następny etap)
 
-Po odbiorze P0C przeczytaj aktualne dokumenty i kod. Zbuduj niezależny ToolLoadAnalyzer na podstawie maski i rzeczywistych pozycji stempli (4 moduły po 8). Model względny fSTD=fSER=1, moment, środek siły, siły modułów i ich nierównomierność oraz agregaty okresu. Nie zmieniaj algorytmu planowania. Kryteria i wzory w TOOL_LOAD.
+Repozytorium `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, kod po P0C d870099. Sprawdź HEAD, przeczytaj aktywne części PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS, AI_WORKFLOW. P0C: 218/218 poprawnych harmonogramów, max przesuw STD 889 mm, SER 508 mm. Nie rozwijaj solverów. Odczytaj MachineConfig i SimulationStep; użytkownik sam zmienia kod w VS, kompaktowe C#. Realizuj P1.1, P1.2 i P1.3 po jednym kroku. W P1.1 zacznij od pojedynczej maski uint, bez WPF. Zbuduj niezależny ToolLoadAnalyzer na podstawie maski i rzeczywistych pozycji stempli (4 moduły po 8). Model względny fSTD=fSER=1, moment, środek siły, siły modułów i ich nierównomierność oraz agregaty okresu. Nie zmieniaj algorytmu planowania. Kryteria i wzory w TOOL_LOAD.
 
 ## P2–P8
 
