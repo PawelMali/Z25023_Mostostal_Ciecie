@@ -219,6 +219,18 @@ public class ProductionLogic
                     stdHoleIndex += chunkSize;
                 }
             }
+
+            // Kontrola pełnego okresu produkcyjnego przed generowaniem taktów.
+            if (d == 0)
+            {
+                long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+                var phases = allGlobalPasses.Select(item => PositionMath.ToTicks(
+                    CalculateMachineDelta(0, item.Pass.ReferenceHoleX, item.Pass.ReferencePunchIndex)));
+
+                if (!HasValidCyclicDisplacements(phases, periodTicks))
+                    throw new InvalidOperationException("Nie znaleziono harmonogramu spełniającego ograniczenie maksymalnego przesuwu materiału.");
+            }
         }
 
         // 6B: KRYTYCZNE SORTOWANIE GLOBALNE (Zabezpieczenie przed cofaniem maszyny)
@@ -546,6 +558,10 @@ public class ProductionLogic
         if (groups.Count >= originalCycles)
             return false;
 
+        // Optymalizacja nie może naruszać maksymalnego przesuwu materiału.
+        if (!HasValidCyclicDisplacements(groups.Select(g => g.Key), periodTicks))
+            return false;
+
         // Sprawdzenie konfliktów masek stempli.
         foreach (var group in groups)
         {
@@ -709,6 +725,8 @@ public class ProductionLogic
         double detailTotalLength = detail.Length + _machine.BladeWidth;
         double kerfOffset = detail.Length + (_machine.BladeWidth / 2.0);
 
+        long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
         for (int testChunks = minChunks; testChunks <= maxPossibleChunks; testChunks++)
         {
             List<int> chunkSizes = CalculateBalancedChunks(holePositions.Count, effectiveMaxPunches, testChunks);
@@ -720,6 +738,15 @@ public class ProductionLogic
                 var chunkHoles = holePositions.GetRange(holeIndex, chunkSize);
                 holeIndex += chunkSize;
                 allPasses.AddRange(CalculatePassesForChunk(chunkHoles, detail.HolePitch, minPunch, maxPunch));
+            }
+
+            // Kontrola maksymalnego przesuwu dla kompletnego harmonogramu STD.
+            if (!_machine.EnableSerration)
+            {
+                var phases = allPasses.Select(p => PositionMath.ToTicks(CalculateMachineDelta(0, p.ReferenceHoleX, p.ReferencePunchIndex)));
+
+                if (!HasValidCyclicDisplacements(phases, periodTicks))
+                    continue;
             }
 
             List<double> validPassDeltas = new List<double>();
@@ -752,6 +779,9 @@ public class ProductionLogic
                 }
             }
         }
+
+        if (!_machine.EnableSerration)
+            throw new InvalidOperationException("Nie znaleziono harmonogramu STD spełniającego ograniczenia przesuwu i pozycji gilotyny.");
 
         // Zabezpieczenie awaryjne dla niewymiarowych/ekstremalnych płaskowników
         optimalChunks = minChunks;
@@ -902,5 +932,35 @@ public class ProductionLogic
         }
 
         return operations;
+    }
+
+    /// <summary>
+    /// Sprawdza maksymalny przesuw pomiędzy kolejnymi fazami pełnego okresu produkcyjnego.
+    /// </summary>
+    private bool HasValidCyclicDisplacements(IEnumerable<long> phases, long periodTicks)
+    {
+        long maxDisplacementTicks = PositionMath.ToTicks(_machine.MaxDisplacement);
+
+        if (periodTicks <= 0 || maxDisplacementTicks <= 0)
+            return false;
+
+        var sortedPhases = phases.Select(p => PositionMath.PositiveModulo(p, periodTicks)).Distinct().OrderBy(p => p).ToList();
+
+        if (sortedPhases.Count == 0)
+            return false;
+
+        long previousPhase = sortedPhases.Last() - periodTicks;
+
+        foreach (long phase in sortedPhases)
+        {
+            long displacement = phase - previousPhase;
+
+            if (displacement <= 0 || displacement > maxDisplacementTicks)
+                return false;
+
+            previousPhase = phase;
+        }
+
+        return true;
     }
 }

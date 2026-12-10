@@ -2,7 +2,7 @@
 using Z25023_Mostostal_Cięcie.Core;
 using Z25023_Mostostal_Cięcie.Experimental;
 
-namespace Z25023_Mostostal_Ciecie.Tests.Optimization;
+namespace Z25023_Mostostal_Ciecie.Tests.Experimental;
 
 public class ModularPhaseTransformTests
 {

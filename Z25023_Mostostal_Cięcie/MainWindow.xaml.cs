@@ -285,12 +285,14 @@ namespace Z25023_Mostostal_Cięcie
                     System.Diagnostics.Debug.WriteLine(
                         "==============================");
 
+                    var errors = validationErrors.Concat(displacementErrors).Concat(knifeErrors).ToList();
 
+                    if (errors.Count > 0)
+                        throw new InvalidOperationException("Niepoprawny harmonogram produkcyjny:\n" + string.Join("\n", errors));
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        "WALIDACJA NIEMOŻLIWA: brak pełnego okresu produkcyjnego.");
+                    throw new InvalidOperationException("Nie znaleziono pełnego okresu produkcyjnego.");
                 }
 
                 // Generowanie widoku dla Zgeneralizowanej Pętli

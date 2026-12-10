@@ -90,7 +90,7 @@ public class HybridOptimizerTests
 
         var hybrid = new HybridOptimizer(machine);
         var reference = new CpSatReferenceOptimizer(machine);
-        var validator = new ProductionValidator(machine);
+        var validator = new OptimizationResultValidator(machine);
 
         var hybridResult = hybrid.Optimize(detail, operations, candidates, out _, out _);
 
@@ -229,6 +229,6 @@ public class HybridOptimizerTests
         Assert.True(result.HasSolution);
         Assert.True(result.CycleCountOptimal);
         Assert.Equal(best, result.CycleCount);
-        Assert.Empty(new ProductionValidator(machine).ValidateResult(detail, result, out _, out _));
+        Assert.Empty(new OptimizationResultValidator(machine).ValidateResult(detail, result, out _, out _));
     }
 }

@@ -142,6 +142,6 @@ public class CpSatPhaseOptimizerTests
         Assert.True(result.HasSolution);
         Assert.True(result.CycleCountOptimal);
         Assert.Equal(2, result.CycleCount);
-        Assert.Empty(new ProductionValidator(machine).ValidateResult(detail, result, out _, out _));
+        Assert.Empty(new OptimizationResultValidator(machine).ValidateResult(detail, result, out _, out _));
     }
 }

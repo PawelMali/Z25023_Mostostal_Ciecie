@@ -93,7 +93,7 @@ public class MinCostFlowBalancerTests
         };
 
         // 3. Weryfikacja odtworzonego harmonogramu.
-        var validator = new ProductionValidator(machine);
+        var validator = new OptimizationResultValidator(machine);
 
         Assert.Empty(validator.ValidateResult(detail, incumbent, out _, out _));
         Assert.Equal(expectedInitialCost, MinCostFlowBalancer.CalculateBalanceCost(cycles));
@@ -160,7 +160,7 @@ public class MinCostFlowBalancerTests
             CycleCountOptimal = true
         };
 
-        var validator = new ProductionValidator(machine);
+        var validator = new OptimizationResultValidator(machine);
 
         Assert.Empty(validator.ValidateResult(detail, incumbent, out _, out _));
         Assert.Equal(10L, MinCostFlowBalancer.CalculateBalanceCost(cycles));
@@ -295,7 +295,7 @@ public class MinCostFlowBalancerTests
             CycleCountOptimal = true
         };
 
-        var validator = new ProductionValidator(machine);
+        var validator = new OptimizationResultValidator(machine);
 
         Assert.Empty(validator.ValidateResult(detail, incumbent, out _, out _));
         Assert.Equal(20L, MinCostFlowBalancer.CalculateBalanceCost(cycles));
@@ -360,6 +360,6 @@ public class MinCostFlowBalancerTests
         });
 
         Assert.Equal(cpSat.FinalCost, MinCostFlowBalancer.CalculateBalanceCost(result.Cycles));
-        Assert.Empty(new ProductionValidator(machine).ValidateResult(detail, result, out _, out _));
+        Assert.Empty(new OptimizationResultValidator(machine).ValidateResult(detail, result, out _, out _));
     }
 }
