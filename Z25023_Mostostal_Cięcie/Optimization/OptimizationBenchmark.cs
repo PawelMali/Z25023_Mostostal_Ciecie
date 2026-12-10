@@ -747,4 +747,240 @@ public class OptimizationBenchmark
             $"Łączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\n\n" +
             $"Raport: {reportPath}";
     }
+
+    public string RunFixedPhaseComparison(string reportPath, double maxSeconds = 0.1)
+    {
+        var logic = new ProductionLogic(_machine);
+        var generator = new CycleCandidateGenerator(_machine);
+        var hybrid = new HybridOptimizer(_machine);
+        var mcf = new MinCostFlowBalancer(_machine);
+        var cpSat = new CpSatFixedPhaseBalancer(_machine);
+        var validator = new ProductionValidator(_machine);
+
+        var testCases = BuildTestCases();
+        var totalWatch = Stopwatch.StartNew();
+
+        int completed = 0;
+
+        using var writer = new StreamWriter(reportPath, false, System.Text.Encoding.UTF8);
+
+        string[] columns =
+        [
+            "CaseIndex", "SerrationEnabled", "Length", "MarginLeft", "MarginRight", "Pitch", "Type",
+        "Operations", "Candidates", "Cycles", "PhaseTicks", "CutPhaseTicks", "KnifePositionTicks",
+        "ArcSolutionUsed", "BaselineSeconds", "InitialCost", "InitialLoads",
+        "Solver", "BudgetSeconds", "Status", "NativeStatus", "BalanceSeconds", "EndToEndSeconds",
+        "IdealLowerBound", "GeometricLowerBound", "FinalCost", "CostReduction",
+        "FixedPhaseOptimal", "GlobalOptimal", "P0OK", "P1OK", "FixedPhasesPreserved", "CostOK",
+        "StandardLoads", "SerrationLoads", "TotalLoads",
+        "MinLoad", "MaxLoad", "LoadSpread", "SinglePunchCycles", "LowLoadCycles", "Error"
+        ];
+
+        void WriteRow(Dictionary<string, object?> row)
+        {
+            writer.WriteLine(string.Join(";", columns.Select(column =>
+                "\"" + (Convert.ToString(row.GetValueOrDefault(column), CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\"")));
+
+            writer.Flush();
+        }
+
+        writer.WriteLine(string.Join(";", columns));
+
+        foreach (var detail in testCases)
+        {
+            var row = new Dictionary<string, object?>
+            {
+                ["CaseIndex"] = completed + 1,
+                ["SerrationEnabled"] = _machine.EnableSerration,
+                ["Length"] = detail.Length,
+                ["MarginLeft"] = detail.MarginLeft,
+                ["MarginRight"] = detail.MarginRight,
+                ["Pitch"] = detail.HolePitch,
+                ["Type"] = detail.Type,
+                ["BudgetSeconds"] = double.IsPositiveInfinity(maxSeconds) ? "Unlimited" : maxSeconds
+            };
+
+            try
+            {
+                // 1. Jeden wspólny harmonogram bazowy.
+                var baselineWatch = Stopwatch.StartNew();
+
+                var operations = logic.BuildRequiredOperations(detail);
+                var candidates = generator.Generate(detail, operations);
+
+                var incumbent = hybrid.Optimize(detail, operations, candidates, out _, out bool arcSolutionUsed);
+                var candidatesByPhase = candidates.ToDictionary(c => c.PhaseTicks);
+
+                // Niezależna kontrola poprawności harmonogramu.
+                bool CheckPlan(OptimizationResult plan)
+                {
+                    if (!plan.HasSolution || !CheckOperationCoverage(operations, plan))
+                        return false;
+
+                    if (plan.Cycles.Select(c => c.PhaseTicks).Distinct().Count() != plan.CycleCount)
+                        return false;
+
+                    foreach (var cycle in plan.Cycles)
+                    {
+                        if (cycle.Assignments.Count == 0 || !candidatesByPhase.TryGetValue(cycle.PhaseTicks, out var candidate))
+                            return false;
+
+                        if (cycle.Assignments.Any(a => !candidate.Assignments.Contains(a)))
+                            return false;
+                    }
+
+                    return validator.ValidateResult(detail, plan, out _, out _).Count == 0;
+                }
+
+                bool baselineValid = CheckPlan(incumbent) && incumbent.CycleCountOptimal;
+
+                baselineWatch.Stop();
+
+                row["BaselineSeconds"] = baselineWatch.Elapsed.TotalSeconds;
+                row["Operations"] = operations.Count;
+                row["Candidates"] = candidates.Count;
+                row["Cycles"] = incumbent.CycleCount;
+                row["ArcSolutionUsed"] = arcSolutionUsed;
+
+                if (!baselineValid)
+                    throw new InvalidOperationException("Harmonogram bazowy nie spełnia P0/P1.");
+
+                long initialCost = MinCostFlowBalancer.CalculateBalanceCost(incumbent.Cycles);
+
+                row["InitialCost"] = initialCost;
+                row["InitialLoads"] = string.Join(",", incumbent.Cycles.Select(c => c.TotalPunchCount));
+                row["PhaseTicks"] = string.Join(",", incumbent.Cycles.Select(c => c.PhaseTicks));
+                row["CutPhaseTicks"] = incumbent.Cycles.Single(c => c.IsCutActive).PhaseTicks;
+                row["KnifePositionTicks"] = incumbent.KnifePositionTicks;
+                row["IdealLowerBound"] = BalanceLowerBoundCalculator.CalculateIdeal(operations.Count, incumbent.CycleCount);
+
+                // 2. Wspólne raportowanie wyników obu balancerów.
+                void RunSolver(string name, Func<(OptimizationResult Result, string Status,
+                    long InitialCost, long FinalCost, long? LowerBound, bool FixedOptimal,
+                    bool GlobalOptimal, string? NativeStatus, string? Error)> solve)
+                {
+                    var solverRow = new Dictionary<string, object?>(row)
+                    {
+                        ["Solver"] = name
+                    };
+
+                    var watch = Stopwatch.StartNew();
+
+                    try
+                    {
+                        var balance = solve();
+
+                        watch.Stop();
+
+                        var result = balance.Result;
+                        var loads = result.Cycles.Select(c => c.TotalPunchCount).ToArray();
+
+                        bool p0OK = CheckPlan(result);
+                        bool p1OK = p0OK && result.CycleCountOptimal && result.CycleCount == incumbent.CycleCount;
+
+                        bool phasesPreserved = result.PeriodTicks == incumbent.PeriodTicks
+                            && result.KnifePositionTicks == incumbent.KnifePositionTicks
+                            && result.Cycles.Select(c => (c.PhaseTicks, c.IsCutActive))
+                                .SequenceEqual(incumbent.Cycles.Select(c => (c.PhaseTicks, c.IsCutActive)));
+
+                        long finalCost = MinCostFlowBalancer.CalculateBalanceCost(result.Cycles);
+
+                        bool costOK = initialCost == balance.InitialCost
+                            && finalCost == balance.FinalCost
+                            && finalCost <= initialCost
+                            && (!balance.LowerBound.HasValue || finalCost >= balance.LowerBound.Value);
+
+                        solverRow["Status"] = balance.Status;
+                        solverRow["NativeStatus"] = balance.NativeStatus;
+                        solverRow["GeometricLowerBound"] = balance.LowerBound;
+                        solverRow["FinalCost"] = finalCost;
+                        solverRow["CostReduction"] = initialCost - finalCost;
+                        solverRow["FixedPhaseOptimal"] = balance.FixedOptimal;
+                        solverRow["GlobalOptimal"] = balance.GlobalOptimal;
+                        solverRow["P0OK"] = p0OK;
+                        solverRow["P1OK"] = p1OK;
+                        solverRow["FixedPhasesPreserved"] = phasesPreserved;
+                        solverRow["CostOK"] = costOK;
+
+                        solverRow["StandardLoads"] = string.Join(",", result.Cycles.Select(c => c.StandardPunchCount));
+                        solverRow["SerrationLoads"] = string.Join(",", result.Cycles.Select(c => c.SerrationPunchCount));
+                        solverRow["TotalLoads"] = string.Join(",", loads);
+
+                        solverRow["MinLoad"] = loads.Min();
+                        solverRow["MaxLoad"] = loads.Max();
+                        solverRow["LoadSpread"] = loads.Max() - loads.Min();
+                        solverRow["SinglePunchCycles"] = loads.Count(n => n == 1);
+                        solverRow["LowLoadCycles"] = loads.Count(n => n <= 3);
+                        solverRow["Error"] = balance.Error;
+
+                        if (!p0OK || !p1OK || !phasesPreserved || !costOK)
+                            solverRow["Error"] = $"Błąd niezależnej walidacji. {balance.Error}";
+                    }
+                    catch (Exception ex)
+                    {
+                        watch.Stop();
+
+                        solverRow["Status"] = "Exception";
+                        solverRow["Error"] = ex.Message;
+                    }
+
+                    solverRow["BalanceSeconds"] = watch.Elapsed.TotalSeconds;
+                    solverRow["EndToEndSeconds"] = baselineWatch.Elapsed.TotalSeconds + watch.Elapsed.TotalSeconds;
+
+                    WriteRow(solverRow);
+                }
+
+                void RunMcf()
+                {
+                    RunSolver("MCF", () =>
+                    {
+                        var b = mcf.Balance(detail, incumbent, operations, candidates, maxSeconds);
+
+                        return (b.Result, b.Status.ToString(), b.InitialCost, b.FinalCost,
+                            b.GeometricLowerBound, b.FixedPhaseOptimal, b.GlobalOptimal, null, b.Error);
+                    });
+                }
+
+                void RunCpSat()
+                {
+                    RunSolver("CP-SAT", () =>
+                    {
+                        var b = cpSat.Balance(detail, incumbent, operations, candidates, maxSeconds);
+
+                        return (b.Result, b.Status.ToString(), b.InitialCost, b.FinalCost,
+                            b.GeometricLowerBound, b.FixedPhaseOptimal, b.GlobalOptimal,
+                            b.SolverStatus?.ToString(), b.Error);
+                    });
+                }
+
+                // 3. Naprzemienna kolejność ogranicza wpływ rozgrzania środowiska.
+                if (completed % 2 == 0)
+                {
+                    RunMcf();
+                    RunCpSat();
+                }
+                else
+                {
+                    RunCpSat();
+                    RunMcf();
+                }
+            }
+            catch (Exception ex)
+            {
+                row["Solver"] = "Baseline";
+                row["Status"] = "Exception";
+                row["Error"] = ex.Message;
+
+                WriteRow(row);
+            }
+
+            completed++;
+
+            Debug.WriteLine($"Balance benchmark {completed}/{testCases.Count} | L={detail.Length:F2} | P={detail.HolePitch:F2} | Typ={detail.Type}");
+        }
+
+        totalWatch.Stop();
+
+        return $"Przetestowano: {completed}\nŁączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\nRaport: {reportPath}";
+    }
 }
