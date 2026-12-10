@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Linq; // Wymagane dla metody ToList(), First(), Last()
-using Z25023_Mostostal_Cięcie.Core.Optimization;
 
 namespace Z25023_Mostostal_Cięcie.Core;
 

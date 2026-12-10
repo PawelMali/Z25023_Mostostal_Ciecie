@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Text;
 using System.IO;
 using System.Text.Json;
-using Z25023_Mostostal_Cięcie.Core.Optimization;
 
 namespace Z25023_Mostostal_Cięcie.Core;
 

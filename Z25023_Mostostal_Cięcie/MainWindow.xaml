@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Z25023_Mostostal_Cięcie"
         xmlns:ui="clr-namespace:Z25023_Mostostal_Cięcie.UI"
         mc:Ignorable="d"
-        Title="Symulator Prasy Wykrawającej - Hybrid Multistep" Height="768" Width="1024"
+        Title="Symulator Prasy Wykrawającej" Height="768" Width="1024"
         WindowStartupLocation="CenterScreen">
     
     <Grid Background="#F5F5F5">
@@ -86,18 +86,24 @@
 
                 <Button Content="SKANER BŁĘDÓW (FUZZ TEST)" Background="DarkOrange" Foreground="White" FontWeight="Bold" Margin="0,10,0,0" Click="RunLegacyFuzzTestButton_Click"/>
 
-                <TextBlock Text="Tryb benchmarku:" Margin="0,10,0,5" FontWeight="SemiBold"/>
-                <ComboBox Name="cmbBenchmarkMode" Padding="4" SelectedValuePath="Tag" SelectedIndex="0">
-                    <ComboBoxItem Content="Fazowy - bez balansu" Tag="Phase"/>
-                    <ComboBoxItem Content="Referencyjny - bez balansu" Tag="Reference"/>
-                    <ComboBoxItem Content="Fazowy - balans ustalonych faz" Tag="FixedBalance"/>
-                    <ComboBoxItem Content="Fazowy - balans globalny" Tag="GlobalBalance"/>
-                    <ComboBoxItem Content="Fazowy - bez limitu, z balansem" Tag="Unlimited"/>
-                    <ComboBoxItem Content="Referencyjny - z balansem" Tag="ReferenceBalance"/>
-                    <ComboBoxItem Content="Przedziałowy - minimum pokrycia" Tag="ArcCover"/>
-                    <ComboBoxItem Content="Hybrydowy - bez balansu" Tag="Hybrid"/>
-                </ComboBox>
-                <Button Content="NOWY SKANER BŁĘDÓW (FUZZ TEST)" Background="DarkOrange" Foreground="White" FontWeight="Bold" Margin="0,10,0,0" Click="RunFuzzTestButton_Click"/>
+                <Expander Header="Algorytmy eksperymentalne" IsExpanded="False" Margin="0,15,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Tryb benchmarku:" Margin="0,10,0,5" FontWeight="SemiBold"/>
+                        <ComboBox Name="cmbBenchmarkMode" Padding="4" SelectedValuePath="Tag" SelectedIndex="0">
+                            <ComboBoxItem Content="Fazowy - bez balansu" Tag="Phase"/>
+                            <ComboBoxItem Content="Referencyjny - bez balansu" Tag="Reference"/>
+                            <ComboBoxItem Content="Fazowy - balans ustalonych faz" Tag="FixedBalance"/>
+                            <ComboBoxItem Content="Fazowy - balans globalny" Tag="GlobalBalance"/>
+                            <ComboBoxItem Content="Fazowy - bez limitu, z balansem" Tag="Unlimited"/>
+                            <ComboBoxItem Content="Referencyjny - z balansem" Tag="ReferenceBalance"/>
+                            <ComboBoxItem Content="Przedziałowy - minimum pokrycia" Tag="ArcCover"/>
+                            <ComboBoxItem Content="Hybrydowy - bez balansu" Tag="Hybrid"/>
+                        </ComboBox>
+                        <Button Content="BENCHMARK EKSPERYMENTALNY" Background="DarkOrange"
+                Foreground="White" FontWeight="Bold" Margin="0,10,0,0"
+                Click="RunFuzzTestButton_Click"/>
+                    </StackPanel>
+                </Expander>
 
 
             </StackPanel>
