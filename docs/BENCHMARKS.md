@@ -1,3 +1,21 @@
+# Benchmarki ścieżki pakietowej P
+
+**Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
+
+P0B: przed/po porównać normalny WPF z `optimizePackages:true` i skaner legacy (obecnie wywołanie bez tej opcji to inna konfiguracja; oznaczać jawnie). Zachować maski, fazy, cięcie, K i znane błędy; nie mieszać porządkowania z poprawą algorytmu. P0C: regresja limitu przesuwu i pełnej geometrii; nie uznawać naruszeń za akceptowalne po zakończeniu P0C.
+
+P2: wspólna baza poprawnego generatora pakietowego po P0C, Release, 109 przypadków STD i 109 SER zgodnie z zachowanym zestawem `docs/benchmarks/Mostostal_regresja_109.csv`. Utrwalić wejścia, efektywną konfigurację, SHA, tryb optymalizacji, czasy i dane taktów (fazy, maski, przesuwy, pozycję noża i CUT). Raportować tylko pełny okres ustalony, bez rozruchu. Nie porównywać różnych trybów legacy bez oznaczenia. Raportować błędy i brak planu, bez usuwania takich przypadków ze statystyk pokrycia. K0 dla porównania układów to poprawna receptura bazowa tego samego detalu dla aktualnego układu S–S–W–W (STD osobno); przy braku K0 jawnie oznaczyć brak wspólnego odniesienia.
+
+Metryki: ToolLayout, CycleCount, CycleCountIncrease, MeanForce, MinForce, MaxForce, ForceStdDev, ForceCV, MaxAbsMoment, RmsMoment, MeanAbsEccentricity, MaxAbsEccentricity, ModuleImbalance (zdefiniować agregację w TOOL_LOAD), SinglePunchCycles, MaxDisplacement, CalculationTimeMs, ValidationErrors, status znalezienia planu. Raportować siły jako względne. P6: sześć układów, te same przypadki i budżety K, porównanie jakości, liczby nieznalezionych planów i czasów. Nie nazywać heurystycznego braku rozwiązania dowodem niewykonalności.
+
+P0A: nie uruchomiono nowych benchmarków ani testów. Historyczne CSV/JSON pozostają bez zmian.
+
+---
+
+# Archiwum ścieżki M — stan bazowy f9b53c9
+
+Poniższy zapis jest zachowany dla odtwarzalności. Dawne cele, następne etapy, polecenia i statusy odnoszą się wyłącznie do zamrożonej ścieżki M; nie obowiązują w ścieżce P. Historyczne oznaczenia P0/P1 w raportach M oznaczają odpowiednio dopuszczalność i dowód minimum, nie etapy P0/P1 nowej ścieżki.
+
 # Benchmarki, testy i kryteria odbioru
 
 Stan: M4B.2 (ostatni benchmark Release: M4B.2), 2026-12-10. Dokument opisuje metodę odczytaną z kodu oraz przyszły plan testów. Wyniki należy interpretować z uwzględnieniem dostępności źródłowych CSV/JSON; starsze zapisy bez archiwum pozostają historycznymi deklaracjami, nie ponownie zweryfikowanymi pomiarami. Nowych benchmarków podczas M0 nie uruchamiano.

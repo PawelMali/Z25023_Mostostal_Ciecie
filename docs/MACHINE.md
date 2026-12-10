@@ -1,6 +1,6 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
-Stan: 2026-12-09, M3A.4 (wymagania technologiczne M0 bez zmian; doprecyzowanie odpowiedzialności i kontraktu konfiguracji). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
+Stan: 2026-12-10, P0A (ścieżka Seratacja-Pakiety; twarde wymagania technologiczne M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu
 
@@ -83,7 +83,7 @@ Konfiguracja fizyczna pochodzi z `machine_config.json` poprzez `MachineConfig.Lo
 
 ## 5. Preferencje, nie ograniczenia
 
-Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości przesuwu w dopuszczalnym zakresie, aktywacji gilotyny ani liczby stempli. Siły STD i SER są porównywalne. Po ustaleniu minimalnej liczby taktów można preferować bardziej równomierne obciążenie mechaniczne, unikać małych pakietów oraz dążyć do symetrii i centrowania obciążenia. Nie ma wymogu co najmniej 8 stempli. Zużycie narzędzi nie jest optymalizowane.
+Czas pełnego taktu jest stały i obejmuje przesuw. Nie zależy od długości przesuwu w dopuszczalnym zakresie, aktywacji gilotyny ani liczby stempli. Siły STD i SER są porównywalne. Priorytetem jest rozłożenie i centrowanie siły nacisku w każdym takcie, ograniczenie nierównomierności sił między taktami oraz rozsądna wydajność. Dopuszczamy dodatkowe takty; dowód minimum nie jest wymagany. Nie ma wymogu co najmniej 8 stempli. Zużycie narzędzi nie jest optymalizowane.
 
 ## 6. Różnice względem kodu w M0
 
@@ -107,6 +107,15 @@ Przypadki kontrolne dla granicy przesuwu i dokładności geometrii są w [BENCHM
 Od M3A.2 wspólny ProductionValidator.ValidateResult kontroluje wynik Hybrid przed zwróceniem: okres i fazy, indeksy i powielone stemple przed maską, fizyczną geometrię, cykliczne przesuwy i cięcie. Nie jest to jeszcze walidacja finalnej kolejności receptury po rotacji ani kwalifikacja po stronie PLC (M5/M6).
 
 
-## Doprecyzowanie kierunku M4
+## Historyczne doprecyzowanie kierunku M4 (nie obowiązuje w ścieżce P)
 
 Wymagania technologiczne bez zmian: najpierw poprawny harmonogram i udowodnione minimum taktów. Balans opcjonalny, siły STD/SER porównywalne, preferować równomierne łączne obciążenie i unikać małych taktów, centrowanie sił drugorzędne. Bez progu 8 i celu zużycia narzędzi. W M4A.1 zatwierdzono B=Σ(STD_i+SER_i)², równoważne minimalizacji wariancji przy stałych N i K. Minimum, maksimum, rozstęp, odchylenie standardowe i liczba taktów n=1/≤3 są diagnostyką, nie dodatkowymi celami ani twardymi progami. Centrowanie sił pozostaje drugorzędne i odłożone. Liczba stempli jest przybliżeniem obciążenia, nie obliczeniem naprężeń. Szczegóły planu: [BALANCING.md](BALANCING.md).
+
+
+## Aktualizacja P0A — narzędzie modułowe i limit przesuwu
+
+Fizycznie narzędzie składa się z czterech modułów po osiem stempli: indeksy 0–7, 8–15, 16–23, 24–31. Aktualny układ SER–SER–STD–STD pozostaje rzeczywistą konfiguracją. Układy alternatywne są hipotezami badawczymi, nie dopuszczeniem do fizycznej pracy; porównamy wszystkie sześć kombinacji dwóch modułów SER i dwóch STD. Zachować offset +5,55 mm dla wszystkich SER, jeśli konstruktor potwierdzi jego stosowalność do każdego modułu. Bez SER nadal 32 STD. Nie zmieniać mapowania bitów PLC.
+
+Aktualny generator pakietowy nie wymusza MaxDisplacement; walidator już sprawdza limit. P0C ma wymuszać go także w generatorze, w tym od ostatniego do pierwszego taktu kolejnego okresu. Zakaz pustych taktów, nadmiarowych otworów, powtórzeń i samodzielnego cięcia pozostaje. W razie braku znalezionego poprawnego planu nie wydawać receptury. Nie zmieniać rozruchu PLC.
+
+Model sił względnych i plan badań: [TOOL_LOAD.md](TOOL_LOAD.md). Bez charakterystyki sił STD/SER, wpływu gilotyny, rozkładu reakcji i dopuszczalnego obciążenia mimośrodowego konkretnej prasy nie można wyznaczyć bezpiecznych limitów mechanicznych. Nie traktować modelu jednostkowego jako potwierdzenia bezpieczeństwa.
