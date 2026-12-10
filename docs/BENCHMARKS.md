@@ -6,7 +6,7 @@ P0B: przed/po porównać normalny WPF z `optimizePackages:true` i skaner legacy 
 
 P2: wspólna baza poprawnego generatora pakietowego po P0C, Release, 109 przypadków STD i 109 SER zgodnie z zachowanym zestawem `docs/benchmarks/Mostostal_regresja_109.csv`. Utrwalić wejścia, efektywną konfigurację, SHA, tryb optymalizacji, czasy i dane taktów (fazy, maski, przesuwy, pozycję noża i CUT). Raportować tylko pełny okres ustalony, bez rozruchu. Nie porównywać różnych trybów legacy bez oznaczenia. Raportować błędy i brak planu, bez usuwania takich przypadków ze statystyk pokrycia. K0 dla porównania układów to poprawna receptura bazowa tego samego detalu dla aktualnego układu S–S–W–W (STD osobno); przy braku K0 jawnie oznaczyć brak wspólnego odniesienia.
 
-Metryki: ToolLayout, CycleCount, CycleCountIncrease, MeanForce, MinForce, MaxForce, ForceStdDev, ForceCV, MaxAbsMoment, RmsMoment, MeanAbsEccentricity, MaxAbsEccentricity, ModuleImbalance (zdefiniować agregację w TOOL_LOAD), SinglePunchCycles, MaxDisplacement, CalculationTimeMs, ValidationErrors, status znalezienia planu. Raportować siły jako względne. P6: sześć układów, te same przypadki i budżety K, porównanie jakości, liczby nieznalezionych planów i czasów. Nie nazywać heurystycznego braku rozwiązania dowodem niewykonalności.
+Metryki: ToolLayout, CycleCount, CycleCountIncrease, MeanForce, MinForce, MaxForce, ForceStdDev, ForceCV, MaxAbsMoment, RmsMoment, MeanAbsEccentricity, MaxAbsEccentricity, ModuleImbalance (zdefiniować agregację w TOOL_LOAD), SinglePunchCycles, MaxDisplacement, CalculationTimeMs, ValidationErrors, status znalezienia planu. Raportować siły jako względne. P5: sześć układów, te same przypadki i budżety K, porównanie jakości, liczby nieznalezionych planów i czasów. Nie nazywać heurystycznego braku rozwiązania dowodem niewykonalności.
 
 P0A: nie uruchomiono nowych benchmarków ani testów. Historyczne CSV/JSON pozostają bez zmian.
 
@@ -32,6 +32,30 @@ P0C zakończony w uzgodnionym zakresie, kod [d870099](https://github.com/PawelMa
 W każdej serii 218/218 poprawnej geometrii i cięcia. STD 13 przypadków 1→2 takty, 20 przypadków 3→6; 76 wcześniej poprawnych bez zmiany K. Wszystkie raportowane kolumny P0C.2 i końcowej serii identyczne poza PlanningMs. Raport nie zawiera pełnych masek/faz, zatem nie jest dowodem bitowej identyczności. PlanningMs to czas generowania i ekstrakcji okresu przed walidacją raportową, nie czas całego testu/WPF. Benchmark nie potwierdza wszystkich konfiguracji ani bezpieczeństwa mechanicznego.
 
 Źródła przekazane w rozmowie (CSV i odpowiadające .csv.json, schema 2; nie dodano surowych plików do repozytorium): PackageBenchmark_STD_20261210_115558_392.csv, SER_20261210_115558_493.csv; STD_20261210_120408_160.csv, SER_20261210_120408_270.csv; STD_20261210_121709_739.csv, SER_20261210_121709_885.csv (wszystkie z prefiksem PackageBenchmark_). Bazowa wersja 48320ab, kolejne b3e69f8 z lokalnymi zmianami; bazowy ProductionLogic na GitHub różnił się od stanu P0B jedynie importem. Release, .NET 10.0.10, 8 procesorów logicznych wg metadanych, MaxDisplacement=900, ShearMin=1906, ShearMax=2790. P2 użyć końcowych wyników jako K0, ponowić pomiar po dodaniu metryk przestrzennych.
+
+## P2 — baza obciążenia, 2026-12-10
+
+P1 i P2 zakończone funkcjonalnie, kod [5367852](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/5367852a2e3bff733d7cf814fef88ca271e5e52d). P1: Core/ToolLoadAnalyzer.cs, CycleLoad, PeriodLoad; 8 Passed zgłoszone przez użytkownika. P2: zakładka Obciążenie narzędzia, UI/ToolLoadVisualizerControl, ToolLoadStepControl, RangeGaugeControl, osobne przewijane panele z GridSplitter, numeracja i indywidualne momenty, czerwony STD, zielony SER, niebieski środek nacisku, wskaźniki i wykresy. Użytkownik zaakceptował wizualizację. RunBaseline rozszerzono do schema 3; 109/109 STD i 109/109 SER OK, 488/1124 taktów, maksymalny przesuw 889/508 mm. Asystent odczytał CSV, niezależnie przeliczył RMS z masek (218/218 zgodnych) i sprawdził commit kodu; nie uruchamiał kompilacji. Metadane raportów wskazują 97356ef z lokalnymi zmianami przed pushem.
+
+| Metryka | STD | SER (układ 1) |
+|---|---:|---:|
+| OK | 109/109 | 109/109 |
+| Suma taktów K | 488 | 1124 |
+| Średnia K | 4,48 | 10,31 |
+| Średnia ForceCV | 7,04% | 34,31% |
+| Średnia RMS momentu [j.s.·mm] | 135,18 | 2479,90 |
+| MaxAbsMoment maksimum | 799,20 | 4245,75 |
+| Średnia MeanAbsEccentricity [mm] | 18,42 | 204,29 |
+| MaxAbsEccentricity maksimum [mm] | 83,25 | 349,65 |
+| Średnia MeanModuleImbalance | 11,51 | 28,48 |
+| Średnia MeanRelativeModuleImbalance | 19,34% | 20,45% |
+| SinglePunchCycles suma | 12 | 22 |
+| Średnia PlanningMs | 0,329 | 0,750 |
+| MaxDisplacement maksimum [mm] | 889 | 508 |
+
+Średnie są nieważone po 109 detalach. Po taktach: STD 93/488 zerowego momentu, 462/488 z |C|<=50 mm, średnie |C| 20,78 mm; wszystkie momenty nieujemne. SER: 476 tylko SER (średni M=-3257,43, |C|=244,72 mm), 254 tylko STD (+1319,61; 286,33 mm), 394 wspólne (-1865,31; 109,97 mm). Aktywacje modułów SER M1–M4: 5491, 6457, 1925, 1782; 11948 SER i 3707 STD. STD samodzielny: 268,1430,1571,438; 3707 STD. Obecny układ asymetryczny jest głównym podejrzanym, nie dowód mechanicznej optymalności innych układów.
+
+Źródła: PackageBenchmark_STD_20261210_144702_267.csv i PackageBenchmark_SER_20261210_144702_453.csv oraz odpowiadające .csv.json (przekazane w rozmowie, surowe pliki nie dodane do repozytorium). Schema 3, 47 kolumn, UnitPunchForce, IncludeKnifeForce=false, Release, OptimizePackages=true, .NET 10.0.10, 8 procesorów logicznych, Dmax 900 mm, ShearMin/Max 1906/2790. Maski Hex, PhaseTicks, DisplacementTicks, CutFlags pozwalają odtworzyć pełen okres i porównywać regresję bitową. K0 dla P5/P7 = wynik tego samego detalu w układzie 1; kontrola STD oddzielnie. P5: nie odrzucać po cichu nieznalezionych planów, raportować pokrycie; P7 budżety K dopiero po wyborze kandydatów.
 
 ---
 

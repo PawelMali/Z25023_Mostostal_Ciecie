@@ -12,13 +12,17 @@ Zaczynamy P0B: uporządkowanie projektu i wyraźne oddzielenie eksperymentalnych
 
 Repozytorium `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, baza `Seratacja-BalanceTool`. Kod po P0B: 7fafd98. Sprawdź HEAD, przeczytaj aktywne części PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS i AI_WORKFLOW. Core i Experimental są odseparowane organizacyjnie. Nie kontynuuj M4B.3. Najpierw odczytaj ProductionLogic, MachineConfig, ProductionValidator, WPF oraz RunBaseline i PackageBenchmarkTests. Ustal bazowe naruszenia Dmax na aktualnym kodzie; nie zakładaj ukończonej regresji P0B. Kod zmieniam sam w VS, krok po kroku, kompaktowe C#. Nie zmieniaj .slnx ani formatu PLC. Wymuś MaxDisplacement w algorytmie pakietowym, bez solverów. Uwzględnij fazy w tickach i przejście przez granicę okresu. Próbuj przesunąć lub podzielić pakiety, ale nie twórz pustych taktów/otworów. Przelicz cięcie i sprawdź finalny okres istniejącym walidatorem. Jeśli nie znaleziono planu, jawny błąd bez wydania niepoprawnej receptury. Szczegóły i kryteria odbioru: ROADMAP P0C. Kod krok po kroku, wybrane regresje i benchmark 109+109.
 
-## P1 — analizator obciążenia (następny etap)
+## P1 — analizator obciążenia (zakończony; prompt historyczny)
 
 Repozytorium `PawelMali/Z25023_Mostostal_Ciecie`, branch `Seratacja-Pakiety`, kod po P0C d870099. Sprawdź HEAD, przeczytaj aktywne części PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS, AI_WORKFLOW. P0C: 218/218 poprawnych harmonogramów, max przesuw STD 889 mm, SER 508 mm. Nie rozwijaj solverów. Odczytaj MachineConfig i SimulationStep; użytkownik sam zmienia kod w VS, kompaktowe C#. Realizuj P1.1, P1.2 i P1.3 po jednym kroku. W P1.1 zacznij od pojedynczej maski uint, bez WPF. Zbuduj niezależny ToolLoadAnalyzer na podstawie maski i rzeczywistych pozycji stempli (4 moduły po 8). Model względny fSTD=fSER=1, moment, środek siły, siły modułów i ich nierównomierność oraz agregaty okresu. Nie zmieniaj algorytmu planowania. Kryteria i wzory w TOOL_LOAD.
 
-## P2–P8
+## P3 — konfigurowalne moduły (następny etap)
 
-Na początku każdego etapu sprawdzić aktualny HEAD i potwierdzony odbiór poprzednika; używać zakresu ROADMAP i metryk TOOL_LOAD. Dalsze szczegółowe prompty dopracować po rzeczywistych wynikach, nie zgadywać architektury z wyprzedzeniem.
+Repozytorium PawelMali/Z25023_Mostostal_Ciecie, branch Seratacja-Pakiety. Kod po P1/P2: 5367852. Sprawdź HEAD, przeczytaj PROJECT_CONTEXT, MACHINE, ROADMAP, TOOL_LOAD, OPTIMIZATION, BENCHMARKS, AI_WORKFLOW. W P2 uzyskano 109/109 STD i SER, RMS średnio 135,18/2479,90. STD pozostaje bez zmian. Najpierw model sześciu układów i wspólne mapowanie fizycznych indeksów; kandydat 6 STD–SER–SER–STD ma ciągłe SER 8..23 i nieciągłe STD 0..7 + 24..31. Sprawdź trudność implementacji w ProductionLogic i UI. Nie kompresuj fizycznych indeksów i nie zmieniaj formatu PLC. Nie udostępniaj nieobsługiwanych układów generatorowi przed P4. Eksperymenty zamrożone. Pracuj po jednym kroku, użytkownik sam zmienia C# w VS. Zachowaj domyślny układ 1 i klasyczny STD, testuj regresję.
+
+## P4–P8
+
+P4 generator dowolnego układu (zacznij od 6), P5 benchmark sześciu układów, P6 wybór, P7 optymalizacja SER, P8 kwalifikacja. Przed każdym etapem sprawdź HEAD i kryteria ROADMAP; bez nowych solverów, bez zmian .slnx. Doprecyzuj kolejne kroki z wyników, nie projektuj z wyprzedzeniem.
 
 ---
 

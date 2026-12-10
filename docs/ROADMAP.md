@@ -9,11 +9,11 @@
 | P0C | Limit przesuwu w pakietach | Każdy wydany plan ma dodatnie przesuwy <= MaxDisplacement, także przez granicę okresu; geometria dokładnie raz, niepuste maski, dokładnie jedno cięcie, poprawna pozycja noża; jawny brak planu przy niepowodzeniu |
 | P1 | ToolLoadAnalyzer | Metryki pojedynczej maski i okresu; ręcznie sprawdzalne przykłady, offset SER i bit 31 |
 | P2 | WPF + benchmark bazowy | 109 przypadków STD + 109 SER, wersja Release, pełne metryki i błędy; wspólna baza K0 po P0C |
-| P3 | Przesuwanie pakietów | Poprawa przestrzennego balansu bez zwiększania K; każdy kandydat poprawny |
-| P4 | Elastyczne pakiety | Shift/Merge/Split/Transfer/Swap/Repack wdrażane tylko w razie potrzeby; budżety dodatkowych taktów i front Pareto |
-| P5 | Konfigurowalne narzędzie | 4 moduły x 8, sześć układów SER/STD, zgodne maski, geometria, walidacja i wizualizacja; STD bez SER nadal 32 STD |
-| P6 | Porównanie sześciu układów | Wspólne przypadki, budżety, metryki i kryteria; raport niewykonalnych/nieznalezionych planów |
-| P7 | Kompromis produkcyjny | Uzgodnione wagi/limity na podstawie pomiarów i danych mechanicznych, nie z góry |
+| P3 | Konfigurowalne moduły | 4×8, sześć układów SER/STD, zgodne mapowanie fizycznych bitów, offset, walidator i UI; bez SER nadal 32 STD; nie udostępniać nieobsługiwanych układów generatorowi |
+| P4 | Generator dla dowolnego układu | Legalne pakiety w nieciągłych strefach, pierwsza próba układu 6; zachować STD i układ 1; geometria, Dmax, nóż; brak planu jawny |
+| P5 | Benchmark sześciu konfiguracji | 109 SER na układ, ta sama konfiguracja i przypadki; kontrola 109 STD; K0, moment, CV, D, pokrycie, czas; raport nieznalezionych planów |
+| P6 | Wybór kandydatów | Porównanie kompromisów K/obciążenie i wykonalności fizycznej; nie zakładać zwycięzcy |
+| P7 | Optymalizacja SER | Przesuwanie/łączenie/dzielenie pakietów tylko w razie potrzeby, budżety dodatkowych taktów, Pareto; bez zmian STD i bez solverów |
 | P8 | Kwalifikacja | Regresje, finalna kolejność PLC, czas obliczeń i kwalifikacja mechaniczna przed produkcją |
 
 ## P0B — plan sprzątania (bez zmiany działania)
@@ -43,15 +43,27 @@ Core: PositionMath, RequiredOperation/OperationKind, ProductionLogic i Productio
 
 P0C zakończony w uzgodnionym zakresie, kod [d870099](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/d8700991184afb841cda0e79cc6e3543f64b3a5c). W benchmarku Release (OptimizePackages=true, limit 900 mm) 109/109 STD i 109/109 SER poprawnych okresów; zero błędów geometrii, przesuwu i cięcia. STD: 33 naruszenia usunięte, maksymalny przesuw 1043,60 → 889,00 mm, suma taktów 415 → 488. SER: 508,00 mm i 1124 takty bez zmian. Wyniki lokalne przed commitem kodu, metadane b3e69f8. Asystent ponownie przeliczył przekazane CSV i sprawdził zmiany kodu na GitHub. Liczby Passed testów jednostkowych i osobne wyniki ręcznej symulacji nie zostały przekazane. Nie przeprowadzono kompilacji przez asystenta.
 
-HasValidCyclicDisplacements normalizuje fazy do okresu L+BladeWidth w tickach, usuwa powtórzenia i sprawdza cykliczne odstępy. CalculateOptimalKnifePosition w STD odrzuca zbyt duże odstępy i próbuje kolejnej liczby pakietów przed wyborem noża; przy wyczerpaniu prób zgłasza wyjątek. TryOptimizePasses odrzuca połączenia naruszające Dmax, GenerateProductionSteps sprawdza fazy pełnego kompletu pakietów (pierwszy detal, STD/SER, także bez optymalizacji). MainWindow.RunSimulationButton_Click odrzuca brak pełnego okresu lub błędy trzech walidatorów przed wyświetleniem receptury. Nie zmieniono formatu PLC. Kontrola dotyczy stanu ustalonego; rozruch i wygaszanie nie są objęte tym dowodem. Bezpośredni odbiorcy ProductionLogic nadal muszą walidować końcowy okres. Nie wdrażamy ogólnej heurystyki naprawy przez przesuwanie/dzielenie pakietów SER: przy braku poprawnego planu zgłaszamy wyjątek, nie dowód niewykonalności. W P5 ponownie sprawdzić Dmax dla nowych układów.
+HasValidCyclicDisplacements normalizuje fazy do okresu L+BladeWidth w tickach, usuwa powtórzenia i sprawdza cykliczne odstępy. CalculateOptimalKnifePosition w STD odrzuca zbyt duże odstępy i próbuje kolejnej liczby pakietów przed wyborem noża; przy wyczerpaniu prób zgłasza wyjątek. TryOptimizePasses odrzuca połączenia naruszające Dmax, GenerateProductionSteps sprawdza fazy pełnego kompletu pakietów (pierwszy detal, STD/SER, także bez optymalizacji). MainWindow.RunSimulationButton_Click odrzuca brak pełnego okresu lub błędy trzech walidatorów przed wyświetleniem receptury. Nie zmieniono formatu PLC. Kontrola dotyczy stanu ustalonego; rozruch i wygaszanie nie są objęte tym dowodem. Bezpośredni odbiorcy ProductionLogic nadal muszą walidować końcowy okres. Nie wdrażamy ogólnej heurystyki naprawy przez przesuwanie/dzielenie pakietów SER: przy braku poprawnego planu zgłaszamy wyjątek, nie dowód niewykonalności. W P4/P5 ponownie sprawdzić Dmax dla nowych układów.
 
 ## P1 — analizator obciążenia
 
 P1.1: metryki jednej maski, 4 moduły x 8, siły jednostkowe, rzeczywiste pozycje, liczba STD/SER, F, M, C, D oraz D/F². P1.2: agregaty okresu z TOOL_LOAD (nie uwzględniać rozruchu). P1.3: mały zestaw ręcznie obliczonych testów (symetria, offset SER, bit 31, rozkład modułów i agregaty); nie rozbudowywać testów bez potrzeby. Model względny, bez siły gilotyny. W P1 nie zmieniać generatora, WPF ani solverów; integracja pomiarów i wizualizacja P2.
 
+## Odbiór P1 i P2 — 2026-12-10
+
+P1 i P2 zakończone funkcjonalnie, kod [5367852](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/5367852a2e3bff733d7cf814fef88ca271e5e52d). P1: Core/ToolLoadAnalyzer.cs, CycleLoad, PeriodLoad; 8 Passed zgłoszone przez użytkownika. P2: zakładka Obciążenie narzędzia, UI/ToolLoadVisualizerControl, ToolLoadStepControl, RangeGaugeControl, osobne przewijane panele z GridSplitter, numeracja i indywidualne momenty, czerwony STD, zielony SER, niebieski środek nacisku, wskaźniki i wykresy. Użytkownik zaakceptował wizualizację. RunBaseline rozszerzono do schema 3; 109/109 STD i 109/109 SER OK, 488/1124 taktów, maksymalny przesuw 889/508 mm. Asystent odczytał CSV, niezależnie przeliczył RMS z masek (218/218 zgodnych) i sprawdził commit kodu; nie uruchamiał kompilacji. Metadane raportów wskazują 97356ef z lokalnymi zmianami przed pushem.
+
+## P3–P4 — nowa kolejność i audyt implementacyjny
+
+Decyzja użytkownika 2026-12-10: zmiana kolejności. STD bez seratacji pozostaje bazą, bez optymalizacji na tym etapie. Najpierw konfigurowalny układ modułów, następnie generator dla różnych układów, porównanie sześciu układów, wybór i dopiero optymalizacja SER. Konfiguracja 6 (STD–SER–SER–STD) pierwszym kandydatem, nie zatwierdzonym optimum. Dominująca seratacja: 11948 z 15655 aktywacji (76,32%). Ciągłe SER 8..23 pozwala zachować obecny przeplot; STD 0..7 i 24..31 wymaga uwzględnienia fizycznych przerw. Nie wolno traktować listy 16 dostępnych indeksów jak 16 kolejnych pozycji o skoku 33,3 mm. Zachować fizyczne bity PLC.
+
+P3/P4: wspólny typ/mapowanie modułów w MachineConfig, domyślnie układ 1, bez SER wszystkie 32 STD; zachować zgodność dotychczasowego JSON. Zmienić GetSerrationZoneMask na IsSerrationPunch per fizyczny indeks; ProductionValidator już korzysta z IsSerrationPunch i GetPhysicalPunchPosition, ToolLoadAnalyzer analogicznie. StepVisualizerControl ma dwa bezpośrednie sprawdzenia i < SerrationMaxPunches do zastąpienia. W ProductionLogic zakresy min/max są założone w GenerateProductionSteps, FindPassConnections, GeneratePassPlacements, CalculatePassesForChunk, CreatePass, GetEffectiveMaxPunches i CalculateOptimalKnifePosition. P4: zachować działające ścieżki STD i układu 1; dla nieciągłych stref enumerować legalne fizyczne ciągi o kroku A dla przeplotu A/B, a nie kompresować indeksy; każda pozycja musi mieć wymagany typ. Pojemność wynika z najdłuższego legalnego ciągu dla danego skoku, nie samej liczby stempli. Rozważyć prostą procedurę wyboru/rozbijania pakietów lub kandydatów z istniejącej geometrii bez solvera. Nóż i cykliczny Dmax sprawdzić na pełnym okresie; porównać regresję maska/faza/CUT dla bazowych trybów. Eksperymentalnych solverów nie przebudowywać, zabezpieczyć przed uruchamianiem dla niewspieranych układów. W P3 nie udostępniać produkcyjnie układu, którego generator jeszcze nie obsługuje.
+
+P3.1 model układu i mapowanie typu stempla, P3.2 maski/offset/walidacja/UI, P3.3 regresja ustawień domyślnych i ograniczenie eksperymentów. P4.1 układ 6 jako pierwszy przypadek nieciągłej strefy STD, P4.2 pozostałe konfiguracje, P4.3 pełna regresja. Nie ustalać nowej funkcji kosztu przed P5.
+
 ## Stan do wznowienia
 
-P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. **P1 do rozpoczęcia**; P2–P8 zaplanowane.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. **P3 do rozpoczęcia** według zmienionej kolejności, P4–P8 zaplanowane.
 
 ---
 
