@@ -99,7 +99,7 @@ public partial class StepVisualizerControl : UserControl
         for (int i = 0; i < machine.MaxPunches; i++)
         {
             bool isActive = (currentStep.PunchesMask & (1u << i)) != 0;
-            bool isSerrationZone = machine.EnableSerration && i < machine.SerrationMaxPunches;
+            bool isSerrationZone = machine.IsSerrationPunch(i);
 
             double nominalPunchX = machine.GetNominalPunchPosition(i);
             double punchMachineX = machine.GetPhysicalPunchPosition(i);
@@ -246,7 +246,7 @@ public partial class StepVisualizerControl : UserControl
 
                     if (holeCanvasX >= backCanvasX && holeCanvasX <= frontCanvasX)
                     {
-                        bool isSerrationZone = machine.EnableSerration && i < machine.SerrationMaxPunches;
+                        bool isSerrationZone = machine.IsSerrationPunch(i);
 
                         if (isSerrationZone)
                         {

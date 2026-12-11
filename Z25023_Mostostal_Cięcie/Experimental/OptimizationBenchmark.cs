@@ -19,6 +19,8 @@ public class OptimizationBenchmark
 
     public string Run(string reportPath, bool phaseOnly = false, bool balanceFixedPhases = false, bool refineGlobalBalance = false, bool unlimited = false, bool balanceReference = true, bool hybrid = false)
     {
+        EnsureExperimentalLayoutSupported();
+
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
         var optimizer = new CpSatReferenceOptimizer(_machine);
@@ -562,6 +564,8 @@ public class OptimizationBenchmark
 
     public string RunArcCover(string reportPath)
     {
+        EnsureExperimentalLayoutSupported();
+
         var logic = new ProductionLogic(_machine);
         var generator = new OperationArcGenerator(_machine);
         var candidateGenerator = new CycleCandidateGenerator(_machine);
@@ -755,6 +759,8 @@ public class OptimizationBenchmark
 
     public string RunFixedPhaseComparison(string reportPath, double maxSeconds = 0.1)
     {
+        EnsureExperimentalLayoutSupported();
+
         var logic = new ProductionLogic(_machine);
         var generator = new CycleCandidateGenerator(_machine);
         var hybrid = new HybridOptimizer(_machine);
@@ -987,5 +993,11 @@ public class OptimizationBenchmark
         totalWatch.Stop();
 
         return $"Przetestowano: {completed}\nŁączny czas: {totalWatch.Elapsed.TotalSeconds:F2} s\nRaport: {reportPath}";
+    }
+
+    private void EnsureExperimentalLayoutSupported()
+    {
+        if (_machine.EnableSerration && _machine.ToolLayout != SerrationModuleLayout.SerSerStdStd)
+            throw new NotSupportedException("Algorytmy eksperymentalne obsługują wyłącznie układ SER-SER-STD-STD.");
     }
 }

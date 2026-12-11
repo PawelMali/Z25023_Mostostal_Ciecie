@@ -16,6 +16,9 @@ public class ProductionLogic
 
     public ProductionLogic(MachineConfig machineConfig)
     {
+        if (machineConfig.EnableSerration && machineConfig.ToolLayout != SerrationModuleLayout.SerSerStdStd)
+            throw new NotSupportedException("Generator pakietów nie obsługuje jeszcze wybranego układu modułów.");
+
         _machine = machineConfig;
     }
 
@@ -59,11 +62,7 @@ public class ProductionLogic
     /// </summary>
     public uint GetSerrationZoneMask()
     {
-        if (!_machine.EnableSerration)
-            return 0u;
-
-        return GeneratePunchMask(
-            Enumerable.Range(0, _machine.SerrationMaxPunches));
+        return _machine.GetSerrationZoneMask();
     }
 
     /// <summary>

@@ -21,6 +21,7 @@ public record MachineConfig
 
     // PARAMETRY SERATACJI :
     public bool EnableSerration { get; init; } = false;
+    public SerrationModuleLayout ToolLayout { get; init; } = SerrationModuleLayout.SerSerStdStd;
     public double SerrationWidth { get; init; } = 7.0; // wielkośc oczka seratacji głownie do wizualizacji
     public double SerrationPitch { get; init; } = 11.1;     
     public int SerrationMaxPunches { get; init; } = 16;     // Liczba narzędzi w strefie seratacji
@@ -41,9 +42,46 @@ public record MachineConfig
     /// </summary>
     public bool IsSerrationPunch(int punchIndex)
     {
-        return EnableSerration
-            && punchIndex >= 0
-            && punchIndex < SerrationMaxPunches;
+        if (!EnableSerration || punchIndex < 0 || punchIndex >= MaxPunches)
+            return false;
+
+        int module = punchIndex / 8;
+
+        return ToolLayout switch
+        {
+            SerrationModuleLayout.SerSerStdStd => punchIndex < SerrationMaxPunches,
+            SerrationModuleLayout.StdStdSerSer => module is 2 or 3,
+            SerrationModuleLayout.SerStdSerStd => module is 0 or 2,
+            SerrationModuleLayout.StdSerStdSer => module is 1 or 3,
+            SerrationModuleLayout.SerStdStdSer => module is 0 or 3,
+            SerrationModuleLayout.StdSerSerStd => module is 1 or 2,
+            _ => throw new ArgumentOutOfRangeException(nameof(ToolLayout))
+        };
+    }
+
+    /// <summary>
+    /// Zwraca fizyczne indeksy stempli wybranego rodzaju.
+    /// </summary>
+    public IEnumerable<int> GetPunchIndices(bool serration)
+    {
+        for (int i = 0; i < MaxPunches; i++)
+        {
+            if (IsSerrationPunch(i) == serration)
+                yield return i;
+        }
+    }
+
+    /// <summary>
+    /// Zwraca maskę bitową aktywnej strefy seratacji.
+    /// </summary>
+    public uint GetSerrationZoneMask()
+    {
+        uint mask = 0;
+
+        foreach (int i in GetPunchIndices(true))
+            mask |= 1u << i;
+
+        return mask;
     }
 
     /// <summary>
