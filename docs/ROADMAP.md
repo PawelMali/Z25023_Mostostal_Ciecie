@@ -61,9 +61,19 @@ P3/P4: wspólny typ/mapowanie modułów w MachineConfig, domyślnie układ 1, be
 
 P3.1 model układu i mapowanie typu stempla, P3.2 maski/offset/walidacja/UI, P3.3 regresja ustawień domyślnych i ograniczenie eksperymentów. P4.1 układ 6 jako pierwszy przypadek nieciągłej strefy STD, P4.2 pozostałe konfiguracje, P4.3 pełna regresja. Nie ustalać nowej funkcji kosztu przed P5.
 
+## Odbiór P3 — 2026-12-11
+
+P3 zakończony 2026-12-11 w [18a0df5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/18a0df5628431680813dcd057456435372406cfa). MachineConfig.ToolLayout (SerrationModuleLayout, wartości 1–6, domyślnie 1) i IsSerrationPunch rozpoznają fizyczne moduły; GetPunchIndices(bool) i GetSerrationZoneMask udostępniają indeksy i maskę. ProductionLogic deleguje maskę, StepVisualizerControl używa IsSerrationPunch w obu miejscach. GetPhysicalPunchPosition, ProductionValidator i ToolLoadAnalyzer korzystają ze wspólnej klasyfikacji. Bez SER nadal 32 STD; w układzie 1 zachowano starszy SerrationMaxPunches. Dla układów 2–6 generator ma tymczasową blokadę w konstruktorze. OptimizationBenchmark.Run, RunArcCover i RunFixedPhaseComparison mają niezależną blokadę eksperymentów; RunBaseline pozostaje ścieżką aktywną. Użytkownik potwierdził 8/8 MachineConfigTests i zmianę WPF. Nie uruchamiano kompilacji przez asystenta. Regresja P2/P3: porównano rzeczywiste CSV, 109+109 OK, 1612/1612 identycznych masek, 46/47 kolumn identycznych w każdym wierszu, jedyne różnice w PlanningMs. Nowe układy nie są jeszcze obsługiwane przez generator.
+
+## P4 — następny etap
+
+P4 do rozpoczęcia: niezależna analiza matematyczna i implementacyjna przed zmianami C#. Priorytet układ 6 (STD–SER–SER–STD), następnie wspólne rozwiązanie dla pozostałych. Nie zakładać, że dzielenie na ciągłe strefy jest najlepsze; rozważyć fizyczne ciągi arytmetyczne, maski przesuwane bitowo, rozkład na klasy reszt, pakiety nieciągłe i deterministyczne przeszukiwanie ograniczone geometrią. W tickach uwzględnić fazy operacji STD/SER i sąsiednich detali modulo L+BladeWidth; nie mylić fazy z fizycznym przesuwem. Sprawdzić ograniczenia pełnego okresu, synchronizację noża, przypisania bez duplikatów i konfliktów. Ocenić złożoność i ryzyko, zachować ścieżkę STD bez SER i układ 1 jako regresję. Bez nowych solverów ogólnego przeznaczenia; dowód minimum K nie jest wymagany. Najpierw legalny generator i pomiary P5, później P7 optymalizacja mechaniczna.
+
+P4.0: niezależny audyt i wybór koncepcji, bez zmian repozytorium. P4.1: pierwsza implementacja układu 6; P4.2: pozostałe układy; P4.3: pełna regresja. Nie przesądzać o podziale algorytmu przed audytem.
+
 ## Stan do wznowienia
 
-P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. **P3 do rozpoczęcia** według zmienionej kolejności, P4–P8 zaplanowane.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. P3 zakończony w 18a0df5, regresja 218/218 i 8/8 testów konfiguracji. **P4.0 — analiza do rozpoczęcia**, P4.1–P8 zaplanowane.
 
 ---
 

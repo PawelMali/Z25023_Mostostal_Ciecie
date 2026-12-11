@@ -57,6 +57,17 @@ P1 i P2 zakończone funkcjonalnie, kod [5367852](https://github.com/PawelMali/Z2
 
 Źródła: PackageBenchmark_STD_20261210_144702_267.csv i PackageBenchmark_SER_20261210_144702_453.csv oraz odpowiadające .csv.json (przekazane w rozmowie, surowe pliki nie dodane do repozytorium). Schema 3, 47 kolumn, UnitPunchForce, IncludeKnifeForce=false, Release, OptimizePackages=true, .NET 10.0.10, 8 procesorów logicznych, Dmax 900 mm, ShearMin/Max 1906/2790. Maski Hex, PhaseTicks, DisplacementTicks, CutFlags pozwalają odtworzyć pełen okres i porównywać regresję bitową. K0 dla P5/P7 = wynik tego samego detalu w układzie 1; kontrola STD oddzielnie. P5: nie odrzucać po cichu nieznalezionych planów, raportować pokrycie; P7 budżety K dopiero po wyborze kandydatów.
 
+## P3 — regresja 2026-12-11
+
+P3 zakończony 2026-12-11 w [18a0df5](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/18a0df5628431680813dcd057456435372406cfa). MachineConfig.ToolLayout (SerrationModuleLayout, wartości 1–6, domyślnie 1) i IsSerrationPunch rozpoznają fizyczne moduły; GetPunchIndices(bool) i GetSerrationZoneMask udostępniają indeksy i maskę. ProductionLogic deleguje maskę, StepVisualizerControl używa IsSerrationPunch w obu miejscach. GetPhysicalPunchPosition, ProductionValidator i ToolLoadAnalyzer korzystają ze wspólnej klasyfikacji. Bez SER nadal 32 STD; w układzie 1 zachowano starszy SerrationMaxPunches. Dla układów 2–6 generator ma tymczasową blokadę w konstruktorze. OptimizationBenchmark.Run, RunArcCover i RunFixedPhaseComparison mają niezależną blokadę eksperymentów; RunBaseline pozostaje ścieżką aktywną. Użytkownik potwierdził 8/8 MachineConfigTests i zmianę WPF. Nie uruchamiano kompilacji przez asystenta. Regresja P2/P3: porównano rzeczywiste CSV, 109+109 OK, 1612/1612 identycznych masek, 46/47 kolumn identycznych w każdym wierszu, jedyne różnice w PlanningMs. Nowe układy nie są jeszcze obsługiwane przez generator.
+
+| Tryb | OK/109 | Suma K | Maksymalny przesuw [mm] | Śr. PlanningMs P2 | Śr. PlanningMs P3 | Śr. RMS momentu |
+|---|---:|---:|---:|---:|---:|---:|
+| STD | 109 | 488 | 889 | 0,328799 | 0,387626 | 135,179623 |
+| SER (1) | 109 | 1124 | 508 | 0,749632 | 0,651106 | 2479,901032 |
+
+Porównanie po kolei wszystkich wierszy CSV: 47 kolumn, 109 różnic PlanningMs w każdym trybie, zero różnic we wszystkich pozostałych polach (w tym PunchMasksHex, PhaseTicks, DisplacementTicks, CutFlags, KnifePosition, metryki obciążenia i statusy). Nie wyciągać wniosków o wydajności z pojedynczego pomiaru. Raporty: PackageBenchmark_STD_20261211_125449_552.csv oraz PackageBenchmark_SER_20261211_125449_746.csv i odpowiadające .csv.json. Porównano do P2 20261210_144702. Metadane P3: schema 3, Release, OptimizePackages=true, UnitPunchForce, IncludeKnifeForce=false, .NET 10.0.10, 8 procesorów logicznych, ToolLayout=1, wersja e2e8b03 z lokalnym kodem P3 przed pushem. Surowe pliki przekazane w rozmowie, nie dodano ich do repozytorium. Zachować P2/P3 jako K0. P4/P5 wymagają osobnego pomiaru nowych układów.
+
 ---
 
 # Archiwum ścieżki M — stan bazowy f9b53c9
