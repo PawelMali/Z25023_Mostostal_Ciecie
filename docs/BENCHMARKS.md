@@ -68,6 +68,25 @@ P3 zakończony 2026-12-11 w [18a0df5](https://github.com/PawelMali/Z25023_Mostos
 
 Porównanie po kolei wszystkich wierszy CSV: 47 kolumn, 109 różnic PlanningMs w każdym trybie, zero różnic we wszystkich pozostałych polach (w tym PunchMasksHex, PhaseTicks, DisplacementTicks, CutFlags, KnifePosition, metryki obciążenia i statusy). Nie wyciągać wniosków o wydajności z pojedynczego pomiaru. Raporty: PackageBenchmark_STD_20261211_125449_552.csv oraz PackageBenchmark_SER_20261211_125449_746.csv i odpowiadające .csv.json. Porównano do P2 20261210_144702. Metadane P3: schema 3, Release, OptimizePackages=true, UnitPunchForce, IncludeKnifeForce=false, .NET 10.0.10, 8 procesorów logicznych, ToolLayout=1, wersja e2e8b03 z lokalnym kodem P3 przed pushem. Surowe pliki przekazane w rozmowie, nie dodano ich do repozytorium. Zachować P2/P3 jako K0. P4/P5 wymagają osobnego pomiaru nowych układów.
 
+## P4.0 — prototyp Python, 2026-12-11
+
+P4.0 zakończony 2026-12-11. Użytkownik zaakceptował kierunek V3: deterministyczny generator pakietów według faz okresu, bez solverów. Raport Mostostal_P4_0_raport(1).md i archiwum Mostostal_P4_0_prototyp_i_wyniki(1).zip dostarczone w rozmowie. Niezależnie ponownie uruchomiono p4_prototype.py oraz p4_kontrole.py: 2834/2834 wyników, 1308/1308 kontroli i 13/13 prób granicznych zgodnych z archiwum po pominięciu PythonMs. Wyniki i opis matematyczny utrwalono w [P4_0.md](P4_0.md). Nie wykonano kompilacji C# ani pomiarów mechanicznych; pliki źródłowe prototypu i surowe CSV pozostają w archiwum użytkownika. Nie zmieniono kodu produkcyjnego.
+
+| Układ / metoda | OK/109 | Suma K | Śr. CV | Śr. RMS M | Śr. abs C [mm] | Maks. abs C [mm] | F=1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| P3 / 1 | 109 | 1124 | 34,31% | 2479,90 | 204,29 | 349,65 | 22 |
+| V3/F / 1 | 109 | 1150 | 28,66% | 2433,17 | 162,37 | 360,75 | 2 |
+| V3/F / 2 | 109 | 1117 | 27,12% | 2452,45 | 169,20 | 371,85 | 0 |
+| V3/F / 3 | 109 | 1178 | 22,81% | 1541,71 | 112,63 | 341,88 | 3 |
+| V3/F / 4 | 109 | 1155 | 21,47% | 1704,47 | 123,04 | 344,66 | 5 |
+| V3/F / 5 | 109 | 1235 | 24,51% | 1726,03 | 151,64 | 460,65 | 13 |
+| V3/F / 6 | 109 | 1072 | 16,81% | 869,66 | 65,22 | 399,60 | 4 |
+| V3/joint / 6 | 109 | 1072 | 36,59% | 496,18 | 47,87 | 399,60 | 26 |
+| V1 / 6 | 109 | 1702 | 68,66% | 1128,95 | 214,94 | 516,15 | 319 |
+| V2/F / 6 | 109 | 1120 | 15,98% | 1090,52 | 78,07 | 399,60 | 0 |
+
+Średnie nieważone po detalach; RMS w j.s.·mm; K i F=1 sumy. W V3/6/F maksymalny moment 4240,20 vs P3 4245,75, największy przesuw 510,60 mm. 483 takty z oboma skrajnymi STD, 156 taktów na kilku detalach. Dla 12 przypadków p=11,1 RMS 1726,19→1825,38 i K 121→134. Bez lokalnego wyrównania V3/6: K=1072, RMS=548,61, CV=39,98%, 49 jednostemplowych. W P5 odtworzyć trzy rozkłady, nie tylko regułę F. Nie porównywać czasu CPython z Release C#. 16/654 przypadków ekstrakcji okresu z czterech detali niepełnych mimo poprawnego okresu dostępnego w symulacji. Szczegóły i odtworzenie w P4_0.md. K0 pozostaje P3.
+
 ---
 
 # Archiwum ścieżki M — stan bazowy f9b53c9

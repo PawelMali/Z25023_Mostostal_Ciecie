@@ -71,9 +71,15 @@ P4 do rozpoczęcia: niezależna analiza matematyczna i implementacyjna przed zmi
 
 P4.0: niezależny audyt i wybór koncepcji, bez zmian repozytorium. P4.1: pierwsza implementacja układu 6; P4.2: pozostałe układy; P4.3: pełna regresja. Nie przesądzać o podziale algorytmu przed audytem.
 
+## Odbiór P4.0 — 2026-12-11
+
+P4.0 zakończony 2026-12-11. Użytkownik zaakceptował kierunek V3: deterministyczny generator pakietów według faz okresu, bez solverów. Raport Mostostal_P4_0_raport(1).md i archiwum Mostostal_P4_0_prototyp_i_wyniki(1).zip dostarczone w rozmowie. Niezależnie ponownie uruchomiono p4_prototype.py oraz p4_kontrole.py: 2834/2834 wyników, 1308/1308 kontroli i 13/13 prób granicznych zgodnych z archiwum po pominięciu PythonMs. Wyniki i opis matematyczny utrwalono w [P4_0.md](P4_0.md). Nie wykonano kompilacji C# ani pomiarów mechanicznych; pliki źródłowe prototypu i surowe CSV pozostają w archiwum użytkownika. Nie zmieniono kodu produkcyjnego.
+
+P4.1a: przenieść blokadę z konstruktora ProductionLogic na CalculateOptimalKnifePosition i GenerateProductionSteps; nowy Core/PhasePackagePlanner.cs, katalog (ID, fizyczny indeks, faza, przesunięcie okresu) z BuildRequiredOperations i MachineConfig. P4.1b: zachłanne pokrycie operacji, deterministyczne remisy. P4.1c: nóż, naprawa luk Dmax i gotowy okres; niezależna walidacja. P4.1d: odtworzyć obie reguły przypisania z prototypu, bez nowych wag. P4.1e: benchmark C# przed integracją WPF. P4.1f: integracja gotowego okresu z WPF/PLC, osobna rekonstrukcja skończonej partii i rozruchu, kontrola danych startowych. P4.2: pozostałe układy (także układ 1 w porównawczej ścieżce V3); P4.3: pełna regresja starej ścieżki STD/układu 1. Nie zastępować działającego generatora domyślnego na tym etapie.
+
 ## Stan do wznowienia
 
-P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. P3 zakończony w 18a0df5, regresja 218/218 i 8/8 testów konfiguracji. **P4.0 — analiza do rozpoczęcia**, P4.1–P8 zaplanowane.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. P3 zakończony w 18a0df5, regresja 218/218 i 8/8 testów konfiguracji. P4.0 zakończony, wybrano V3. **P4.1a — katalog faz do rozpoczęcia**, P4.1b–P8 zaplanowane.
 
 ---
 
