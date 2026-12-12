@@ -4,7 +4,7 @@
 
 ## Cele
 
-Poprawność technologiczna bezwzględna. Mechaniczny priorytet: ograniczenie momentu mimośrodowego, koncentracji siły na modułach i zmienności łącznego obciążenia pomiędzy taktami. Liczba taktów jest ograniczeniem ekonomicznym, nie nadrzędnym celem; bez dowodu minimum, bez optymalizacji zużycia stempli. Wagi i hierarchia między wskaźnikami mechanicznymi wymagają późniejszego uzgodnienia. Najpierw pomiary.
+Poprawność technologiczna bezwzględna. Mechaniczny priorytet: ograniczenie momentu mimośrodowego, koncentracji siły na modułach i zmienności łącznego obciążenia pomiędzy taktami. Liczba taktów jest ograniczeniem ekonomicznym, nie nadrzędnym celem; bez dowodu minimum, bez optymalizacji zużycia stempli. Moment mimośrodowy jest nadrzędnym kryterium mechanicznym (decyzja 2026-12-12); hierarchia maksimum i RMS oraz limity fizyczne do uzgodnienia. Równomierność siły pozostaje uzupełniająca.
 
 ## Model względny
 
@@ -22,7 +22,7 @@ K0 = poprawny bazowy plan pakietowy po P0C dla aktualnego narzędzia; Kmax = K0,
 
 ## Realizacja
 
-P0B separacja kodu; P0C wymuszenie limitu cyklicznego; P1 niezależny ToolLoadAnalyzer; P2 pomiar bazowy i WPF; P3 moduły; P4 generator dowolnego układu; P5 porównanie; P6 wybór; P7 optymalizacja SER i budżety; P8 walidacja. Szczegóły w ROADMAP. Zachować dokładność 0,01 mm, maski PLC, dokładne wykonanie wszystkich operacji, dodatnie przesuwy <= MaxDisplacement, niepuste takty i dokładnie jedno zsynchronizowane cięcie. Brak planu jawny. Nie rozwijać solverów.
+P0B separacja kodu; P0C wymuszenie limitu cyklicznego; P1 niezależny ToolLoadAnalyzer; P2 pomiar bazowy i WPF; P3 moduły; P4 generator dowolnego układu; P5A–C optymalizacja momentu, faz i budżetu K; P5D porównanie; P6 wybór; P7 dalsze strojenie; P8 walidacja. Szczegóły w ROADMAP. Zachować dokładność 0,01 mm, maski PLC, dokładne wykonanie wszystkich operacji, dodatnie przesuwy <= MaxDisplacement, niepuste takty i dokładnie jedno zsynchronizowane cięcie. Brak planu jawny. Nie rozwijać solverów.
 
 Stan po P0C: kod [d870099](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/d8700991184afb841cda0e79cc6e3543f64b3a5c), 218/218 poprawnych okresów w benchmarku. P1 i P2 zakończone funkcjonalnie, P3 do rozpoczęcia. Analizator niezależny od generatora, na początku stały podział 4×8 dla narzędzia 32-bitowego. P1.1: jedna maska; pusta maska ma F=M=D=0, C i D/F² nieokreślone (null); nie traktować jej jako poprawnego taktu produkcyjnego. P1.2: agregaty wyłącznie niepustych taktów poprawnego okresu, odrzucić pusty okres lub pustą maskę w okresie, nie pomijać niepoprawnych taktów po cichu. Używać rzeczywistych współrzędnych z MachineConfig i nie liczyć gilotyny w modelu względnym. P1.3: wybrane ręcznie sprawdzalne przykłady. Nie zmieniać generatora ani WPF w P1.
 
@@ -47,3 +47,8 @@ V3/6/F daje RMS 869,66 i CV 16,81%, V3/6/joint RMS 496,18 i CV 36,59%, bez wyró
 ## P4.1e — potwierdzenie C#
 
 Wyniki P4.0 dla układu 6 odtworzone w C# Release, 327/327 poprawnych okresów i zgodność wszystkich 3216 masek z Python. None/Force/Joint: RMS 548,61/869,66/496,18, CV 39,98/16,81/36,59%, F=1 49/4/26. Nie zmieniać funkcji kosztu przed P5. Force jako proponowany tryb podglądu, nie wybór produkcyjny. Maksimum mimośrodu 399,60 mm; nie stanowi kwalifikacji mechanicznej. Zob. BENCHMARKS.
+
+
+## Zmiana priorytetu i kolejności P5 — 2026-12-12
+
+Decyzja użytkownika 2026-12-12: moment mimośrodowy nadrzędnym kryterium mechanicznym, równomierność siły uzupełniająca, K ograniczeniem ekonomicznym. Maksymalny |M| i RMS M badać oddzielnie; nie uzgadniano jeszcze ostatecznej hierarchii tych dwóch miar ani limitów mechanicznych. Nie mylić M z mimośrodem C=M/F. None/Force/Joint są referencjami, nie docelowym optimum. P4.2 udostępnić i zweryfikować V3 dla sześciu układów, w tym 1 w odrębnej ścieżce porównawczej; P4.3 regresja. P5A minimalizacja momentu przy stałych fazach/K (np. leksykograficzne deltaH, deltaB; badać także szczyty), P5B zmiana zestawu faz przy stałym K, P5C nowe fazy i grupowe przenoszenie operacji z budżetem dodatkowych taktów, P5D porównanie sześciu konfiguracji i fronty Pareto K/MaxAbsMoment/RmsMoment/CV, P6 wybór układu, P7 dalsze strojenie, P8 kwalifikacja. Zachować wspólną bazę K0 starego układu 1, jawnie raportować także K startowe V3 na układ. Budżety K0, K0+1,+2,+3 oraz +floor(10/20/30% K0) to próby, nie limity produkcyjne. Przy dodawaniu faz nie oceniać samego spadku RMS wskutek zwiększenia mianownika K: raportować też H=sum(M²), maksimum, czas i CV. Bez nowych solverów, nie zmieniać STD. Optymalizacja mechaniczna przed wyborem fizycznego układu, zastępuje wcześniejszą kolejność P5–P7.
