@@ -20,9 +20,13 @@ public class PackageBenchmarkTests
     [Fact]
     public void RunPhasePackageBenchmarks()
     {
-        foreach (var mode in Enum.GetValues<PhaseBalanceMode>())
-            RunBenchmark(true, SerrationModuleLayout.StdSerSerStd, mode);
+        foreach (var layout in Enum.GetValues<SerrationModuleLayout>())
+        {
+            foreach (var mode in Enum.GetValues<PhaseBalanceMode>())
+                RunBenchmark(true, layout, mode);
+        }
     }
+
 
     private static void RunBenchmark(bool enableSerration, SerrationModuleLayout layout = SerrationModuleLayout.SerSerStdStd, PhaseBalanceMode? phaseBalanceMode = null)
     {

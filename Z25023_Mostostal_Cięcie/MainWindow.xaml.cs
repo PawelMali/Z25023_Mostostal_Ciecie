@@ -142,7 +142,7 @@ namespace Z25023_Mostostal_Cięcie
 
                 var logic = new ProductionLogic(machineConfig);
 
-                if (machineConfig.EnableSerration && machineConfig.ToolLayout == SerrationModuleLayout.StdSerSerStd)
+                if (ShouldUsePhasePackagePlanner(machineConfig))
                 {
                     RunPhasePackagePreview(machineConfig, detailConfig);
                     return;
@@ -416,7 +416,7 @@ namespace Z25023_Mostostal_Cięcie
                 var cuttingType = ((ComboBoxItem)cmbCuttingType.SelectedItem).Tag.ToString() == "P" ? CuttingType.P : CuttingType.T;
                 var balanceMode = Enum.Parse<PhaseBalanceMode>(((ComboBoxItem)cmbPhaseBalanceMode.SelectedItem).Tag.ToString()!);
 
-                bool useV3 = machine.EnableSerration && machine.ToolLayout == SerrationModuleLayout.StdSerSerStd;
+                bool useV3 = ShouldUsePhasePackagePlanner(machine);
 
                 var errors = new List<string>();
                 int counter = 0;
@@ -597,5 +597,12 @@ namespace Z25023_Mostostal_Cięcie
 
             LoopSequenceDataGrid.ItemsSource = loopSequence;
         }
+
+        private bool ShouldUsePhasePackagePlanner(MachineConfig machine)
+        {
+            return machine.EnableSerration &&
+                (machine.ToolLayout != SerrationModuleLayout.SerSerStdStd || cmbSerrationGenerator.SelectedValue as string == "V3");
+        }
+
     }
 }

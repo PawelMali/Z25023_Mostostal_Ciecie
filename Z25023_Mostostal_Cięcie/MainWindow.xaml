@@ -40,6 +40,12 @@
                 <TextBlock Text="Opcje technologiczne:" Margin="0,15,0,5" FontWeight="SemiBold"/>
                 <CheckBox x:Name="chkEnableSerration" Content="Włącz Seratację (Tryb Progresywny)" IsChecked="False" Margin="0,0,0,15" FontWeight="Bold" Foreground="DarkGreen" />
 
+                <TextBlock Text="Generator SER:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                <ComboBox x:Name="cmbSerrationGenerator" Margin="0,0,0,10" Padding="4" SelectedValuePath="Tag" SelectedIndex="0" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                    <ComboBoxItem Content="Automatyczny" Tag="Auto"/>
+                    <ComboBoxItem Content="V3 - generator fazowy" Tag="V3"/>
+                </ComboBox>
+
                 <TextBlock Text="Balansowanie V3:" Margin="0,0,0,5" FontWeight="SemiBold"/>
                 <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="1" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
                     <ComboBoxItem Content="Bez balansowania" Tag="None"/>
