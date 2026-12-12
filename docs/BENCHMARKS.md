@@ -108,6 +108,23 @@ Decyzja użytkownika 2026-12-12: moment mimośrodowy nadrzędnym kryterium mecha
 
 ---
 
+## Odbiór P4.2–P4.3 — 2026-12-12
+
+P4.2–P4.3 zakończone 2026-12-12, kod [90eaf55](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/90eaf55ec3efe913f27d32517930a2d19902b9d5). Bez zmian rdzenia PhasePackagePlanner, ProductionLogic, ProductionValidator i OptimizationBenchmark. WPF: Generator SER Auto (STD i SER/1 legacy, SER/2–6 V3) lub V3 (SER/1–6, STD nadal legacy). ShouldUsePhasePackagePlanner wspólna dla wizualizacji i skanera; ToolLayout z JSON, Force nadal domyślny porównawczo, blokady Experimental bez zmian. Użytkownik potwierdził WPF i skaner po próbach P4.2, bez osobnych logów per układ/tryb. Release: 1962/1962 OK, 20721/20721 masek i uporządkowanych faz, przesuwów, CUT i pozycji noża identycznych z ponownie uruchomionym p4_prototype.py (None sweeps=0, Force 2, Joint 2). Wszystkie okresy przeszły verify(); zgodność RMS/CV/max moment/mean i max mimośrodu z tolerancją numeryczną do 9,1e-13. Regresja P4.3: 218/218 OK, 1612/1612 masek zgodnych z P3; 46/47 kolumn identycznych w każdym wierszu, różni się tylko PlanningMs. Surowe raporty poza repozytorium. Nie kwalifikowano PLC, fizycznej prasy ani stanów przejściowych. Następny etap P5A: minimalizacja momentu przy stałych fazach/K; None, Force, Joint zachować jako referencje. Nie wybierać fizycznego układu przed P5D/P6.
+
+Raporty P4.2: Documents.zip, 18 CSV PhasePackageBenchmark_SER_L{1..6}_{None/Force/Joint}_20261212_2120*.csv i 18 JSON; 109 geometrii każda, 281790 aktywacji, przesuwy 2,60–777,00 mm, średni PlanningMs 2,459 ms. Archiwum Mostostal_P4_0_prototyp_i_wyniki(2).zip zawiera p4_prototype.py i referencję P3. Średnie RMS i CV nieważone po 109 detalach, max |M| w całej serii; siła jednostkowa × mm, bez siły noża.
+
+| Układ | K (każdy tryb) | RMS None | RMS Force | RMS Joint | Max abs M Joint | CV None / Force / Joint |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 1150 | 2270,41 | 2433,17 | 2149,85 | 4173,60 | 47,58% / 28,66% / 34,60% |
+| 2 | 1117 | 2401,30 | 2452,45 | 2219,30 | 4351,20 | 46,10% / 27,12% / 34,83% |
+| 3 | 1178 | 1342,34 | 1541,71 | 1034,47 | 2525,25 | 50,48% / 22,81% / 34,77% |
+| 4 | 1155 | 1441,62 | 1704,47 | 1090,43 | 3046,95 | 48,84% / 21,47% / 35,89% |
+| 5 | 1235 | 1493,63 | 1726,03 | 1359,72 | 4218,00 | 51,18% / 24,51% / 45,71% |
+| 6 | 1072 | 548,61 | 869,66 | 496,18 | 4218,00 | 39,98% / 16,81% / 36,59% |
+
+Force zwiększa średni RMS względem None w każdym układzie. Układ 6 ma najniższe K i średni RMS, układ 3 niższy szczyt Joint; nie przesądza to o wyborze. P4.3: PackageBenchmark_STD_20261212_213825_851.csv i SER_20261212_213826_045.csv z JSON (schema 3, Release, .NET 10.0.10, ToolLayout=1, OptimizePackages=true, PhaseBalanceMode=null, ApplicationVersion ad40cf8 z lokalnymi zmianami). Porównano z wejscie/PackageBenchmark_STD_20261211_125449_552.csv i SER_20261211_125449_746.csv z archiwum. STD 488 taktów/3707 operacji, SER 1124 taktów/15655 operacji, 10028 identycznych pól po wyłączeniu PlanningMs. K0 nadal P3.
+
 # Archiwum ścieżki M — stan bazowy f9b53c9
 
 Poniższy zapis jest zachowany dla odtwarzalności. Dawne cele, następne etapy, polecenia i statusy odnoszą się wyłącznie do zamrożonej ścieżki M; nie obowiązują w ścieżce P. Historyczne oznaczenia P0/P1 w raportach M oznaczają odpowiednio dopuszczalność i dowód minimum, nie etapy P0/P1 nowej ścieżki.

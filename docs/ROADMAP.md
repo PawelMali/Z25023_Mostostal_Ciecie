@@ -89,9 +89,13 @@ Decyzja użytkownika 2026-12-12: moment mimośrodowy nadrzędnym kryterium mecha
 
 ## Stan do wznowienia
 
-P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. P3 zakończony w 18a0df5, regresja 218/218 i 8/8 testów konfiguracji. P4.0 zakończony, wybrano V3. P4.1a–e zakończone w 7e86fd6. P4.1f zakończony w 58ec345. **P4.2 — wszystkie konfiguracje do rozpoczęcia**, dalej P4.3 i P5A–D przed P6.
+P0A zakończony w c09075c. P0B zakończony organizacyjnie w 7fafd98 (zakres weryfikacji powyżej). P0C zakończony w d870099 w uzgodnionym zakresie, 218/218 w raportach. P1 i P2 zakończone funkcjonalnie w 5367852. P3 zakończony w 18a0df5, regresja 218/218 i 8/8 testów konfiguracji. P4.0 zakończony, wybrano V3. P4.1a–e zakończone w 7e86fd6. P4.1f zakończony w 58ec345. P4.2–P4.3 zakończone w 90eaf55. **P5A — minimalizacja momentu przy stałych fazach do rozpoczęcia**, dalej P5B–D przed P6.
 
 ---
+
+## Odbiór P4.2–P4.3 — 2026-12-12
+
+P4.2–P4.3 zakończone 2026-12-12, kod [90eaf55](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/90eaf55ec3efe913f27d32517930a2d19902b9d5). Bez zmian rdzenia PhasePackagePlanner, ProductionLogic, ProductionValidator i OptimizationBenchmark. WPF: Generator SER Auto (STD i SER/1 legacy, SER/2–6 V3) lub V3 (SER/1–6, STD nadal legacy). ShouldUsePhasePackagePlanner wspólna dla wizualizacji i skanera; ToolLayout z JSON, Force nadal domyślny porównawczo, blokady Experimental bez zmian. Użytkownik potwierdził WPF i skaner po próbach P4.2, bez osobnych logów per układ/tryb. Release: 1962/1962 OK, 20721/20721 masek i uporządkowanych faz, przesuwów, CUT i pozycji noża identycznych z ponownie uruchomionym p4_prototype.py (None sweeps=0, Force 2, Joint 2). Wszystkie okresy przeszły verify(); zgodność RMS/CV/max moment/mean i max mimośrodu z tolerancją numeryczną do 9,1e-13. Regresja P4.3: 218/218 OK, 1612/1612 masek zgodnych z P3; 46/47 kolumn identycznych w każdym wierszu, różni się tylko PlanningMs. Surowe raporty poza repozytorium. Nie kwalifikowano PLC, fizycznej prasy ani stanów przejściowych. Następny etap P5A: minimalizacja momentu przy stałych fazach/K; None, Force, Joint zachować jako referencje. Nie wybierać fizycznego układu przed P5D/P6.
 
 # Archiwum ścieżki M — stan bazowy f9b53c9
 
