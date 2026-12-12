@@ -142,6 +142,12 @@ namespace Z25023_Mostostal_Cięcie
 
                 var logic = new ProductionLogic(machineConfig);
 
+                if (machineConfig.EnableSerration && machineConfig.ToolLayout == SerrationModuleLayout.StdSerSerStd)
+                {
+                    RunPhasePackagePreview(machineConfig, detailConfig);
+                    return;
+                }
+
                 int optimalChunks;
                 double optimalKnifePosition = logic.CalculateOptimalKnifePosition(detailConfig, out optimalChunks);
 
@@ -299,27 +305,7 @@ namespace Z25023_Mostostal_Cięcie
                 LoadVisualizer.RenderPeriod(steadyStateSteps, machineConfig);
 
                 // Generowanie widoku dla Zgeneralizowanej Pętli
-                if (steadyStateSteps != null)
-                {
-                    var loopSequence = new List<GeneralizedStep>();
-                    for (int j = 0; j < steadyStateSteps.Count; j++)
-                    {
-                        var step = steadyStateSteps[j];
-                        double stdDisp = step.StepDisplacement;
-                        double startDisp = (j == 0) ? 0.0 : stdDisp;
-
-                        loopSequence.Add(new GeneralizedStep(
-                            LoopIndex: j + 1,
-                            StandardDisplacement: stdDisp,
-                            StartupDisplacement: startDisp,
-                            IsCutActive: step.IsCutActive,
-                            PunchesMask: step.PunchesMask,
-                            CutTargetX: step.CutTargetX,
-                            Info: step.Info
-                        ));
-                    }
-                    LoopSequenceDataGrid.ItemsSource = loopSequence;
-                }
+                RenderLoopSequence(steadyStateSteps);
 
                 // 4. Aktualizacja interfejsu użytkownika (UI)
                 ResultsDataGrid.ItemsSource = allSteps;
@@ -349,6 +335,19 @@ namespace Z25023_Mostostal_Cięcie
                     ? "Pętla produkcyjna"
                     : "Cała symulacja";
 
+                // Rekonstrukcja wizualizacji z materiałem rozruchowym.
+                var planner = new PhasePackagePlanner(machineConfig);
+                var visualizationSteps = planner.ExpandPeriod(detailConfig, steadyStateSteps, 4, out int startupDetailCount);
+
+                foreach (var step in visualizationSteps)
+                {
+                    var stepControl = new StepVisualizerControl();
+                    stepControl.RenderStep(step, visualizationSteps, machineConfig, detailConfig, startupDetailCount);
+                    stepControl.BindZoom(ZoomSlider);
+
+                    VisualizationItemsControl.Items.Add(stepControl);
+                }
+
                 SummaryTextBlock.Text =
                     $"Symulacja zakończona sukcesem. " +
                     $"Przetworzono 4 płaskowniki.\n" +
@@ -356,19 +355,9 @@ namespace Z25023_Mostostal_Cięcie
                     $"{analysisScope}: {analyzedSteps.Count} taktów | " +
                     $"Wykrawanie: {standardOnlyCycles} | " +
                     $"Seratacja: {serrationOnlyCycles} | " +
+                    $"Rozruchowe: {startupDetailCount} | " +
                     $"Wspólne: {combinedCycles}\n" +
                     $"Szacowana oszczędność czasu: {estimatedSavedTime:F2} s";
-
-                // Rysowanie kolejnych kroków
-                foreach (var step in allSteps)
-                {
-                    var stepControl = new StepVisualizerControl();
-                    stepControl.RenderStep(step, allSteps, machineConfig, detailConfig);
-
-                    stepControl.BindZoom(ZoomSlider);
-                    VisualizationItemsControl.Items.Add(stepControl);
-                }
-
 
                 // ==========================================
                 // 5. RYSOWANIE ZWYMIAROWANEGO DETALU (CAD)
@@ -404,76 +393,125 @@ namespace Z25023_Mostostal_Cięcie
             }
         }
 
-        private void RunLegacyFuzzTestButton_Click(object sender, RoutedEventArgs e)
+        private async void RunLegacyFuzzTestButton_Click(object sender, RoutedEventArgs e)
         {
-            var errors = new List<string>();
-            double[] testPitches = { 11.1, 22.2, 33.3, 44.4, 55.5, 66.6, 77.7, 88.8, 99.9 };
+            var button = sender as Button;
+            if (button != null)
+                button.IsEnabled = false;
 
-            // Pobieramy marginesy z interfejsu (lub ustawiamy na sztywno)
-            double marginL = 29.55;
-            double marginR = 29.55;
-
-            var culture = CultureInfo.GetCultureInfo("pl-PL");
-
-            if (!double.TryParse(txtShearMin.Text, culture, out double shearMin) || !double.TryParse(txtShearMax.Text, culture, out double shearMax))
+            try
             {
-                MessageBox.Show("Nieprawidłowy zakres gilotyny.");
-                return;
-            }
+                var culture = CultureInfo.GetCultureInfo("pl-PL");
 
-            var machineConfig = MachineConfig.Load() with
-            {
-                ShearMin = shearMin,
-                ShearMax = shearMax,
-                EnableSerration = true
-            };
-            var logic = new ProductionLogic(machineConfig);
-
-            int counter = 0;
-
-            // Skanujemy długości detalów co 1 mm (np. od 1000 do 1200)
-            for (int len = 300; len <= 2500; len++)
-            {
-                foreach (var pitch in testPitches)
+                var machine = MachineConfig.Load() with
                 {
-                    try
+                    ShearMin = double.Parse(txtShearMin.Text, culture),
+                    ShearMax = double.Parse(txtShearMax.Text, culture),
+                    EnableSerration = chkEnableSerration.IsChecked == true
+                };
+
+                double marginL = double.Parse(txtMarginLeft.Text, culture);
+                double marginR = double.Parse(txtMarginRight.Text, culture);
+
+                var cuttingType = ((ComboBoxItem)cmbCuttingType.SelectedItem).Tag.ToString() == "P" ? CuttingType.P : CuttingType.T;
+                var balanceMode = Enum.Parse<PhaseBalanceMode>(((ComboBoxItem)cmbPhaseBalanceMode.SelectedItem).Tag.ToString()!);
+
+                bool useV3 = machine.EnableSerration && machine.ToolLayout == SerrationModuleLayout.StdSerSerStd;
+
+                var errors = new List<string>();
+                int counter = 0;
+
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+
+                await System.Threading.Tasks.Task.Run(() =>
+                {
+                    var logic = new ProductionLogic(machine);
+                    var planner = new PhasePackagePlanner(machine);
+                    var validator = new ProductionValidator(machine);
+
+                    for (int len = 300; len <= 2500; len++)
                     {
-                        var detailConfig = new DetailConfig(len, marginL, marginR, pitch, CuttingType.P);
-
-                        int optimalChunks;
-                        double knifePos = logic.CalculateOptimalKnifePosition(detailConfig, out optimalChunks);
-                        counter++;
-                        // Symulujemy pełną produkcję 4 sztuk
-                        var steps = logic.GenerateProductionSteps(detailConfig, 4, knifePos, optimalChunks);
-
-                        // Prosta walidacja: czy w ogóle cokolwiek wygenerowano?
-                        if (steps == null || steps.Count == 0)
+                        for (int p = 1; p <= 9; p++)
                         {
-                            throw new Exception("Zwrócono 0 kroków!");
+                            counter++;
+                            double pitch = Math.Round(p * 11.1, 2);
+
+                            try
+                            {
+                                var detail = new DetailConfig(len, marginL, marginR, pitch, cuttingType);
+                                List<SimulationStep> steps;
+
+                                if (useV3)
+                                {
+                                    steps = planner.GeneratePeriod(detail, balanceMode);
+                                }
+                                else
+                                {
+                                    double knife = logic.CalculateOptimalKnifePosition(detail, out int chunks);
+                                    var allSteps = logic.GenerateProductionSteps(detail, 4, knife, chunks, optimizePackages: true);
+
+                                    var cuts = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToArray();
+
+                                    if (cuts.Length < 2)
+                                        throw new InvalidOperationException("Brak pełnego okresu.");
+
+                                    int start = cuts.Length >= 3 ? cuts[1] + 1 : cuts[0] + 1;
+                                    int end = cuts.Length >= 3 ? cuts[2] : cuts[1];
+
+                                    steps = allSteps.GetRange(start, end - start + 1);
+                                }
+
+                                var validationErrors = validator.ValidatePeriod(detail, steps)
+                                    .Concat(validator.ValidateDisplacements(detail, steps))
+                                    .Concat(validator.ValidateKnife(detail, steps)).ToList();
+
+                                if (steps.Count == 0 || !steps[^1].IsCutActive)
+                                    validationErrors.Add("Brak cięcia na końcu okresu.");
+
+                                if (validationErrors.Count > 0)
+                                    throw new InvalidOperationException(string.Join(" | ", validationErrors));
+                            }
+                            catch (Exception ex)
+                            {
+                                errors.Add($"L={len}, P={pitch:F1}: {ex.Message}");
+                            }
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        // Złapaliśmy crash! Zapisujemy sprawcę
-                        errors.Add($"Długość: {len} mm, Skok: {pitch} -> {ex.Message}");
-                    }
+                });
+
+                watch.Stop();
+
+                string generator = useV3 ? $"V3 / {balanceMode}" : "Pakietowy";
+
+                string report =
+                    $"Generator: {generator}\n" +
+                    $"Układ: {(int)machine.ToolLayout}\n" +
+                    $"Seratacja: {machine.EnableSerration}\n" +
+                    $"Typ: {cuttingType}\n" +
+                    $"Przetestowano: {counter}\n" +
+                    $"Poprawne: {counter - errors.Count}\n" +
+                    $"Błędy: {errors.Count}\n" +
+                    $"Czas: {watch.Elapsed.TotalSeconds:F2} s";
+
+                if (errors.Count > 0)
+                {
+                    report += "\n\n" + string.Join("\n", errors.Take(15));
+
+                    if (errors.Count > 15)
+                        report += $"\n... i {errors.Count - 15} więcej.";
                 }
-            }
 
-            // Podsumowanie testu
-            if (errors.Count > 0)
-            {
-                // Wyświetlamy max 15 pierwszych błędów, żeby nie zablokować okienka
-                string errorReport = string.Join("\n", errors.Take(15));
-                if (errors.Count > 15) errorReport += $"\n...i {errors.Count - 15} więcej.";
-
-                MessageBox.Show($"ZNALEZIONO BŁĘDY ({errors.Count}):\n\n{errorReport}",
-                                "Raport ze Skanera", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(report, "Raport ze skanera", MessageBoxButton.OK,
+                    errors.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             }
-            else
+            catch (Exception ex)
             {
-                MessageBox.Show($"Skaner zakończył pracę. Brak błędów!\nPrzetestowano {counter} kombinacji.",
-                                "Raport ze Skanera", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(ex.Message, "Błąd skanera");
+            }
+            finally
+            {
+                if (button != null)
+                    button.IsEnabled = true;
             }
         }
 
@@ -504,6 +542,60 @@ namespace Z25023_Mostostal_Cięcie
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
+        }
+
+        private void RunPhasePackagePreview(MachineConfig machine, DetailConfig detail)
+        {
+            var selectedMode = (ComboBoxItem)cmbPhaseBalanceMode.SelectedItem;
+            var balanceMode = Enum.Parse<PhaseBalanceMode>(selectedMode.Tag.ToString()!);
+
+            var planner = new PhasePackagePlanner(machine);
+            var steps = planner.GeneratePeriod(detail, balanceMode);
+
+            var allSteps = planner.ExpandPeriod(detail, steps, 4, out int startupDetailCount);
+
+            foreach (var step in allSteps)
+            {
+                var stepControl = new StepVisualizerControl();
+                stepControl.RenderStep(step, allSteps, machine, detail, startupDetailCount);
+                stepControl.BindZoom(ZoomSlider);
+
+                VisualizationItemsControl.Items.Add(stepControl);
+            }
+
+            var analyzer = new ToolLoadAnalyzer(machine);
+            var load = analyzer.AnalyzePeriod(steps);
+
+            ResultsDataGrid.ItemsSource = allSteps;
+            LoadVisualizer.RenderPeriod(steps, machine);
+            RenderLoopSequence(steps);
+
+            var logic = new ProductionLogic(machine);
+            var standardHoles = logic.CalculateHolePositions(detail);
+            var serrationHoles = logic.CalculateSerrationPositions(detail, standardHoles);
+
+            CadVisualizer.RenderCAD(detail, machine, standardHoles, serrationHoles, steps.Count);
+
+            SummaryTextBlock.Text =
+                $"Generator V3 | Układ {(int)machine.ToolLayout} | Balans: {balanceMode}\n" +
+                $"Okres produkcyjny: {steps.Count} taktów | Operacje: {load.TotalPunches}\n" +
+                $"Gilotyna: {steps[0].CutTargetX:F2} mm | Czas okresu: {steps.Count * machine.CycleTimeSeconds:F2} s\n" +
+                $"Płaskowniki rozruchowe: {startupDetailCount}\n" +
+                $"Podgląd okresu ustalonego – bez rozruchu PLC.";
+        }
+
+        private void RenderLoopSequence(IReadOnlyList<SimulationStep> steps)
+        {
+            var loopSequence = steps.Select((step, index) => new GeneralizedStep(
+                LoopIndex: index + 1,
+                StandardDisplacement: step.StepDisplacement,
+                StartupDisplacement: step.StepDisplacement,
+                IsCutActive: step.IsCutActive,
+                PunchesMask: step.PunchesMask,
+                CutTargetX: step.CutTargetX,
+                Info: step.Info)).ToList();
+
+            LoopSequenceDataGrid.ItemsSource = loopSequence;
         }
     }
 }

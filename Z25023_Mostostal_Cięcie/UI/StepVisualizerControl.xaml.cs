@@ -30,7 +30,7 @@ public partial class StepVisualizerControl : UserControl
         return machineX + OffsetX;
     }
 
-    public void RenderStep(SimulationStep currentStep, IEnumerable<SimulationStep> history, MachineConfig machine, DetailConfig detail)
+    public void RenderStep(SimulationStep currentStep, IEnumerable<SimulationStep> history, MachineConfig machine, DetailConfig detail, int startupDetailCount = 0)
     {
         DrawingCanvas.Children.Clear();
 
@@ -167,7 +167,9 @@ public partial class StepVisualizerControl : UserControl
         double totalMaterialVisible = 4 * (detail.Length + machine.BladeWidth);
         double materialBackMachineX = materialFrontMachineX - totalMaterialVisible;
 
-        double frontCanvasX = GetCanvasX(materialFrontMachineX);
+        double periodLength = detail.Length + machine.BladeWidth;
+        double startupLength = startupDetailCount > 0 ? startupDetailCount * periodLength + machine.BladeWidth : 0;
+        double frontCanvasX = GetCanvasX(materialFrontMachineX + startupLength);
         double backCanvasX = GetCanvasX(materialBackMachineX);
 
         var materialBar = new Rectangle
@@ -182,10 +184,29 @@ public partial class StepVisualizerControl : UserControl
         Canvas.SetTop(materialBar, AxisY - 60);
         DrawingCanvas.Children.Add(materialBar);
 
+        // Materiał rozruchowy – wszystkie odcinki przed D1.
+        for (int d = 1; d <= startupDetailCount; d++)
+        {
+            var startupBar = new Rectangle
+            {
+                Width = detail.Length,
+                Height = 60,
+                Fill = new SolidColorBrush(Color.FromRgb(239, 193, 141)),
+                Stroke = Brushes.Black,
+                StrokeThickness = 1
+            };
+
+            double startupX = materialFrontMachineX + (d - 1) * periodLength + machine.BladeWidth;
+
+            Canvas.SetLeft(startupBar, GetCanvasX(startupX));
+            Canvas.SetTop(startupBar, AxisY - 60);
+            DrawingCanvas.Children.Add(startupBar);
+        }
+
         // ==========================================
         // 4A. SZCZELINY I RZAZ (Zaczynamy od k=0, czyli odcięcia czoła)
         // ==========================================
-        for (int k = 0; k <= 4; k++)
+        for (int k = -startupDetailCount; k <= 4; k++)
         {
             // K=0 to szczelina miedzy odpadem a czołem D1, K=1 to szczelina miedzy D1 a D2
             double gapRightAbs = k * (detail.Length + machine.BladeWidth) - machine.BladeWidth;

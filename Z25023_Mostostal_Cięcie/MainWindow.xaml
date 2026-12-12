@@ -40,6 +40,13 @@
                 <TextBlock Text="Opcje technologiczne:" Margin="0,15,0,5" FontWeight="SemiBold"/>
                 <CheckBox x:Name="chkEnableSerration" Content="Włącz Seratację (Tryb Progresywny)" IsChecked="False" Margin="0,0,0,15" FontWeight="Bold" Foreground="DarkGreen" />
 
+                <TextBlock Text="Balansowanie V3:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="1" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                    <ComboBoxItem Content="Bez balansowania" Tag="None"/>
+                    <ComboBoxItem Content="Równomierność siły" Tag="Force"/>
+                    <ComboBoxItem Content="Wspólna poprawa siły i momentu" Tag="Joint"/>
+                </ComboBox>
+
                 <TextBlock Text="Typ profilu matrycy (Cięcie):" Margin="0,5,0,5" FontWeight="SemiBold"/>
                 <ComboBox Name="cmbCuttingType" Margin="0,0,0,10" Padding="4">
                     <ComboBoxItem Content="Typ P (TFT 1, 3, 4, 5)" Tag="P" IsSelected="True"/>
@@ -188,15 +195,11 @@
 
                         <Border Grid.Row="0" Background="#E6F2FA" BorderBrush="#0078D7" BorderThickness="1" Padding="10" Margin="0,0,0,10">
                             <TextBlock TextWrapping="Wrap" FontSize="13">
-                                <Run FontWeight="Bold" Foreground="#005A9E" Text="ZGENERALIZOWANY ALGORYTM PRODUKCYJNY: "/>
-                                <Run Text="Poniższa sekwencja kroków to gotowy podprogram. Aby wyprodukować N płaskowników, "/>
-                                <Run FontWeight="Bold" Text="powtarzaj tę tabelę N razy."/>
+                                <Run FontWeight="Bold" Foreground="#005A9E" Text="ZGENERALIZOWANA PĘTLA PRODUKCYJNA"/>
                                 <LineBreak/>
-                                <Run Text="UWAGA: " Foreground="Red" FontWeight="Bold"/>
-                                <Run Text="Tylko przy pierwszym wykonaniu pętli (start maszyny) użyj wartości z kolumny "/>
-                                <Run FontWeight="Bold" Text="'PRZESUW STARTOWY' "/>
-                                <Run Text="(wynosi 0.00). We wszystkich kolejnych iteracjach używaj wyłącznie kolumny "/>
-                                <Run FontWeight="Bold" Text="'PRZESUW W PĘTLI'."/>
+                                <Run Text="Przed rozpoczęciem produkcji PLC wykonuje cięcie przygotowawcze."/>
+                                <LineBreak/>
+                                <Run Text="Każde wykonanie pętli jest identyczne. Ostatni krok zawiera zsynchronizowane cięcie."/>
                             </TextBlock>
                         </Border>
 
@@ -205,7 +208,6 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="KROK PĘTLI" Binding="{Binding LoopIndex}" FontWeight="Bold"/>
                                 <DataGridTextColumn Header="PRZESUW W PĘTLI (mm)" Binding="{Binding StandardDisplacement, StringFormat=\{0:N2\}}" Foreground="DarkGreen" FontWeight="Bold"/>
-                                <DataGridTextColumn Header="PRZESUW STARTOWY (mm)" Binding="{Binding StartupDisplacement, StringFormat=\{0:N2\}}" Foreground="Gray"/>
                                 <DataGridTextColumn Header="OŚ NOŻA (mm)" Binding="{Binding CutTargetX, StringFormat={}{0:N2}}" Width="120" Foreground="Magenta"/>
                                 <DataGridCheckBoxColumn Header="CIĘCIE" Binding="{Binding IsCutActive}"/>
                                 <DataGridTextColumn Header="STEMPLE (MASK)" Binding="{Binding PunchesMask}"/>
