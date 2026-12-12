@@ -43,3 +43,7 @@ Model sił i wszystkie metryki pozostają niezmienione. W P4 mierzyć nowe ukła
 ## Wnioski P4.0
 
 V3/6/F daje RMS 869,66 i CV 16,81%, V3/6/joint RMS 496,18 i CV 36,59%, bez wyrównania RMS 548,61 i CV 39,98%, wszystkie przy identycznym K=1072. Wyrównanie siły nie oznacza poprawy momentu. Dla ustalonych faz porównywać B=sum(F²), H=sum(M²) osobno, bez arbitralnych wag. Przy ruchu z a do b deltaB=2*(F_b-F_a+1), deltaH=(M_a-x_i)^2-M_a^2+(M_b+x_j)^2-M_b^2; dla tej samej fazy deltaB=0 i deltaH=(M_a-x_i+x_j)^2-M_a^2. Zachować niepustość dawcy. Liczyć momenty tickowo w long przed mnożeniem. Dla V3/6/F maksimum mimośrodu 399,60 mm (P3 349,65), maksymalny moment prawie bez zmian. Nie zatwierdzać fizycznego układu przed P6. W P5 porównać obie reguły i rozkład bez wyrównania; P7 ewentualne dalsze strojenie. Szczegóły P4_0.md.
+
+## P4.1e — potwierdzenie C#
+
+Wyniki P4.0 dla układu 6 odtworzone w C# Release, 327/327 poprawnych okresów i zgodność wszystkich 3216 masek z Python. None/Force/Joint: RMS 548,61/869,66/496,18, CV 39,98/16,81/36,59%, F=1 49/4/26. Nie zmieniać funkcji kosztu przed P5. Force jako proponowany tryb podglądu, nie wybór produkcyjny. Maksimum mimośrodu 399,60 mm; nie stanowi kwalifikacji mechanicznej. Zob. BENCHMARKS.
