@@ -17,35 +17,47 @@ public class PackageBenchmarkTests
         RunBenchmark(true);
     }
 
-    private static void RunBenchmark(bool enableSerration)
+    [Fact]
+    public void RunPhasePackageBenchmarks()
+    {
+        foreach (var mode in Enum.GetValues<PhaseBalanceMode>())
+            RunBenchmark(true, SerrationModuleLayout.StdSerSerStd, mode);
+    }
+
+    private static void RunBenchmark(bool enableSerration, SerrationModuleLayout layout = SerrationModuleLayout.SerSerStdStd, PhaseBalanceMode? phaseBalanceMode = null)
     {
         var machine = new MachineConfig
         {
-            EnableSerration = enableSerration
+            EnableSerration = enableSerration,
+            ToolLayout = layout
         };
 
         string mode = enableSerration ? "SER" : "STD";
+        string benchmarkMode = phaseBalanceMode.HasValue ? "PhasePackages" : "Packages";
+
         var startedAt = DateTimeOffset.Now;
 
-        string reportPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            $"PackageBenchmark_{mode}_{startedAt:yyyyMMdd_HHmmss_fff}.csv");
+        string fileName = phaseBalanceMode.HasValue
+            ? $"PhasePackageBenchmark_{mode}_L{(int)layout}_{phaseBalanceMode}_{startedAt:yyyyMMdd_HHmmss_fff}.csv"
+            : $"PackageBenchmark_{mode}_{startedAt:yyyyMMdd_HHmmss_fff}.csv";
+
+        string reportPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), fileName);
 
         var assembly = typeof(OptimizationBenchmark).Assembly;
         string? configuration = assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration;
 
         Assert.Equal("Release", configuration);
 
-        // Zapis konfiguracji i środowiska benchmarku.
         var metadata = new
         {
             ReportSchemaVersion = 3,
             ForceModel = "UnitPunchForce",
             IncludeKnifeForce = false,
             StartedAt = startedAt,
-            BenchmarkMode = "Packages",
+            BenchmarkMode = benchmarkMode,
             Mode = mode,
-            OptimizePackages = true,
+            PhaseBalanceMode = phaseBalanceMode?.ToString(),
+            OptimizePackages = !phaseBalanceMode.HasValue,
             ApplicationVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
             BuildConfiguration = configuration,
             RuntimeVersion = Environment.Version.ToString(),
@@ -56,10 +68,16 @@ public class PackageBenchmarkTests
         File.WriteAllText(reportPath + ".json", JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true }));
 
         var benchmark = new OptimizationBenchmark(machine);
-        string summary = benchmark.RunBaseline(reportPath, optimizePackages: true);
+        string summary = benchmark.RunBaseline(reportPath, optimizePackages: true, phaseBalanceMode: phaseBalanceMode);
 
         Debug.WriteLine(summary);
 
         Assert.True(File.Exists(reportPath));
+
+        // Sprawdzenie rzeczywistych wyników benchmarku.
+        var rows = File.ReadAllLines(reportPath).Skip(1).ToArray();
+
+        Assert.Equal(109, rows.Length);
+        Assert.All(rows, row => Assert.Equal("\"OK\"", row.Split(';')[18]));
     }
 }

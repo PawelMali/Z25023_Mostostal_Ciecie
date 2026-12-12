@@ -16,9 +16,6 @@ public class ProductionLogic
 
     public ProductionLogic(MachineConfig machineConfig)
     {
-        if (machineConfig.EnableSerration && machineConfig.ToolLayout != SerrationModuleLayout.SerSerStdStd)
-            throw new NotSupportedException("Generator pakietów nie obsługuje jeszcze wybranego układu modułów.");
-
         _machine = machineConfig;
     }
 
@@ -33,6 +30,12 @@ public class ProductionLogic
     public double GetAbsoluteFrontPosition(int detailIndex, DetailConfig detail)
     {
         return detailIndex * (detail.Length + _machine.BladeWidth);
+    }
+
+    private void EnsureLegacyLayoutSupported()
+    {
+        if (_machine.EnableSerration && _machine.ToolLayout != SerrationModuleLayout.SerSerStdStd)
+            throw new NotSupportedException("Dotychczasowy generator pakietów nie obsługuje wybranego układu modułów.");
     }
 
     /// <summary>
@@ -133,6 +136,7 @@ public class ProductionLogic
     /// </summary>
     public List<SimulationStep> GenerateProductionSteps(DetailConfig detail, int detailCount, double optimalKnifeX, int forcedChunks, bool optimizePackages = false)
     {
+        EnsureLegacyLayoutSupported();
         List<PunchPass>? selectedStandardPasses = null;
         List<PunchPass>? selectedSerrationPasses = null;
 
@@ -709,6 +713,7 @@ public class ProductionLogic
     /// </summary>
     public double CalculateOptimalKnifePosition(DetailConfig detail, out int optimalChunks)
     {
+        EnsureLegacyLayoutSupported();
         List<double> holePositions = CalculateHolePositions(detail);
 
         int minPunch = _machine.EnableSerration ? _machine.SerrationMaxPunches : 0;

@@ -402,9 +402,10 @@ public class OptimizationBenchmark
         return cases.Distinct().ToList();
     }
 
-    public string RunBaseline(string reportPath, bool optimizePackages = false)
+    public string RunBaseline(string reportPath, bool optimizePackages = false, PhaseBalanceMode? phaseBalanceMode = null)
     {
         var logic = new ProductionLogic(_machine);
+        var planner = new PhasePackagePlanner(_machine);
         var validator = new ProductionValidator(_machine);
         var analyzer = new ToolLoadAnalyzer(_machine);
         var testCases = BuildTestCases();
@@ -449,19 +450,32 @@ public class OptimizationBenchmark
             try
             {
                 // 1. Uruchomienie algorytmu bazowego.
-                double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int optimalChunks);
-                var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, optimalChunks, optimizePackages);
+                int? optimalChunks = null;
+                List<SimulationStep> steps;
 
-                // 2. Wyznaczenie okresu produkcyjnego.
-                var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
+                if (phaseBalanceMode.HasValue)
+                {
+                    // Nowy generator fazowy V3.
+                    steps = planner.GeneratePeriod(detail, phaseBalanceMode.Value);
+                }
+                else
+                {
+                    // Dotychczasowy generator pakietowy.
+                    double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int chunks);
+                    optimalChunks = chunks;
 
-                if (cutIndices.Count < 2)
-                    throw new InvalidOperationException("Brak pełnego okresu produkcyjnego.");
+                    var allSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, chunks, optimizePackages);
 
-                int startIndex = cutIndices.Count >= 3 ? cutIndices[1] + 1 : cutIndices[0] + 1;
-                int endIndex = cutIndices.Count >= 3 ? cutIndices[2] : cutIndices[1];
+                    var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
 
-                var steps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
+                    if (cutIndices.Count < 2)
+                        throw new InvalidOperationException("Brak pełnego okresu produkcyjnego.");
+
+                    int startIndex = cutIndices.Count >= 3 ? cutIndices[1] + 1 : cutIndices[0] + 1;
+                    int endIndex = cutIndices.Count >= 3 ? cutIndices[2] : cutIndices[1];
+
+                    steps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
+                }
 
                 watch.Stop();
 
