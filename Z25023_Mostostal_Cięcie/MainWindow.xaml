@@ -41,17 +41,71 @@
                 <CheckBox x:Name="chkEnableSerration" Content="Włącz Seratację (Tryb Progresywny)" IsChecked="False" Margin="0,0,0,15" FontWeight="Bold" Foreground="DarkGreen" />
 
                 <TextBlock Text="Generator SER:" Margin="0,0,0,5" FontWeight="SemiBold"/>
-                <ComboBox x:Name="cmbSerrationGenerator" Margin="0,0,0,10" Padding="4" SelectedValuePath="Tag" SelectedIndex="0" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                <ComboBox x:Name="cmbSerrationGenerator" Margin="0,0,0,10" Padding="4" SelectedValuePath="Tag" SelectedIndex="0"
+          IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
                     <ComboBoxItem Content="Automatyczny" Tag="Auto"/>
                     <ComboBoxItem Content="V3 - generator fazowy" Tag="V3"/>
+                    <ComboBoxItem Content="Balanced - optymalizacja momentu" Tag="Balanced"/>
                 </ComboBox>
 
-                <TextBlock Text="Balansowanie V3:" Margin="0,0,0,5" FontWeight="SemiBold"/>
-                <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="1" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
-                    <ComboBoxItem Content="Bez balansowania" Tag="None"/>
-                    <ComboBoxItem Content="Równomierność siły" Tag="Force"/>
-                    <ComboBoxItem Content="Wspólna poprawa siły i momentu" Tag="Joint"/>
-                </ComboBox>
+                <Grid IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbSerrationGenerator}" Value="Balanced">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="Balansowanie V3:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                        <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="1">
+                            <ComboBoxItem Content="Bez balansowania" Tag="None"/>
+                            <ComboBoxItem Content="Równomierność siły" Tag="Force"/>
+                            <ComboBoxItem Content="Wspólna poprawa siły i momentu" Tag="Joint"/>
+                            <ComboBoxItem Content="Minimalizacja momentu" Tag="Moment"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbSerrationGenerator}" Value="Balanced">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                            <TextBlock Text="Tryb optymalizacji:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="cmbBalancedMode" SelectedValuePath="Tag" SelectedIndex="0" Padding="4" Margin="0,0,0,10">
+                                <ComboBoxItem Content="Peak" Tag="Peak"/>
+                                <ComboBoxItem Content="Guarded" Tag="Guarded"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                            <TextBlock Text="Dodatkowe takty:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                            <ComboBox x:Name="cmbBalancedExtraCycles" SelectedIndex="0" Padding="4" Margin="0,0,0,10">
+                                <ComboBoxItem Content="+0"/>
+                                <ComboBoxItem Content="+1"/>
+                                <ComboBoxItem Content="+2"/>
+                                <ComboBoxItem Content="+3"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
 
                 <TextBlock Text="Typ profilu matrycy (Cięcie):" Margin="0,5,0,5" FontWeight="SemiBold"/>
                 <ComboBox Name="cmbCuttingType" Margin="0,0,0,10" Padding="4">

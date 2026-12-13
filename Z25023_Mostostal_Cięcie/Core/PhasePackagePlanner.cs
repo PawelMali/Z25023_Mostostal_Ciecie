@@ -14,7 +14,8 @@ public enum PhaseBalanceMode
 {
     None,
     Force,
-    Joint
+    Joint,
+    Moment
 }
 
 public class PhasePackagePlanner
@@ -131,7 +132,7 @@ public class PhasePackagePlanner
         return packages;
     }
 
-    private static (long Start, long Span) FindLargestGap(IEnumerable<long> phases, long periodTicks)
+    internal static (long Start, long Span) FindLargestGap(IEnumerable<long> phases, long periodTicks)
     {
         var sorted = phases.OrderBy(p => p).ToArray();
 
@@ -153,7 +154,7 @@ public class PhasePackagePlanner
         return (largestStart, largestSpan);
     }
 
-    private long? FindKnifePositionTicks(long phaseTicks, long periodTicks)
+    internal long? FindKnifePositionTicks(long phaseTicks, long periodTicks)
     {
         long shearMin = PositionMath.ToTicks(_machine.ShearMin);
         long shearMax = PositionMath.ToTicks(_machine.ShearMax);
@@ -240,7 +241,7 @@ public class PhasePackagePlanner
         return CreatePeriod(detail, packages, periodTicks);
     }
 
-    private List<SimulationStep> CreatePeriod(DetailConfig detail, Dictionary<long, List<PhaseAssignment>> packages, long periodTicks)
+    internal List<SimulationStep> CreatePeriod(DetailConfig detail, Dictionary<long, List<PhaseAssignment>> packages, long periodTicks)
     {
         long? knifeTicks = null;
         long cutPhase = 0;
@@ -333,7 +334,7 @@ public class PhasePackagePlanner
     /// <summary>
     /// Balansuje przypisania operacji bez zmiany wybranych faz produkcyjnych.
     /// </summary>
-    private void BalancePackages(Dictionary<long, List<PhaseAssignment>> packages, IReadOnlyList<PhaseAssignment> catalog, PhaseBalanceMode mode)
+    internal void BalancePackages(Dictionary<long, List<PhaseAssignment>> packages, IReadOnlyList<PhaseAssignment> catalog, PhaseBalanceMode mode)
     {
         if (mode == PhaseBalanceMode.None)
             return;
@@ -348,7 +349,9 @@ public class PhasePackagePlanner
         var moments = packages.ToDictionary(p => p.Key, p => p.Value.Sum(a => punchPositions[a.PunchIndex]));
 
         // Dwa przebiegi zgodnie z prototypem referencyjnym.
-        for (int sweep = 0; sweep < 2; sweep++)
+        int maxSweeps = mode == PhaseBalanceMode.Moment ? 8 : 2;
+
+        for (int sweep = 0; sweep < maxSweeps; sweep++)
         {
             int changes = 0;
 
@@ -360,7 +363,7 @@ public class PhasePackagePlanner
                 long ma = moments[a];
                 int fa = packages[a].Count;
 
-                (long Force, long Moment) bestDelta = (0, 0);
+                (long Primary, long Secondary) bestDelta = (0, 0);
                 PhaseAssignment? best = null;
 
                 foreach (var candidate in operation.Value)
@@ -396,7 +399,7 @@ public class PhasePackagePlanner
                     if (mode == PhaseBalanceMode.Joint && (deltaForce > 0 || deltaMoment > 0))
                         continue;
 
-                    var delta = (deltaForce, deltaMoment);
+                    var delta = mode == PhaseBalanceMode.Moment ? (deltaMoment, deltaForce) : (deltaForce, deltaMoment);
 
                     if (delta.CompareTo(bestDelta) < 0)
                     {

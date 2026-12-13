@@ -417,9 +417,19 @@ namespace Z25023_Mostostal_Cięcie
                 var balanceMode = Enum.Parse<PhaseBalanceMode>(((ComboBoxItem)cmbPhaseBalanceMode.SelectedItem).Tag.ToString()!);
 
                 bool useV3 = ShouldUsePhasePackagePlanner(machine);
+                bool useBalanced = machine.EnableSerration && cmbSerrationGenerator.SelectedValue as string == "Balanced";
+
+                var lengths = useBalanced
+                    ? Enumerable.Range(0, 89).Select(i => 300.0 + 25 * i)
+                        .Concat(new double[] { 993, 994, 1104, 1193, 1492.5 }).Distinct().OrderBy(x => x).ToArray()
+                    : Enumerable.Range(300, 2201).Select(i => (double)i).ToArray();
 
                 var errors = new List<string>();
+
                 int counter = 0;
+                int validPeriods = 0;
+                int missingPeak = 0;
+                int missingGuarded = 0;
 
                 var watch = System.Diagnostics.Stopwatch.StartNew();
 
@@ -427,9 +437,10 @@ namespace Z25023_Mostostal_Cięcie
                 {
                     var logic = new ProductionLogic(machine);
                     var planner = new PhasePackagePlanner(machine);
+                    var balancedPlanner = new BalancedPhasePlanner(machine);
                     var validator = new ProductionValidator(machine);
 
-                    for (int len = 300; len <= 2500; len++)
+                    foreach (double len in lengths)
                     {
                         for (int p = 1; p <= 9; p++)
                         {
@@ -439,59 +450,130 @@ namespace Z25023_Mostostal_Cięcie
                             try
                             {
                                 var detail = new DetailConfig(len, marginL, marginR, pitch, cuttingType);
-                                List<SimulationStep> steps;
 
-                                if (useV3)
+                                if (useBalanced)
                                 {
-                                    steps = planner.GeneratePeriod(detail, balanceMode);
+                                    var candidates = balancedPlanner.GenerateCandidates(detail, 3);
+
+                                    if (candidates.Count != 4)
+                                        throw new InvalidOperationException("Niepoprawna liczba budżetów taktów.");
+
+                                    int k0 = candidates[0].Cycles;
+
+                                    for (int i = 0; i < candidates.Count; i++)
+                                    {
+                                        var candidate = candidates[i];
+
+                                        if (candidate.Cycles != k0 + i)
+                                            throw new InvalidOperationException("Niepoprawny budżet taktów.");
+
+                                        CheckCandidate("Peak", candidate.Peak, candidate.Cycles, i);
+                                        CheckCandidate("Guarded", candidate.Guarded, candidate.Cycles, i);
+                                    }
                                 }
                                 else
                                 {
-                                    double knife = logic.CalculateOptimalKnifePosition(detail, out int chunks);
-                                    var allSteps = logic.GenerateProductionSteps(detail, 4, knife, chunks, optimizePackages: true);
+                                    List<SimulationStep> steps;
 
-                                    var cuts = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToArray();
+                                    if (useV3)
+                                    {
+                                        steps = planner.GeneratePeriod(detail, balanceMode);
+                                    }
+                                    else
+                                    {
+                                        double knife = logic.CalculateOptimalKnifePosition(detail, out int chunks);
+                                        var allSteps = logic.GenerateProductionSteps(detail, 4, knife, chunks, optimizePackages: true);
 
-                                    if (cuts.Length < 2)
-                                        throw new InvalidOperationException("Brak pełnego okresu.");
+                                        var cuts = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToArray();
 
-                                    int start = cuts.Length >= 3 ? cuts[1] + 1 : cuts[0] + 1;
-                                    int end = cuts.Length >= 3 ? cuts[2] : cuts[1];
+                                        if (cuts.Length < 2)
+                                            throw new InvalidOperationException("Brak pełnego okresu.");
 
-                                    steps = allSteps.GetRange(start, end - start + 1);
+                                        int start = cuts.Length >= 3 ? cuts[1] + 1 : cuts[0] + 1;
+                                        int end = cuts.Length >= 3 ? cuts[2] : cuts[1];
+
+                                        steps = allSteps.GetRange(start, end - start + 1);
+                                    }
+
+                                    ValidateSteps(detail, steps);
                                 }
 
-                                var validationErrors = validator.ValidatePeriod(detail, steps)
-                                    .Concat(validator.ValidateDisplacements(detail, steps))
-                                    .Concat(validator.ValidateKnife(detail, steps)).ToList();
+                                void CheckCandidate(string mode, List<SimulationStep>? steps, int expectedCycles, int extra)
+                                {
+                                    if (steps == null)
+                                    {
+                                        if (extra == 0)
+                                            throw new InvalidOperationException($"Brak bazowego okresu {mode}.");
 
-                                if (steps.Count == 0 || !steps[^1].IsCutActive)
-                                    validationErrors.Add("Brak cięcia na końcu okresu.");
+                                        if (mode == "Peak")
+                                            missingPeak++;
+                                        else
+                                            missingGuarded++;
 
-                                if (validationErrors.Count > 0)
-                                    throw new InvalidOperationException(string.Join(" | ", validationErrors));
+                                        return;
+                                    }
+
+                                    if (steps.Count != expectedCycles)
+                                        throw new InvalidOperationException($"{mode} K+{extra}: niepoprawna liczba taktów.");
+
+                                    try
+                                    {
+                                        ValidateSteps(detail, steps);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        throw new InvalidOperationException($"{mode} K+{extra}: {ex.Message}");
+                                    }
+                                }
                             }
                             catch (Exception ex)
                             {
                                 errors.Add($"L={len}, P={pitch:F1}: {ex.Message}");
                             }
                         }
+
+                        System.Diagnostics.Debug.WriteLine($"Fuzz: {counter}/{lengths.Length * 9}, błędy: {errors.Count}");
+                    }
+
+                    void ValidateSteps(DetailConfig detail, IReadOnlyList<SimulationStep> steps)
+                    {
+                        var validationErrors = validator.ValidatePeriod(detail, steps)
+                            .Concat(validator.ValidateDisplacements(detail, steps))
+                            .Concat(validator.ValidateKnife(detail, steps)).ToList();
+
+                        if (steps.Count == 0 || !steps[^1].IsCutActive || steps.Count(s => s.IsCutActive) != 1)
+                            validationErrors.Add("Niepoprawna synchronizacja cięcia.");
+
+                        if (validationErrors.Count > 0)
+                            throw new InvalidOperationException(string.Join(" | ", validationErrors));
+
+                        validPeriods++;
                     }
                 });
 
                 watch.Stop();
 
-                string generator = useV3 ? $"V3 / {balanceMode}" : "Pakietowy";
+                string generator = useBalanced ? "Balanced / Peak + Guarded / K...K+3"
+                    : useV3 ? $"V3 / {balanceMode}" : "Pakietowy";
 
                 string report =
                     $"Generator: {generator}\n" +
                     $"Układ: {(int)machine.ToolLayout}\n" +
                     $"Seratacja: {machine.EnableSerration}\n" +
                     $"Typ: {cuttingType}\n" +
-                    $"Przetestowano: {counter}\n" +
-                    $"Poprawne: {counter - errors.Count}\n" +
-                    $"Błędy: {errors.Count}\n" +
-                    $"Czas: {watch.Elapsed.TotalSeconds:F2} s";
+                    $"Przetestowano geometrii: {counter}\n" +
+                    $"Poprawne geometrie: {counter - errors.Count}\n" +
+                    $"Poprawne harmonogramy: {validPeriods}\n" +
+                    $"Błędy: {errors.Count}\n";
+
+                if (useBalanced)
+                {
+                    report +=
+                        $"Brak wariantu Peak: {missingPeak}\n" +
+                        $"Brak wariantu Guarded: {missingGuarded}\n";
+                }
+
+                report += $"Czas: {watch.Elapsed.TotalSeconds:F2} s";
 
                 if (errors.Count > 0)
                 {
@@ -546,11 +628,39 @@ namespace Z25023_Mostostal_Cięcie
 
         private void RunPhasePackagePreview(MachineConfig machine, DetailConfig detail)
         {
-            var selectedMode = (ComboBoxItem)cmbPhaseBalanceMode.SelectedItem;
-            var balanceMode = Enum.Parse<PhaseBalanceMode>(selectedMode.Tag.ToString()!);
-
             var planner = new PhasePackagePlanner(machine);
-            var steps = planner.GeneratePeriod(detail, balanceMode);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            List<SimulationStep> steps;
+            string generator;
+
+            if (cmbSerrationGenerator.SelectedValue as string == "Balanced")
+            {
+                string mode = (string)cmbBalancedMode.SelectedValue;
+                int extraCycles = cmbBalancedExtraCycles.SelectedIndex;
+
+                var balancedPlanner = new BalancedPhasePlanner(machine);
+                var candidates = balancedPlanner.GenerateCandidates(detail, extraCycles);
+
+                var candidate = candidates[^1];
+                var selected = mode == "Guarded" ? candidate.Guarded : candidate.Peak;
+
+                if (selected == null)
+                    throw new InvalidOperationException($"Nie znaleziono harmonogramu Balanced / {mode} dla K+{extraCycles}.");
+
+                steps = selected;
+                generator = $"Balanced / {mode} | K+{extraCycles} ({candidates[0].Cycles}+{extraCycles})";
+            }
+            else
+            {
+                var selectedMode = (ComboBoxItem)cmbPhaseBalanceMode.SelectedItem;
+                var balanceMode = Enum.Parse<PhaseBalanceMode>(selectedMode.Tag.ToString()!);
+
+                steps = planner.GeneratePeriod(detail, balanceMode);
+                generator = $"V3 / {balanceMode}";
+            }
+
+            watch.Stop();
 
             var allSteps = planner.ExpandPeriod(detail, steps, 4, out int startupDetailCount);
 
@@ -577,10 +687,10 @@ namespace Z25023_Mostostal_Cięcie
             CadVisualizer.RenderCAD(detail, machine, standardHoles, serrationHoles, steps.Count);
 
             SummaryTextBlock.Text =
-                $"Generator V3 | Układ {(int)machine.ToolLayout} | Balans: {balanceMode}\n" +
+                $"Generator: {generator} | Układ {(int)machine.ToolLayout}\n" +
                 $"Okres produkcyjny: {steps.Count} taktów | Operacje: {load.TotalPunches}\n" +
                 $"Gilotyna: {steps[0].CutTargetX:F2} mm | Czas okresu: {steps.Count * machine.CycleTimeSeconds:F2} s\n" +
-                $"Płaskowniki rozruchowe: {startupDetailCount}\n" +
+                $"Płaskowniki rozruchowe: {startupDetailCount} | Obliczenia: {watch.Elapsed.TotalMilliseconds:F1} ms\n" +
                 $"Podgląd okresu ustalonego – bez rozruchu PLC.";
         }
 
@@ -600,8 +710,10 @@ namespace Z25023_Mostostal_Cięcie
 
         private bool ShouldUsePhasePackagePlanner(MachineConfig machine)
         {
+            string? generator = cmbSerrationGenerator.SelectedValue as string;
+
             return machine.EnableSerration &&
-                (machine.ToolLayout != SerrationModuleLayout.SerSerStdStd || cmbSerrationGenerator.SelectedValue as string == "V3");
+                (machine.ToolLayout != SerrationModuleLayout.SerSerStdStd || generator == "V3" || generator == "Balanced");
         }
 
     }

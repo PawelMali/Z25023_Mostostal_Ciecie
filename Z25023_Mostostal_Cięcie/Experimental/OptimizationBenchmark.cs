@@ -1014,4 +1014,193 @@ public class OptimizationBenchmark
         if (_machine.EnableSerration && _machine.ToolLayout != SerrationModuleLayout.SerSerStdStd)
             throw new NotSupportedException("Algorytmy eksperymentalne obsługują wyłącznie układ SER-SER-STD-STD.");
     }
+
+    public (int Cases, int Rows, int Errors) RunBalanced(string reportPath, int maxExtraCycles = 3, int width = 64)
+    {
+        var planner = new BalancedPhasePlanner(_machine);
+        var baselinePlanner = new PhasePackagePlanner(_machine);
+        var validator = new ProductionValidator(_machine);
+        var analyzer = new ToolLoadAnalyzer(_machine);
+        var testCases = BuildTestCases();
+
+        int rows = 0;
+        int errors = 0;
+
+        // Rozgrzanie JIT poza pomiarem.
+        baselinePlanner.GeneratePeriod(testCases[0], PhaseBalanceMode.Moment);
+        planner.GenerateCandidates(testCases[0], maxExtraCycles, width);
+
+        using var writer = new StreamWriter(reportPath, false, System.Text.Encoding.UTF8);
+
+        string[] columns =
+        [
+            "CaseIndex", "Length", "MarginLeft", "MarginRight", "Pitch", "Type", "Layout",
+        "Mode", "ExtraCycles", "BaselineCycles", "RequestedCycles", "Cycles", "Operations",
+        "BaselinePlanningMs", "CandidateBatchMs", "Status", "Errors",
+        "MaxAbsMoment", "RmsMoment", "SumSquaredMomentTicks", "SumSquaredForce",
+        "ForceCV", "MinForce", "MaxForce", "MeanForce",
+        "SinglePunchCycles", "TinyCycles", "HeavyCycles",
+        "MeanAbsEccentricity", "MaxAbsEccentricity",
+        "KnifePosition", "MinDisplacement", "MaxDisplacement",
+        "TotalLoads", "StandardLoads", "SerrationLoads", "MomentTicks",
+        "PunchMasksHex", "PhaseTicks", "DisplacementTicks", "CutFlags"
+        ];
+
+        writer.WriteLine(string.Join(";", columns));
+
+        for (int index = 0; index < testCases.Count; index++)
+        {
+            var detail = testCases[index];
+
+            var common = new Dictionary<string, object?>
+            {
+                ["CaseIndex"] = index + 1,
+                ["Length"] = detail.Length,
+                ["MarginLeft"] = detail.MarginLeft,
+                ["MarginRight"] = detail.MarginRight,
+                ["Pitch"] = detail.HolePitch,
+                ["Type"] = detail.Type,
+                ["Layout"] = (int)_machine.ToolLayout
+            };
+
+            try
+            {
+                var watch = Stopwatch.StartNew();
+                var baseline = baselinePlanner.GeneratePeriod(detail, PhaseBalanceMode.Moment);
+                watch.Stop();
+
+                common["BaselinePlanningMs"] = watch.Elapsed.TotalMilliseconds;
+                common["BaselineCycles"] = baseline.Count;
+
+                var reference = analyzer.AnalyzePeriod(baseline);
+
+                long referenceH = reference.Cycles.Sum(c => Square(PositionMath.ToTicks(c.Moment)));
+                long referenceKB = baseline.Count * reference.Cycles.Sum(c => Square(c.TotalForce));
+
+                watch.Restart();
+                var candidates = planner.GenerateCandidates(detail, maxExtraCycles, width);
+                watch.Stop();
+
+                common["CandidateBatchMs"] = watch.Elapsed.TotalMilliseconds;
+
+                if (!candidates.Select(c => c.Cycles).SequenceEqual(Enumerable.Range(baseline.Count, maxExtraCycles + 1)))
+                    throw new InvalidOperationException("Niepoprawny zakres budżetów taktów.");
+
+                WritePlan("Moment8", 0, baseline);
+
+                foreach (var candidate in candidates)
+                {
+                    int extra = candidate.Cycles - baseline.Count;
+
+                    WritePlan("Peak", extra, candidate.Peak);
+                    WritePlan("Guarded", extra, candidate.Guarded);
+                }
+
+                void WritePlan(string mode, int extra, IReadOnlyList<SimulationStep>? steps)
+                {
+                    var row = new Dictionary<string, object?>(common)
+                    {
+                        ["Mode"] = mode,
+                        ["ExtraCycles"] = extra,
+                        ["RequestedCycles"] = baseline.Count + extra
+                    };
+
+                    if (steps == null)
+                    {
+                        row["Status"] = extra == 0 ? "ERROR" : "NOT_FOUND";
+                        row["Errors"] = "Nie znaleziono harmonogramu.";
+                        WriteRow(row);
+                        return;
+                    }
+
+                    var validationErrors = validator.ValidatePeriod(detail, steps)
+                        .Concat(validator.ValidateDisplacements(detail, steps))
+                        .Concat(validator.ValidateKnife(detail, steps)).ToList();
+
+                    if (steps.Count != baseline.Count + extra)
+                        validationErrors.Add("Niepoprawna liczba taktów.");
+
+                    if (steps.Count == 0 || !steps[^1].IsCutActive || steps.Count(s => s.IsCutActive) != 1)
+                        validationErrors.Add("Niepoprawna synchronizacja cięcia.");
+
+                    var load = analyzer.AnalyzePeriod(steps);
+                    var moments = load.Cycles.Select(c => PositionMath.ToTicks(c.Moment)).ToArray();
+                    var forces = load.Cycles.Select(c => c.TotalForce).ToArray();
+
+                    long h = moments.Sum(m => Square(m));
+                    long b = forces.Sum(f => Square(f));
+
+                    int tiny = forces.Count(f => f <= 3);
+                    int heavy = forces.Count(f => f >= 29);
+
+                    if (mode == "Guarded")
+                    {
+                        if (moments.Max(m => Math.Abs(m)) > PositionMath.ToTicks(reference.MaxAbsMoment) ||
+                            h > referenceH || steps.Count * b > referenceKB ||
+                            load.SinglePunchCycles > reference.SinglePunchCycles ||
+                            tiny > reference.Cycles.Count(c => c.TotalForce <= 3) ||
+                            heavy > reference.Cycles.Count(c => c.TotalForce >= 29))
+                            validationErrors.Add("Pogorszenie parametrów Guarded względem Moment8.");
+                    }
+
+                    long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+
+                    row["Status"] = validationErrors.Count == 0 ? "OK" : "ERROR";
+                    row["Errors"] = string.Join(" | ", validationErrors);
+                    row["Cycles"] = steps.Count;
+                    row["Operations"] = load.TotalPunches;
+                    row["MaxAbsMoment"] = load.MaxAbsMoment;
+                    row["RmsMoment"] = load.RmsMoment;
+                    row["SumSquaredMomentTicks"] = h;
+                    row["SumSquaredForce"] = b;
+                    row["ForceCV"] = load.ForceCV;
+                    row["MinForce"] = load.MinForce;
+                    row["MaxForce"] = load.MaxForce;
+                    row["MeanForce"] = load.MeanForce;
+                    row["SinglePunchCycles"] = load.SinglePunchCycles;
+                    row["TinyCycles"] = tiny;
+                    row["HeavyCycles"] = heavy;
+                    row["MeanAbsEccentricity"] = load.MeanAbsEccentricity;
+                    row["MaxAbsEccentricity"] = load.MaxAbsEccentricity;
+                    row["KnifePosition"] = steps[^1].CutTargetX;
+                    row["MinDisplacement"] = steps.Min(s => s.StepDisplacement);
+                    row["MaxDisplacement"] = steps.Max(s => s.StepDisplacement);
+                    row["TotalLoads"] = string.Join(",", forces);
+                    row["StandardLoads"] = string.Join(",", load.Cycles.Select(c => c.StandardPunches));
+                    row["SerrationLoads"] = string.Join(",", load.Cycles.Select(c => c.SerrationPunches));
+                    row["MomentTicks"] = string.Join(",", moments);
+                    row["PunchMasksHex"] = string.Join(",", steps.Select(s => s.PunchesMask.ToString("X8")));
+                    row["PhaseTicks"] = string.Join(",", steps.Select(s => PositionMath.PositiveModulo(PositionMath.ToTicks(s.Delta), periodTicks)));
+                    row["DisplacementTicks"] = string.Join(",", steps.Select(s => PositionMath.ToTicks(s.StepDisplacement)));
+                    row["CutFlags"] = string.Join(",", steps.Select(s => s.IsCutActive ? 1 : 0));
+
+                    WriteRow(row);
+                }
+            }
+            catch (Exception ex)
+            {
+                common["Status"] = "ERROR";
+                common["Errors"] = ex.ToString();
+                WriteRow(common);
+            }
+
+            Debug.WriteLine($"Balanced L{(int)_machine.ToolLayout}: {index + 1}/{testCases.Count}");
+        }
+
+        return (testCases.Count, rows, errors);
+
+        static long Square(long value) => value * value;
+
+        void WriteRow(Dictionary<string, object?> row)
+        {
+            writer.WriteLine(string.Join(";", columns.Select(column =>
+                "\"" + (Convert.ToString(row.GetValueOrDefault(column), CultureInfo.InvariantCulture) ?? "").Replace("\"", "\"\"") + "\"")));
+
+            writer.Flush();
+            rows++;
+
+            if (Equals(row.GetValueOrDefault("Status"), "ERROR"))
+                errors++;
+        }
+    }
 }
