@@ -1,5 +1,11 @@
 # Algorytm pakietowy — aktywny kierunek
 
+## Aktualizacja P5C–P6 — 2026-12-13
+
+SelectRecipe wybiera najmniejsze (K,P,H,B) wśród kandydatów spełniających próg; w razie braku najmniejsze (P,K,H,B) z TargetReached=false. Guarded preferowany przy pełnym remisie w tym samym budżecie. WPF AutoTarget nie akceptuje receptury niespełniającej progu. Domyślna edytowalna wartość pola 1750; budżet do +3. Nie jest to fizyczny limit prasy ani dowód minimum K. Rdzeń Balanced i eksperymenty bez zmian. Wybrany układ 6; dalsze strojenie skoncentrowane na nim. [P5C_P6.md](P5C_P6.md).
+
+---
+
 ## Aktualizacja P5A/P5B — 2026-12-13
 
 Obowiązują trzy generatory opisane w [P5B.md](P5B.md). Moment 8 w V3 minimalizuje leksykograficznie (deltaH, deltaB) przy ustalonych fazach. Balanced wykorzystuje ten sam katalog legalnych przypisań i CreatePeriod: BFS składowych grafu operacja–faza, BigInteger, Beam Search width=64, zachłanne przypisania z lokalną poprawą, dodawanie/wymiana faz, shortlist i łączenie składowych z kontrolą cięcia i cyklicznego Dmax. Peak minimalizuje (P,H,B); Guarded dodatkowo wymaga niepogorszenia P,H,K*B oraz liczby taktów F=1, F<=3, F>=29 względem Moment 8. Budżet K…K+3 dotyczy całego okresu, nie każdej składowej. Brak planu nie jest dowodem niewykonalności. Nie ma gwarancji optimum globalnego. P5C dotyczy wyboru z kandydatów, nie dalszego strojenia wyszukiwania.

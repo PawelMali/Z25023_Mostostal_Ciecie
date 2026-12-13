@@ -1,5 +1,11 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
+## Aktualizacja P6 — 2026-12-13
+
+Decyzja projektowa użytkownika: układ 6 StdSerSerStd, 1–8 STD, 9–24 SER, 25–32 STD, fizyczna maska SER 0x00FFFF00. Bez zmiany kontraktu PLC, geometrii, offsetów i limitu posuwu. Bez SER nadal 32 STD. Nie zmieniono domyślnej konfiguracji JSON; zachować obsługę wszystkich układów. Próg 1750 i +3 takty są badawczymi parametrami algorytmu, nie limitami mechaniki. P7.1: wartość początkowa progu z konfiguracji maszyny; adaptacyjne rozszerzenie opcjonalne i odłożone. [P5C_P6.md](P5C_P6.md).
+
+---
+
 ## Aktualizacja P5B — 2026-12-13
 
 Bez zmiany technologii i kontraktu PLC. Balanced obsługuje SER dla sześciu układów, wykorzystuje istniejące MachineConfig, PhasePackagePlanner.CreatePeriod i ProductionValidator. Budżet do +3 taktów względem bazowego V3 jest badawczym ograniczeniem algorytmu, a nie fizyczną właściwością maszyny. Zachować fizyczne bity, offsety, okres L+BladeWidth, dodatni przesuw <= MaxDisplacement, jedno cięcie na końcu. Peak/Guarded i progi modelowego momentu nie stanowią dopuszczalnych obciążeń rzeczywistej prasy. STD i Auto bez zmian. [P5B.md](P5B.md).

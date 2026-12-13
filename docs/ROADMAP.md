@@ -1,5 +1,24 @@
 # Roadmap — ścieżka pakietowa P
 
+## Aktualna kolejność po P6 — 2026-12-13
+
+| Etap | Stan i zakres |
+|---|---|
+| P0–P5B | Zakończone w uzgodnionym zakresie |
+| P5C | Zakończony: selektor, analiza progu, AutoTarget WPF, 25 Passed |
+| P5D | Zakończony: porównanie sześciu układów i rozkładów, badawcza opcja rozszerzenia K |
+| P6 | Zakończony: decyzja użytkownika o układzie 6, bez kwalifikacji mechanicznej |
+| P7.1 | Następny: próg 1750 jako konfigurowalna wartość początkowa |
+| P7.2 | Opcja odłożona: konfigurowalny limit/adaptacyjne K+4 i więcej, odtworzenie i testy przed wdrożeniem |
+| P7.3 | Analiza taktów jednostemplowych i małych |
+| P7.4 | Kompromis momentu i równomierności siły |
+| P7.5 | Końcowy benchmark układu 6 |
+| P8 | Regresje, kwalifikacja PLC/prasy, finalne ustawienia i uporządkowanie |
+
+Szczegóły: [P5C_P6.md](P5C_P6.md).
+
+---
+
 ## Aktualna kolejność po P5B — 2026-12-13
 
 | Etap | Stan i zakres |

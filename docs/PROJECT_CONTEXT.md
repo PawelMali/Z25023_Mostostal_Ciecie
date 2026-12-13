@@ -1,5 +1,11 @@
 # Z25023 Mostostal — pakiety i balans nacisku
 
+## Aktualny stan po P6 — 2026-12-13 (nadrzędny wobec historii)
+
+P5C zakończony w [22ceca2](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/22ceca21befb4dd78b8c4fe191813d77f3955b3f): SelectRecipe, AutoTarget WPF, próg edytowalny 1750, K…K+3, 25/25 Passed i WPF zaakceptowane przez użytkownika. P5D zakończony analizą 6 układów, P6 — użytkownik wybrał układ 6 (STD–SER–SER–STD) jako docelowy kierunek konstrukcyjny. Układ 6 przy progu 1750: 1104 takty, P=1520,70, średni RMS=239,29, 109/109 detali w progu. Szczegóły i granice weryfikacji [P5C_P6.md](P5C_P6.md). Docelowo ProductionLogic dla STD, Balanced AutoTarget dla SER. Dotychczasowe ustawienia domyślne i wszystkie układy pozostają w kodzie; Experimental zamrożony. Następny etap P7.1: konfigurowalna wartość początkowa progu. Adaptacyjne K+4 i więcej odłożone jako opcja, nie zaimplementowane. Kwalifikacja mechaniczna/PLC nadal otwarta.
+
+---
+
 ## Aktualny stan — 2026-12-13 (nadrzędny wobec historii poniżej)
 
 P5A.1–2 i P5B.1–9 zakończone w kodzie [5c60b28](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/5c60b2833c6e679f2debb4846b4d62682e0feb0e). Trzy główne generatory: ProductionLogic (STD i SER/1 w Auto), PhasePackagePlanner V3 (Auto SER/2–6 lub jawne V3, None/Force/Joint/Moment), BalancedPhasePlanner (jawny Balanced dla SER/1–6, Peak/Guarded i dokładny budżet K…K+3 względem V3 Moment 8). STD bez zmian. Experimental pozostaje odrębny logicznie, ale w tym samym projekcie; bez zmian solverów. Szczegóły algorytmu, wyniki i ograniczenia: [P5B.md](P5B.md). Następny etap P5C — wybór receptury z istniejących kandydatów; preferować jawny próg momentu i najmniejszy koszt taktów, bez arbitralnych wag ani przyjęcia progu badawczego za limit mechaniczny. P5D porównanie sześciu układów, P6 wybór fizyczny, P7 strojenie, P8 kwalifikacja. Nie zmieniono domyślnego generatora Auto.

@@ -1,5 +1,11 @@
 # Benchmarki ścieżki pakietowej P
 
+## Aktualizacja P5C–P6 — 2026-12-13
+
+Ponownie odczytano BalancedPhaseBenchmark.zip i odtworzono SelectRecipe dla progu 1750. Układy 3,4,6: odpowiednio 1193/1171/1104 taktów, maksima 1554/1720,50/1520,70, wszystkie 109/109 w progu. Niezależnie przeliczono F/M z 3468 masek, pełna zgodność. P3 z zachowanego CSV: 1124 takty, P=4245,75, RMS średni 2479,90. Szczegółowe tabele i metodyka [P5C_P6.md](P5C_P6.md). Wyniki K+6 zgłoszone wcześniej jako eksperyment Python/mieszany nie zostały odtworzone z surowych danych przy odbiorze; nie są benchmarkiem C#. 25 Passed i WPF potwierdzone lokalnie przez użytkownika; nie wykonywano nowych czasów Release. Przed P8 regresja STD i kwalifikacja.
+
+---
+
 ## Aktualizacja P5B — 2026-12-13
 
 RunBalanced / RunBalancedPhaseBenchmarks: 109 geometrii × 6 układów, width=64, K…K+3, Peak/Guarded + Moment8. BalancedPhaseBenchmark.zip (6 CSV + 6 JSON, schema 1) poza repozytorium. 5886 wierszy: 654 Moment8 OK, 2616 Peak OK, 2307 Guarded OK, 309 Guarded NOT_FOUND, 0 ERROR. 67553 taktów, 822975 operacji w poprawnych okresach. Średni CandidateBatchMs 182,30, mediana 114,86, P95 647,55, max 1165,96; Moment8 średnio 2,03 ms. CandidateBatchMs liczyć raz na geometrię/układ. Skaner układu 6: P 846 geometrii, 6692 OK, 76 braków Guarded, 227,31 s; T 846, 6672 OK, 96 braków Guarded, 185,10 s; 0 błędów i braków Peak. Odbiór lokalny użytkownika. Szczegóły tabel i analiz budżetowych [P5B.md](P5B.md). Nie deklarować kwalifikacji wszystkich geometrii, układów, STD po P5B ani fizycznej prasy.

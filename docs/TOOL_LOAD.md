@@ -1,5 +1,11 @@
 # Model obciążenia narzędzia — ścieżka P
 
+## Aktualizacja P5C–P6 — 2026-12-13
+
+Wybrany układ 6. Dla AutoTarget 1750: mediana abs(M)=44,40, P95=949,05, maks. 1520,70; 878/1104 taktów z abs(M)<=100, 12 jednostemplowych, 30 z F<=3, 16 z F>=29. Porównanie układów 3/4/6 i progi w [P5C_P6.md](P5C_P6.md). Próg 1750 ma status badawczy; P7 zbadać małe takty i kompromis siły. Model jednostkowy bez noża nie stanowi limitu fizycznego.
+
+---
+
 ## Aktualizacja P5B — 2026-12-13
 
 Balanced: P=max(|M|), H=sum(M²), B=sum(F²), F liczba stempli, N=sum(F), K liczba taktów. W kodzie M i P w tickach ramienia, H w tickach², CV²=K*B/N²-1. Peak wybiera najmniejsze (P,H,B) dla ustalonego K; Guarded chroni P,H,CV i liczby taktów F=1,F<=3,F>=29 względem V3 Moment 8. Nie są to limity fizyczne prasy. Model jednostkowej siły bez noża, rzeczywiste wartości siły/momentu wymagają danych mechanicznych. Nie mylić M z C=M/F. P5C: próg badawczy P ma być jawny, koszt dodatkowych taktów porównywany na poziomie detalu; brak osiągnięcia progu musi być raportowany. [P5B.md](P5B.md).

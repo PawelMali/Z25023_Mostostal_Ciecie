@@ -1,5 +1,11 @@
 # Prompty aktywnej ścieżki P
 
+## P7.1 — aktualny prompt startowy (2026-12-13)
+
+Kontynuujemy PawelMali/Z25023_Mostostal_Ciecie, Seratacja-Pakiety, kod P5C w 22ceca2. Przeczytaj aktualne PROJECT_CONTEXT, MACHINE, OPTIMIZATION, ROADMAP, TOOL_LOAD, BENCHMARKS, AI_WORKFLOW, P5B i P5C_P6. P5C: 25 Passed i WPF potwierdzone, AutoTarget z progiem 1750 i K…K+3. P5D/P6: wybrany układ 6 StdSerSerStd; docelowo ProductionLogic dla STD i Balanced AutoTarget dla SER. P7.1: sprawdź MachineConfig, machine_config.json i MainWindow, zaproponuj minimalną kompatybilną zmianę przenoszącą wartość początkową progu z XAML do konfiguracji maszyny, zachowując możliwość edycji w WPF; nie utożsamiaj progu z limitem fizycznym. Nie zmieniaj domyślnego generatora/układu bez uzgodnienia, STD, PLC, Beam Search ani Experimental. Rozszerzenie K+4… pozostaje opcją do osobnego badania; nie implementuj teraz. Pracujemy interaktywnie po jednym kroku C#, użytkownik sam wprowadza kod w VS; repo tylko do odczytu poza wyraźnie zleconymi commitami Markdown. Nie zmieniaj .slnx.
+
+---
+
 ## P5C — aktualny prompt startowy (2026-12-13)
 
 Kontynuujemy PawelMali/Z25023_Mostostal_Ciecie, Seratacja-Pakiety, kod P5B w 5c60b28. Przeczytaj PROJECT_CONTEXT, MACHINE, OPTIMIZATION, ROADMAP, TOOL_LOAD, BENCHMARKS, AI_WORKFLOW i P5B oraz BalancedPhasePlanner, ToolLoadAnalyzer, MainWindow i testy. P5B zakończony, 21 testów Passed, 5577 poprawnych okresów Release, 13364 poprawne okresy próbkowanego skanera układu 6 P/T. Nie zmieniaj rdzenia wyszukiwania, STD, formatu PLC ani Experimental. P5C: wybór receptury z K…K+3, Peak/Guarded. Porównaj jawne progi modelowego maksymalnego momentu, liczbę taktów, H, CV i skrajne obciążenia; wybieraj najmniejsze K spełniające próg, nie utożsamiaj progu badawczego z limitem prasy. Jeżeli brak rozwiązania w progu, jawnie oznacz brak i pokaż najlepszy znaleziony wariant diagnostyczny. Nie narzucaj nowych ograniczeń mechanicznych ani domyślnego progu bez akceptacji. Pracujemy interaktywnie po jednym kroku C#, użytkownik wprowadza kod lokalnie; repo tylko do odczytu poza wyraźnie zleconymi commitami Markdown. Nie zmieniaj .slnx.
