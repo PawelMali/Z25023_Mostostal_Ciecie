@@ -92,18 +92,48 @@
                             <ComboBox x:Name="cmbBalancedMode" SelectedValuePath="Tag" SelectedIndex="0" Padding="4" Margin="0,0,0,10">
                                 <ComboBoxItem Content="Peak" Tag="Peak"/>
                                 <ComboBoxItem Content="Guarded" Tag="Guarded"/>
+                                <ComboBoxItem Content="Automatyczny" Tag="AutoTarget"/>
                             </ComboBox>
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" Margin="5,0,0,0">
-                            <TextBlock Text="Dodatkowe takty:" Margin="0,0,0,5" FontWeight="SemiBold"/>
-                            <ComboBox x:Name="cmbBalancedExtraCycles" SelectedIndex="0" Padding="4" Margin="0,0,0,10">
-                                <ComboBoxItem Content="+0"/>
-                                <ComboBoxItem Content="+1"/>
-                                <ComboBoxItem Content="+2"/>
-                                <ComboBoxItem Content="+3"/>
-                            </ComboBox>
-                        </StackPanel>
+                        <Grid Grid.Column="1" Margin="5,0,0,0">
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbBalancedMode}" Value="AutoTarget">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock Text="Dodatkowe takty:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                                <ComboBox x:Name="cmbBalancedExtraCycles" SelectedIndex="0" Padding="4" Margin="0,0,0,10">
+                                    <ComboBoxItem Content="+0"/>
+                                    <ComboBoxItem Content="+1"/>
+                                    <ComboBoxItem Content="+2"/>
+                                    <ComboBoxItem Content="+3"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbBalancedMode}" Value="AutoTarget">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock Text="Docelowy maks. moment:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+                                <TextBox x:Name="txtTargetMaxMoment" Text="1750" Padding="4" Margin="0,0,0,10"/>
+                            </StackPanel>
+                        </Grid>
                     </Grid>
                 </Grid>
 

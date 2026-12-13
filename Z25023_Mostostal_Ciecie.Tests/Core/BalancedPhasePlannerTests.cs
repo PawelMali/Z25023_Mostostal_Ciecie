@@ -256,4 +256,31 @@ public class BalancedPhasePlannerTests
             }
         }
     }
+
+    [Theory]
+    [InlineData(11.1, 174825L, 3, true)]
+    [InlineData(33.3, 174825L, 1, true)]
+    [InlineData(33.3, 30000L, 2, true)]
+    [InlineData(33.3, 10000L, 3, false)]
+    public void SelectRecipe_ChoosesMinimumRequiredCycles(double pitch, long targetPeakTicks,
+    int expectedExtra, bool expectedReached)
+    {
+        var machine = new MachineConfig { EnableSerration = true, ToolLayout = SerrationModuleLayout.StdSerSerStd };
+        var detail = new DetailConfig(2500, 30.4, 30.4, pitch, CuttingType.P);
+
+        var planner = new BalancedPhasePlanner(machine);
+        var candidates = planner.GenerateCandidates(detail);
+        var recipe = planner.SelectRecipe(candidates, targetPeakTicks);
+
+        Assert.NotNull(recipe);
+        Assert.Equal(expectedExtra, recipe.ExtraCycles);
+        Assert.Equal(expectedReached, recipe.TargetReached);
+        Assert.Equal(expectedReached, recipe.PeakMomentTicks <= targetPeakTicks);
+
+        var validator = new ProductionValidator(machine);
+
+        Assert.Empty(validator.ValidatePeriod(detail, recipe.Steps));
+        Assert.Empty(validator.ValidateDisplacements(detail, recipe.Steps));
+        Assert.Empty(validator.ValidateKnife(detail, recipe.Steps));
+    }
 }

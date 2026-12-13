@@ -637,19 +637,56 @@ namespace Z25023_Mostostal_Cięcie
             if (cmbSerrationGenerator.SelectedValue as string == "Balanced")
             {
                 string mode = (string)cmbBalancedMode.SelectedValue;
-                int extraCycles = cmbBalancedExtraCycles.SelectedIndex;
-
                 var balancedPlanner = new BalancedPhasePlanner(machine);
-                var candidates = balancedPlanner.GenerateCandidates(detail, extraCycles);
 
-                var candidate = candidates[^1];
-                var selected = mode == "Guarded" ? candidate.Guarded : candidate.Peak;
+                if (mode == "AutoTarget")
+                {
+                    var culture = CultureInfo.GetCultureInfo("pl-PL");
+                    double target = double.Parse(txtTargetMaxMoment.Text, culture);
 
-                if (selected == null)
-                    throw new InvalidOperationException($"Nie znaleziono harmonogramu Balanced / {mode} dla K+{extraCycles}.");
+                    if (!double.IsFinite(target) || target < 0)
+                        throw new ArgumentException("Niepoprawna wartość docelowego momentu.");
 
-                steps = selected;
-                generator = $"Balanced / {mode} | K+{extraCycles} ({candidates[0].Cycles}+{extraCycles})";
+                    long targetTicks = PositionMath.ToTicks(target);
+
+                    var candidates = balancedPlanner.GenerateCandidates(detail, 3);
+                    var recipe = balancedPlanner.SelectRecipe(candidates, targetTicks);
+
+                    if (recipe == null)
+                        throw new InvalidOperationException("Nie znaleziono harmonogramu Balanced.");
+
+                    double achieved = PositionMath.ToMillimeters(recipe.PeakMomentTicks);
+
+                    if (!recipe.TargetReached)
+                    {
+                        SummaryTextBlock.Text = "Nie osiągnięto docelowego momentu.";
+
+                        throw new InvalidOperationException(
+                            $"Nie osiągnięto docelowego momentu {target:F2}.\n" +
+                            $"Najlepszy znaleziony moment: {achieved:F2}.\n" +
+                            $"Budżet: K+{recipe.ExtraCycles}.\n" +
+                            $"Zmień próg lub wybierz tryb ręczny.");
+                    }
+
+                    steps = recipe.Steps;
+
+                    generator = $"Balanced / Auto ({recipe.Mode}) | K+{recipe.ExtraCycles}\n" +
+                        $"Moment docelowy: {target:F2} | Uzyskany: {achieved:F2}";
+                }
+                else
+                {
+                    int extraCycles = cmbBalancedExtraCycles.SelectedIndex;
+                    var candidates = balancedPlanner.GenerateCandidates(detail, extraCycles);
+
+                    var candidate = candidates[^1];
+                    var selected = mode == "Guarded" ? candidate.Guarded : candidate.Peak;
+
+                    if (selected == null)
+                        throw new InvalidOperationException($"Nie znaleziono harmonogramu Balanced / {mode} dla K+{extraCycles}.");
+
+                    steps = selected;
+                    generator = $"Balanced / {mode} | K+{extraCycles} ({candidates[0].Cycles}+{extraCycles})";
+                }
             }
             else
             {

@@ -8,6 +8,13 @@ public sealed record ComponentCoverage(int[] OperationIds, BigInteger FullMask, 
 
 public sealed record BalancedPeriodCandidate(int Cycles, List<SimulationStep>? Peak, List<SimulationStep>? Guarded);
 
+public sealed record BalancedRecipeSelection(
+    int Cycles, int ExtraCycles, string Mode,
+    List<SimulationStep> Steps,
+    long PeakMomentTicks, long SumSquaredMomentTicks, long SumSquaredForce,
+    bool TargetReached
+);
+
 public sealed record ComponentPlan(
     int[] PhaseIndices,
     PhaseAssignment[] Assignments,
@@ -721,5 +728,57 @@ public class BalancedPhasePlanner
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Wybiera najkrótszy znaleziony okres spełniający zadany próg momentu.
+    /// Przy braku takiego okresu zwraca najlepszy wariant diagnostyczny.
+    /// </summary>
+    public BalancedRecipeSelection? SelectRecipe(IReadOnlyList<BalancedPeriodCandidate> candidates,
+        long targetPeakTicks, bool guardedOnly = false)
+    {
+        if (targetPeakTicks < 0)
+            throw new ArgumentOutOfRangeException(nameof(targetPeakTicks));
+
+        if (candidates.Count == 0)
+            return null;
+
+        int k0 = candidates.Min(c => c.Cycles);
+        var analyzer = new ToolLoadAnalyzer(_machine);
+        var recipes = new List<BalancedRecipeSelection>();
+
+        foreach (var candidate in candidates)
+        {
+            Add(candidate.Guarded, candidate.Cycles, "Guarded");
+
+            if (!guardedOnly)
+                Add(candidate.Peak, candidate.Cycles, "Peak");
+        }
+
+        var acceptable = recipes.Where(r => r.TargetReached)
+            .OrderBy(r => (r.Cycles, r.PeakMomentTicks, r.SumSquaredMomentTicks, r.SumSquaredForce))
+            .FirstOrDefault();
+
+        if (acceptable != null)
+            return acceptable;
+
+        return recipes.OrderBy(r => (r.PeakMomentTicks, r.Cycles, r.SumSquaredMomentTicks, r.SumSquaredForce))
+            .FirstOrDefault();
+
+        void Add(List<SimulationStep>? steps, int cycles, string mode)
+        {
+            if (steps == null)
+                return;
+
+            var load = analyzer.AnalyzePeriod(steps);
+            var moments = load.Cycles.Select(c => PositionMath.ToTicks(c.Moment)).ToArray();
+
+            long peak = moments.Max(m => Math.Abs(m));
+            long h = moments.Sum(m => m * m);
+            long b = load.Cycles.Sum(c => (long)c.TotalForce * c.TotalForce);
+
+            recipes.Add(new BalancedRecipeSelection(cycles, cycles - k0, mode, steps,
+                peak, h, b, peak <= targetPeakTicks));
+        }
     }
 }
