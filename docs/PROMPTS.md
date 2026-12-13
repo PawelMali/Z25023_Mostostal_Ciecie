@@ -1,5 +1,11 @@
 # Prompty aktywnej ścieżki P
 
+## P5C — aktualny prompt startowy (2026-12-13)
+
+Kontynuujemy PawelMali/Z25023_Mostostal_Ciecie, Seratacja-Pakiety, kod P5B w 5c60b28. Przeczytaj PROJECT_CONTEXT, MACHINE, OPTIMIZATION, ROADMAP, TOOL_LOAD, BENCHMARKS, AI_WORKFLOW i P5B oraz BalancedPhasePlanner, ToolLoadAnalyzer, MainWindow i testy. P5B zakończony, 21 testów Passed, 5577 poprawnych okresów Release, 13364 poprawne okresy próbkowanego skanera układu 6 P/T. Nie zmieniaj rdzenia wyszukiwania, STD, formatu PLC ani Experimental. P5C: wybór receptury z K…K+3, Peak/Guarded. Porównaj jawne progi modelowego maksymalnego momentu, liczbę taktów, H, CV i skrajne obciążenia; wybieraj najmniejsze K spełniające próg, nie utożsamiaj progu badawczego z limitem prasy. Jeżeli brak rozwiązania w progu, jawnie oznacz brak i pokaż najlepszy znaleziony wariant diagnostyczny. Nie narzucaj nowych ograniczeń mechanicznych ani domyślnego progu bez akceptacji. Pracujemy interaktywnie po jednym kroku C#, użytkownik wprowadza kod lokalnie; repo tylko do odczytu poza wyraźnie zleconymi commitami Markdown. Nie zmieniaj .slnx.
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 ## P0B — uporządkowanie projektu (zakończony organizacyjnie; prompt historyczny)

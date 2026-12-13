@@ -1,5 +1,11 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
+## Aktualizacja P5B — 2026-12-13
+
+Bez zmiany technologii i kontraktu PLC. Balanced obsługuje SER dla sześciu układów, wykorzystuje istniejące MachineConfig, PhasePackagePlanner.CreatePeriod i ProductionValidator. Budżet do +3 taktów względem bazowego V3 jest badawczym ograniczeniem algorytmu, a nie fizyczną właściwością maszyny. Zachować fizyczne bity, offsety, okres L+BladeWidth, dodatni przesuw <= MaxDisplacement, jedno cięcie na końcu. Peak/Guarded i progi modelowego momentu nie stanowią dopuszczalnych obciążeń rzeczywistej prasy. STD i Auto bez zmian. [P5B.md](P5B.md).
+
+---
+
 Stan: 2026-12-10, P0A (ścieżka Seratacja-Pakiety; twarde wymagania technologiczne M0 bez zmian). Poniższe wymagania potwierdził użytkownik. Uwagi o brakach implementacji są oddzielone od wymagań.
 
 ## 1. Geometria gotowego produktu

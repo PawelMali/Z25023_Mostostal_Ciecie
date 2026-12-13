@@ -1,5 +1,11 @@
 # Algorytm pakietowy — aktywny kierunek
 
+## Aktualizacja P5A/P5B — 2026-12-13
+
+Obowiązują trzy generatory opisane w [P5B.md](P5B.md). Moment 8 w V3 minimalizuje leksykograficznie (deltaH, deltaB) przy ustalonych fazach. Balanced wykorzystuje ten sam katalog legalnych przypisań i CreatePeriod: BFS składowych grafu operacja–faza, BigInteger, Beam Search width=64, zachłanne przypisania z lokalną poprawą, dodawanie/wymiana faz, shortlist i łączenie składowych z kontrolą cięcia i cyklicznego Dmax. Peak minimalizuje (P,H,B); Guarded dodatkowo wymaga niepogorszenia P,H,K*B oraz liczby taktów F=1, F<=3, F>=29 względem Moment 8. Budżet K…K+3 dotyczy całego okresu, nie każdej składowej. Brak planu nie jest dowodem niewykonalności. Nie ma gwarancji optimum globalnego. P5C dotyczy wyboru z kandydatów, nie dalszego strojenia wyszukiwania.
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 Aktualny generator: ProductionLogic.CalculateBalancedChunks, CalculatePassesForChunk, GeneratePassPlacements, FindPassConnections, SelectBestConnections, TryOptimizePasses, CalculateOptimalKnifePosition i GenerateProductionSteps. Obecne kojarzenie maksymalizuje liczbę połączeń; `groups.Count >= originalCycles` odrzuca poprawę bez zmniejszenia taktów. W P0B nie zmieniono tej logiki.

@@ -1,5 +1,11 @@
 # Model obciążenia narzędzia — ścieżka P
 
+## Aktualizacja P5B — 2026-12-13
+
+Balanced: P=max(|M|), H=sum(M²), B=sum(F²), F liczba stempli, N=sum(F), K liczba taktów. W kodzie M i P w tickach ramienia, H w tickach², CV²=K*B/N²-1. Peak wybiera najmniejsze (P,H,B) dla ustalonego K; Guarded chroni P,H,CV i liczby taktów F=1,F<=3,F>=29 względem V3 Moment 8. Nie są to limity fizyczne prasy. Model jednostkowej siły bez noża, rzeczywiste wartości siły/momentu wymagają danych mechanicznych. Nie mylić M z C=M/F. P5C: próg badawczy P ma być jawny, koszt dodatkowych taktów porównywany na poziomie detalu; brak osiągnięcia progu musi być raportowany. [P5B.md](P5B.md).
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 ## Cele

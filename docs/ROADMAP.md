@@ -1,5 +1,22 @@
 # Roadmap — ścieżka pakietowa P
 
+## Aktualna kolejność po P5B — 2026-12-13
+
+| Etap | Stan i zakres |
+|---|---|
+| P5A.1–2 | Zakończony: Moment 8, stałe fazy, niewielki dodatkowy zysk z iteracji |
+| P5.0 | Zakończony audyt matematyczno-algorytmiczny; uzasadnienie zmiany faz i K |
+| P5B.1–9 | Zakończone: dekompozycja, pokrycia, beam, przypisania, łączenie, K…K+3, Release, WPF, skaner układu 6 |
+| P5C | Automatyczny wybór receptury z istniejących kandydatów. P5C.1: jawny badawczy próg P, najmniejsze K spełniające próg, rozstrzygnięcia i jawny brak spełnienia; P5C.2: pomiary progów i kosztu; P5C.3: integracja po akceptacji |
+| P5D | Porównanie sześciu układów na wspólnych budżetach i progach, Pareto, wagi zleceń jeśli dostępne |
+| P6 | Wybór fizycznego układu po ocenie mechanicznej i ekonomicznej |
+| P7 | Strojenie tylko uzasadnionych ograniczeń mechanicznych |
+| P8 | Regresje, kwalifikacja PLC i prasy, finalna decyzja o domyślnym generatorze |
+
+P5B już obejmuje zmienną liczbę faz, więc wcześniejszy plan P5C dotyczący implementacji dodatkowych faz jest zastąpiony wyborem receptury. Szczegóły odbioru [P5B.md](P5B.md).
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 | Etap | Zakres | Kryterium odbioru |

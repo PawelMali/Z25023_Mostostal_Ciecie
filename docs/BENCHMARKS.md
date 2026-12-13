@@ -1,5 +1,11 @@
 # Benchmarki ścieżki pakietowej P
 
+## Aktualizacja P5B — 2026-12-13
+
+RunBalanced / RunBalancedPhaseBenchmarks: 109 geometrii × 6 układów, width=64, K…K+3, Peak/Guarded + Moment8. BalancedPhaseBenchmark.zip (6 CSV + 6 JSON, schema 1) poza repozytorium. 5886 wierszy: 654 Moment8 OK, 2616 Peak OK, 2307 Guarded OK, 309 Guarded NOT_FOUND, 0 ERROR. 67553 taktów, 822975 operacji w poprawnych okresach. Średni CandidateBatchMs 182,30, mediana 114,86, P95 647,55, max 1165,96; Moment8 średnio 2,03 ms. CandidateBatchMs liczyć raz na geometrię/układ. Skaner układu 6: P 846 geometrii, 6692 OK, 76 braków Guarded, 227,31 s; T 846, 6672 OK, 96 braków Guarded, 185,10 s; 0 błędów i braków Peak. Odbiór lokalny użytkownika. Szczegóły tabel i analiz budżetowych [P5B.md](P5B.md). Nie deklarować kwalifikacji wszystkich geometrii, układów, STD po P5B ani fizycznej prasy.
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 P0B: przed/po porównać normalny WPF z `optimizePackages:true` i skaner legacy (obecnie wywołanie bez tej opcji to inna konfiguracja; oznaczać jawnie). Zachować maski, fazy, cięcie, K i znane błędy; nie mieszać porządkowania z poprawą algorytmu. P0C: regresja limitu przesuwu i pełnej geometrii; nie uznawać naruszeń za akceptowalne po zakończeniu P0C.

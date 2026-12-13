@@ -1,5 +1,11 @@
 # Z25023 Mostostal — pakiety i balans nacisku
 
+## Aktualny stan — 2026-12-13 (nadrzędny wobec historii poniżej)
+
+P5A.1–2 i P5B.1–9 zakończone w kodzie [5c60b28](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/5c60b2833c6e679f2debb4846b4d62682e0feb0e). Trzy główne generatory: ProductionLogic (STD i SER/1 w Auto), PhasePackagePlanner V3 (Auto SER/2–6 lub jawne V3, None/Force/Joint/Moment), BalancedPhasePlanner (jawny Balanced dla SER/1–6, Peak/Guarded i dokładny budżet K…K+3 względem V3 Moment 8). STD bez zmian. Experimental pozostaje odrębny logicznie, ale w tym samym projekcie; bez zmian solverów. Szczegóły algorytmu, wyniki i ograniczenia: [P5B.md](P5B.md). Następny etap P5C — wybór receptury z istniejących kandydatów; preferować jawny próg momentu i najmniejszy koszt taktów, bez arbitralnych wag ani przyjęcia progu badawczego za limit mechaniczny. P5D porównanie sześciu układów, P6 wybór fizyczny, P7 strojenie, P8 kwalifikacja. Nie zmieniono domyślnego generatora Auto.
+
+---
+
 **Obowiązuje na gałęzi `Seratacja-Pakiety` od 2026-12-10.** Baza: `Seratacja-BalanceTool`, commit `f9b53c918803240a0fb7d5bc329a9c0e7873e84b`. Etapy M są zamrożone po M4B.2; M4B.3 i dalsze nie są zadaniami tej gałęzi.
 
 ## Aktualny cel i stan
