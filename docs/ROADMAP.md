@@ -1,5 +1,21 @@
 # Roadmap — ścieżka pakietowa P
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+
+| Etap | Odbiór |
+|---|---|
+| P6.1A–C | Audyt, ustawienia, wspólna receptura i integracja |
+| P6.1D–E | Niezależna geometria i CAD zaakceptowane |
+| P6.1F | 218/218 benchmark, 79 236/79 236 skaner |
+| P6.1G | Próby zakończone powodzeniem według użytkownika |
+| P6.1H | Aktualizacja dokumentacji |
+
+P7/P8 dla układu 6 pozostają odrębnymi zadaniami; nie uznawać prób układu 1 za kwalifikację układu 6.
+
+---
+
 ## Aktualna kolejność po P6 — 2026-12-13
 
 | Etap | Stan i zakres |

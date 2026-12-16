@@ -1,5 +1,12 @@
 # Benchmarki ścieżki pakietowej P
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+Release: STD 109/109, 488 taktów, max K=9, max przesuw 889 mm; SER 109/109, 1124 taktów, max K=27, max przesuw 508 mm. Skaner 4×19 809, zero błędów po poprawce (STD z raportów ekranowych, SER z potwierdzenia użytkownika). Pierwotnie SER P 33, T 29 błędów. Zakres długości 300–2500 mm co 1 mm, dziewięć podziałek, marginesy 30,40 mm. Benchmark nie dowodzi limitu K dla wszystkich możliwych wejść. Metadane Release wskazują fae4c0d, lokalne zmiany przed commitem 439e241.
+
+---
+
 ## Aktualizacja P5C–P6 — 2026-12-13
 
 Ponownie odczytano BalancedPhaseBenchmark.zip i odtworzono SelectRecipe dla progu 1750. Układy 3,4,6: odpowiednio 1193/1171/1104 taktów, maksima 1554/1720,50/1520,70, wszystkie 109/109 w progu. Niezależnie przeliczono F/M z 3468 masek, pełna zgodność. P3 z zachowanego CSV: 1124 takty, P=4245,75, RMS średni 2479,90. Szczegółowe tabele i metodyka [P5C_P6.md](P5C_P6.md). Wyniki K+6 zgłoszone wcześniej jako eksperyment Python/mieszany nie zostały odtworzone z surowych danych przy odbiorze; nie są benchmarkiem C#. 25 Passed i WPF potwierdzone lokalnie przez użytkownika; nie wykonywano nowych czasów Release. Przed P8 regresja STD i kwalifikacja.

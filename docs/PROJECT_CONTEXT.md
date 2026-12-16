@@ -1,5 +1,12 @@
 # Z25023 Mostostal — pakiety i balans nacisku
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+WPF i Task 60 projektu nadrzędnego korzystają ze wspólnej GenerateProductionRecipe. Kod cięcia: 439e241. Projekt nadrzędny przemianowany z Z15023_Mostostal na Z25023_Mostostal. Następne prace wymagają uzgodnienia; P7.1 pozostaje opcją badawczą.
+
+---
+
 ## Aktualny stan po P6 — 2026-12-13 (nadrzędny wobec historii)
 
 P5C zakończony w [22ceca2](https://github.com/PawelMali/Z25023_Mostostal_Ciecie/commit/22ceca21befb4dd78b8c4fe191813d77f3955b3f): SelectRecipe, AutoTarget WPF, próg edytowalny 1750, K…K+3, 25/25 Passed i WPF zaakceptowane przez użytkownika. P5D zakończony analizą 6 układów, P6 — użytkownik wybrał układ 6 (STD–SER–SER–STD) jako docelowy kierunek konstrukcyjny. Układ 6 przy progu 1750: 1104 takty, P=1520,70, średni RMS=239,29, 109/109 detali w progu. Szczegóły i granice weryfikacji [P5C_P6.md](P5C_P6.md). Docelowo ProductionLogic dla STD, Balanced AutoTarget dla SER. Dotychczasowe ustawienia domyślne i wszystkie układy pozostają w kodzie; Experimental zamrożony. Następny etap P7.1: konfigurowalna wartość początkowa progu. Adaptacyjne K+4 i więcej odłożone jako opcja, nie zaimplementowane. Kwalifikacja mechaniczna/PLC nadal otwarta.

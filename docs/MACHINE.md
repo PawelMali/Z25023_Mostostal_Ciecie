@@ -1,5 +1,12 @@
 # Specyfikacja technologiczna produktu, maszyny i PLC
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+PLC: osobne cięcie przygotowawcze, okres zaczyna się dodatnim przesuwem i kończy jednym cięciem. Suma L+6 mm, przesuw <=900 mm, offset SER +5,55 mm, maska SER 0x0000FFFF; bez SER wszystkie 32 STD. Limit 50 pozycji PLC pozostawiony na decyzję użytkownika; poprawność konfiguracji JSON zapewnia użytkownik.
+
+---
+
 ## Aktualizacja P6 — 2026-12-13
 
 Decyzja projektowa użytkownika: układ 6 StdSerSerStd, 1–8 STD, 9–24 SER, 25–32 STD, fizyczna maska SER 0x00FFFF00. Bez zmiany kontraktu PLC, geometrii, offsetów i limitu posuwu. Bez SER nadal 32 STD. Nie zmieniono domyślnej konfiguracji JSON; zachować obsługę wszystkich układów. Próg 1750 i +3 takty są badawczymi parametrami algorytmu, nie limitami mechaniki. P7.1: wartość początkowa progu z konfiguracji maszyny; adaptacyjne rozszerzenie opcjonalne i odłożone. [P5C_P6.md](P5C_P6.md).

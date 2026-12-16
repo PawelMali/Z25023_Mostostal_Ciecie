@@ -1,5 +1,12 @@
 # Algorytm pakietowy — aktywny kierunek
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+GenerateProductionRecipe preferuje zwalidowany drugi okres z symulacji czterech detali, następnie pozostałe okresy. Awaryjnie grupuje wszystkie takty według fazy modulo L+BladeWidth względem kotwicy cięcia, scala maski OR, odtwarza dodatnie przesuwy i waliduje geometrię, przesuwy i nóż. Brak poprawnej receptury powoduje wyjątek. AllSteps pozostaje symulacją skończoną, PeriodSteps jest recepturą cykliczną.
+
+---
+
 ## Aktualizacja P5C–P6 — 2026-12-13
 
 SelectRecipe wybiera najmniejsze (K,P,H,B) wśród kandydatów spełniających próg; w razie braku najmniejsze (P,K,H,B) z TargetReached=false. Guarded preferowany przy pełnym remisie w tym samym budżecie. WPF AutoTarget nie akceptuje receptury niespełniającej progu. Domyślna edytowalna wartość pola 1750; budżet do +3. Nie jest to fizyczny limit prasy ani dowód minimum K. Rdzeń Balanced i eksperymenty bez zmian. Wybrany układ 6; dalsze strojenie skoncentrowane na nim. [P5C_P6.md](P5C_P6.md).

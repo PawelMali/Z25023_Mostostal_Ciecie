@@ -1,5 +1,13 @@
 # Prompty aktywnej ścieżki P
 
+## Aktualizacja P6.1 — 2026-12-16 (nadrzędna wobec historii)
+
+Stan 2026-12-16: P6.1 zakończony w zakresie prób potwierdzonych przez użytkownika. Aktualna konfiguracja produkcyjna: układ 1 SER–SER–STD–STD, klasyczny ProductionLogic z optimizePackages:true, bez dodatkowego balansowania. Układ 6 i Balanced AutoTarget pozostają kierunkiem badawczym, nie domyślną recepturą PLC. Szczegóły: [P6_1.md](P6_1.md).
+
+Prompt wznowienia: przeczytaj PROJECT_CONTEXT, MACHINE, OPTIMIZATION, ROADMAP, BENCHMARKS, TOOL_LOAD, AI_WORKFLOW i P6_1. Sprawdź aktualny HEAD obu repozytoriów. Nie zmieniaj działającej receptury produkcyjnej ani ustawień PLC bez uzgodnienia. P7.1 (konfigurowalny próg badawczy) pozostaje opcją do osobnego zatwierdzenia. Pracuj interaktywnie, bez zmian C# w GitHub i bez .slnx.
+
+---
+
 ## P7.1 — aktualny prompt startowy (2026-12-13)
 
 Kontynuujemy PawelMali/Z25023_Mostostal_Ciecie, Seratacja-Pakiety, kod P5C w 22ceca2. Przeczytaj aktualne PROJECT_CONTEXT, MACHINE, OPTIMIZATION, ROADMAP, TOOL_LOAD, BENCHMARKS, AI_WORKFLOW, P5B i P5C_P6. P5C: 25 Passed i WPF potwierdzone, AutoTarget z progiem 1750 i K…K+3. P5D/P6: wybrany układ 6 StdSerSerStd; docelowo ProductionLogic dla STD i Balanced AutoTarget dla SER. P7.1: sprawdź MachineConfig, machine_config.json i MainWindow, zaproponuj minimalną kompatybilną zmianę przenoszącą wartość początkową progu z XAML do konfiguracji maszyny, zachowując możliwość edycji w WPF; nie utożsamiaj progu z limitem fizycznym. Nie zmieniaj domyślnego generatora/układu bez uzgodnienia, STD, PLC, Beam Search ani Experimental. Rozszerzenie K+4… pozostaje opcją do osobnego badania; nie implementuj teraz. Pracujemy interaktywnie po jednym kroku C#, użytkownik sam wprowadza kod w VS; repo tylko do odczytu poza wyraźnie zleconymi commitami Markdown. Nie zmieniaj .slnx.
