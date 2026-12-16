@@ -20,6 +20,108 @@ public class ProductionLogic
     }
 
     /// <summary>
+    /// Generuje i waliduje klasyczną recepturę produkcyjną dla WPF i PLC.
+    /// Okres rozpoczyna się po poprzednim cięciu i kończy taktem z cięciem.
+    /// </summary>
+    public (List<SimulationStep> AllSteps, List<SimulationStep> PeriodSteps) GenerateProductionRecipe(DetailConfig detail)
+    {
+        double knifePosition = CalculateOptimalKnifePosition(detail, out int optimalChunks);
+        var allSteps = GenerateProductionSteps(detail, 4, knifePosition, optimalChunks, optimizePackages: true);
+
+        if (allSteps.Count == 0)
+            throw new InvalidOperationException("Brak wygenerowanych taktów produkcyjnych.");
+
+        var validator = new ProductionValidator(_machine);
+        var cutIndices = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToList();
+
+        List<string> Validate(List<SimulationStep> steps)
+        {
+            var errors = validator.ValidatePeriod(detail, steps);
+            errors.AddRange(validator.ValidateDisplacements(detail, steps));
+            errors.AddRange(validator.ValidateKnife(detail, steps));
+
+            if (steps.Count == 0 || !steps[^1].IsCutActive)
+                errors.Add("Ostatni takt okresu musi zawierać cięcie.");
+
+            return errors;
+        }
+
+        // 1. Zachowanie dotychczasowych poprawnych receptur.
+        var periodIndices = Enumerable.Range(0, Math.Max(0, cutIndices.Count - 1)).OrderBy(i => Math.Abs(i - 1));
+
+        foreach (int i in periodIndices)
+        {
+            int start = cutIndices[i] + 1;
+            int end = cutIndices[i + 1];
+
+            var periodSteps = allSteps.GetRange(start, end - start + 1);
+
+            if (Validate(periodSteps).Count == 0)
+                return (allSteps, periodSteps);
+        }
+
+        // 2. Rekonstrukcja kompletnego okresu według faz produkcyjnych.
+        long periodTicks = PositionMath.ToTicks(detail.Length) + PositionMath.ToTicks(_machine.BladeWidth);
+        long knifeTicks = PositionMath.ToTicks(allSteps[0].CutTargetX);
+        long cutAnchor = knifeTicks - PositionMath.ToTicks(_machine.BladeWidth / 2.0);
+
+        var groups = allSteps.GroupBy(step =>
+        {
+            long phase = PositionMath.PositiveModulo(PositionMath.ToTicks(step.Delta) - cutAnchor, periodTicks);
+            return phase == 0 ? periodTicks : phase;
+        }).OrderBy(g => g.Key).ToList();
+
+        if (groups[^1].Key != periodTicks || !groups[^1].Any(s => s.IsCutActive))
+            throw new InvalidOperationException("Brak prawidłowej fazy cięcia w harmonogramie.");
+
+        var reconstructed = new List<SimulationStep>();
+        uint serrationMask = GetSerrationZoneMask();
+        long previousPhase = 0;
+
+        foreach (var group in groups)
+        {
+            uint mask = 0;
+
+            foreach (var step in group)
+                mask |= step.PunchesMask;
+
+            long delta = cutAnchor + group.Key;
+            long displacement = group.Key - previousPhase;
+
+            long front = group.Min(s => PositionMath.ToTicks(s.FrontPosition) + delta - PositionMath.ToTicks(s.Delta));
+
+            bool isCut = group.Key == periodTicks;
+            bool hasStd = (mask & ~serrationMask) != 0;
+            bool hasSer = (mask & serrationMask) != 0;
+
+            string info = hasStd && hasSer ? "PUNCH + SERRATION" : hasSer ? "SERRATION" : "PUNCH";
+
+            if (isCut)
+                info += " & SYNC CUT";
+
+            reconstructed.Add(new SimulationStep(
+                reconstructed.Count + 1,
+                PositionMath.ToMillimeters(delta),
+                PositionMath.ToMillimeters(displacement),
+                PositionMath.ToMillimeters(front),
+                mask,
+                isCut,
+                PositionMath.ToMillimeters(knifeTicks),
+                info));
+
+            previousPhase = group.Key;
+        }
+
+        // 3. Obowiązkowa walidacja zrekonstruowanej receptury.
+        var finalErrors = Validate(reconstructed);
+
+        if (finalErrors.Count > 0)
+            throw new InvalidOperationException("Błąd rekonstrukcji okresu:\n" + string.Join("\n", finalErrors));
+
+        return (allSteps, reconstructed);
+    }
+
+    /// <summary>
     /// TRANSFORMACJA WSPÓŁRZĘDNYCH: Oblicza absolutną pozycję czoła detalu w nieskończonym strumieniu materiału.
     /// 
     /// Matematyka:

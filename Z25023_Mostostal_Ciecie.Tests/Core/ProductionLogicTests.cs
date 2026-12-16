@@ -37,4 +37,59 @@ public class ProductionLogicTests
         Assert.Equal(expectedFirst, serrationPositions[0]);
         Assert.Equal(expectedLast, serrationPositions[^1]);
     }
+
+    [Theory]
+    [InlineData(false, CuttingType.P)]
+    [InlineData(false, CuttingType.T)]
+    [InlineData(true, CuttingType.P)]
+    [InlineData(true, CuttingType.T)]
+    public void GenerateProductionRecipe_PreservesLegacyPeriod(bool enableSerration, CuttingType type)
+    {
+        var machine = new MachineConfig
+        {
+            EnableSerration = enableSerration,
+            ToolLayout = SerrationModuleLayout.SerSerStdStd
+        };
+
+        var detail = new DetailConfig(993, 30.30, 30.30, 33.30, type);
+        var logic = new ProductionLogic(machine);
+
+        // Dotychczasowy sposób generowania receptury.
+        double knifePosition = logic.CalculateOptimalKnifePosition(detail, out int chunks);
+        var expectedSteps = logic.GenerateProductionSteps(detail, 4, knifePosition, chunks, optimizePackages: true);
+
+        var cutIndices = new List<int>();
+
+        for (int i = 0; i < expectedSteps.Count; i++)
+        {
+            if (expectedSteps[i].IsCutActive)
+                cutIndices.Add(i);
+        }
+
+        Assert.True(cutIndices.Count >= 2);
+
+        int start = cutIndices.Count >= 3 ? cutIndices[1] + 1 : cutIndices[0] + 1;
+        int end = cutIndices.Count >= 3 ? cutIndices[2] : cutIndices[1];
+
+        var expectedPeriod = expectedSteps.GetRange(start, end - start + 1);
+
+        // Nowa wspólna metoda.
+        var recipe = logic.GenerateProductionRecipe(detail);
+
+        Assert.Equal<SimulationStep>(expectedSteps, recipe.AllSteps);
+        Assert.Equal<SimulationStep>(expectedPeriod, recipe.PeriodSteps);
+
+        Assert.Single(recipe.PeriodSteps.Where(s => s.IsCutActive));
+        Assert.True(recipe.PeriodSteps[^1].IsCutActive);
+
+        Assert.All(recipe.PeriodSteps, step =>
+        {
+            Assert.NotEqual(0u, step.PunchesMask);
+            Assert.True(step.StepDisplacement > 0);
+            Assert.True(step.StepDisplacement <= machine.MaxDisplacement);
+        });
+
+        Assert.Equal(PositionMath.ToTicks(detail.Length + machine.BladeWidth),
+            recipe.PeriodSteps.Sum(s => PositionMath.ToTicks(s.StepDisplacement)));
+    }
 }

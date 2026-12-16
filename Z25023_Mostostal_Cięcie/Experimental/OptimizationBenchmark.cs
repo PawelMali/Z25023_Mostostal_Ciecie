@@ -479,6 +479,17 @@ public class OptimizationBenchmark
 
                 watch.Stop();
 
+                // Regresja wspólnej receptury produkcyjnej WPF i PLC.
+                if (!phaseBalanceMode.HasValue && optimizePackages)
+                {
+                    var recipe = logic.GenerateProductionRecipe(detail);
+
+                    if (!steps.SequenceEqual(recipe.PeriodSteps))
+                        throw new InvalidOperationException("Wspólna receptura różni się od klasycznego okresu produkcyjnego.");
+
+                    steps = recipe.PeriodSteps;
+                }
+
                 // 3. Niezależna walidacja.
                 var geometryErrors = validator.ValidatePeriod(detail, steps);
                 var displacementErrors = validator.ValidateDisplacements(detail, steps);

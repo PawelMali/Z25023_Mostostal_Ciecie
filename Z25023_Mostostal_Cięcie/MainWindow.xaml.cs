@@ -148,159 +148,14 @@ namespace Z25023_Mostostal_Cięcie
                     return;
                 }
 
-                int optimalChunks;
-                double optimalKnifePosition = logic.CalculateOptimalKnifePosition(detailConfig, out optimalChunks);
-
-                // Wywołujemy raz dla 4 detali, aby maszyna weszła w "Stan Ustalony" (Steady State)
-                var allSteps = logic.GenerateProductionSteps(detailConfig, 4, optimalKnifePosition, optimalChunks, optimizePackages: true);
+                var (allSteps, steadyStateSteps) = logic.GenerateProductionRecipe(detailConfig);
 
                 int totalHoles = allSteps.Sum(s => System.Numerics.BitOperations.PopCount(s.PunchesMask));
 
-                // ==========================================
-                // DYNAMICZNE WYCIĄGANIE PĘTLI PLC (Rozpoznawanie wzorca)
-                // ==========================================
-                var cutIndices = new List<int>();
-                for (int i = 0; i < allSteps.Count; i++)
-                {
-                    if (allSteps[i].IsCutActive) cutIndices.Add(i);
-                }
-
-                List<SimulationStep> steadyStateSteps = null;
-
-                // Szukamy idealnego cyklu między 2 a 3 odcięciem płaskownika
-                if (cutIndices.Count >= 3)
-                {
-                    int startIndex = cutIndices[1] + 1; // Start tuż po 2 cięciu
-                    int endIndex = cutIndices[2];       // Koniec na 3 cięciu
-                    steadyStateSteps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
-                }
-                else if (cutIndices.Count == 2)
-                {
-                    int startIndex = cutIndices[0] + 1;
-                    int endIndex = cutIndices[1];
-                    steadyStateSteps = allSteps.GetRange(startIndex, endIndex - startIndex + 1);
-                }
-
-                // Tymczasowa diagnostyka geometrii produkcyjnej.
-                if (steadyStateSteps != null)
-                {
-                    var validator = new ProductionValidator(machineConfig);
-
-                    var validationErrors = validator.ValidatePeriod(
-                        detailConfig,
-                        steadyStateSteps);
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "===== WALIDACJA GEOMETRII =====");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba taktów: {steadyStateSteps.Count}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba uderzeń: {steadyStateSteps.Sum(s =>
-                            System.Numerics.BitOperations.PopCount(s.PunchesMask))}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Wymagane operacje: " +
-                        $"{logic.BuildRequiredOperations(detailConfig).Count}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba błędów: {validationErrors.Count}");
-
-                    foreach (var error in validationErrors)
-                    {
-                        System.Diagnostics.Debug.WriteLine(error);
-                    }
-
-                    System.Diagnostics.Debug.WriteLine(
-                        validationErrors.Count == 0
-                            ? "GEOMETRIA OK"
-                            : "BŁĄD GEOMETRII");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "==============================");
-
-                    var displacementErrors = validator.ValidateDisplacements(detailConfig, steadyStateSteps);
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "===== WALIDACJA PRZESUWÓW =====");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Suma przesuwów: " +
-                        $"{steadyStateSteps.Sum(s => s.StepDisplacement):F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Oczekiwana suma: " +
-                        $"{detailConfig.Length + machineConfig.BladeWidth:F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Najmniejszy przesuw: " +
-                        $"{steadyStateSteps.Min(s => s.StepDisplacement):F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Największy przesuw: " +
-                        $"{steadyStateSteps.Max(s => s.StepDisplacement):F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba błędów: {displacementErrors.Count}");
-
-                    foreach (var error in displacementErrors)
-                    {
-                        System.Diagnostics.Debug.WriteLine(error);
-                    }
-
-                    System.Diagnostics.Debug.WriteLine(
-                        displacementErrors.Count == 0
-                            ? "PRZESUWY OK"
-                            : "BŁĄD PRZESUWÓW");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "==============================");
-
-
-                    var knifeErrors = validator.ValidateKnife(detailConfig, steadyStateSteps);
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "===== WALIDACJA GILOTYNY =====");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Pozycja gilotyny: " +
-                        $"{steadyStateSteps[0].CutTargetX:F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Zakres gilotyny: " +
-                        $"{machineConfig.ShearMin:F2} - " +
-                        $"{machineConfig.ShearMax:F2} mm");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba cięć: " +
-                        $"{steadyStateSteps.Count(s => s.IsCutActive)}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Liczba błędów: {knifeErrors.Count}");
-
-                    foreach (var error in knifeErrors)
-                    {
-                        System.Diagnostics.Debug.WriteLine(error);
-                    }
-
-                    System.Diagnostics.Debug.WriteLine(
-                        knifeErrors.Count == 0
-                            ? "GILOTYNA OK"
-                            : "BŁĄD GILOTYNY");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        "==============================");
-
-                    var errors = validationErrors.Concat(displacementErrors).Concat(knifeErrors).ToList();
-
-                    if (errors.Count > 0)
-                        throw new InvalidOperationException("Niepoprawny harmonogram produkcyjny:\n" + string.Join("\n", errors));
-                }
-                else
-                {
-                    throw new InvalidOperationException("Nie znaleziono pełnego okresu produkcyjnego.");
-                }
+                System.Diagnostics.Debug.WriteLine(
+                    $"Walidacja OK: {steadyStateSteps.Count} taktów, " +
+                    $"przesuw {steadyStateSteps.Sum(s => s.StepDisplacement):F2} mm, " +
+                    $"gilotyna {steadyStateSteps[^1].CutTargetX:F2} mm.");
 
                 LoadVisualizer.RenderPeriod(steadyStateSteps, machineConfig);
 
@@ -481,18 +336,7 @@ namespace Z25023_Mostostal_Cięcie
                                     }
                                     else
                                     {
-                                        double knife = logic.CalculateOptimalKnifePosition(detail, out int chunks);
-                                        var allSteps = logic.GenerateProductionSteps(detail, 4, knife, chunks, optimizePackages: true);
-
-                                        var cuts = Enumerable.Range(0, allSteps.Count).Where(i => allSteps[i].IsCutActive).ToArray();
-
-                                        if (cuts.Length < 2)
-                                            throw new InvalidOperationException("Brak pełnego okresu.");
-
-                                        int start = cuts.Length >= 3 ? cuts[1] + 1 : cuts[0] + 1;
-                                        int end = cuts.Length >= 3 ? cuts[2] : cuts[1];
-
-                                        steps = allSteps.GetRange(start, end - start + 1);
+                                        steps = logic.GenerateProductionRecipe(detail).PeriodSteps;
                                     }
 
                                     ValidateSteps(detail, steps);
@@ -577,13 +421,18 @@ namespace Z25023_Mostostal_Cięcie
 
                 if (errors.Count > 0)
                 {
-                    report += "\n\n" + string.Join("\n", errors.Take(15));
+                    string errorPath = System.IO.Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                        $"Mostostal_Fuzz_{DateTime.Now:yyyyMMdd_HHmmss_fff}.txt");
 
-                    if (errors.Count > 15)
-                        report += $"\n... i {errors.Count - 15} więcej.";
+                    System.IO.File.WriteAllLines(errorPath, new[] { report }.Concat(errors));
+
+                    report += "\n\nPierwsze błędy:\n";
+                    report += string.Join("\n", errors.Take(3).Select(e => e.Length > 200 ? e[..200] + "..." : e));
+                    report += $"\n\nPełny raport błędów:\n{errorPath}";
                 }
 
-                MessageBox.Show(report, "Raport ze skanera", MessageBoxButton.OK,
+                MessageBox.Show(this, report, "Raport ze skanera", MessageBoxButton.OK,
                     errors.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             }
             catch (Exception ex)
@@ -747,10 +596,20 @@ namespace Z25023_Mostostal_Cięcie
 
         private bool ShouldUsePhasePackagePlanner(MachineConfig machine)
         {
+            if (!machine.EnableSerration)
+                return false;
+
             string? generator = cmbSerrationGenerator.SelectedValue as string;
 
-            return machine.EnableSerration &&
-                (machine.ToolLayout != SerrationModuleLayout.SerSerStdStd || generator == "V3" || generator == "Balanced");
+            if (generator == "Classic")
+            {
+                if (machine.ToolLayout != SerrationModuleLayout.SerSerStdStd)
+                    throw new NotSupportedException("Klasyczny generator pakietowy wymaga układu SER–SER–STD–STD.");
+
+                return false;
+            }
+
+            return machine.ToolLayout != SerrationModuleLayout.SerSerStdStd || generator == "V3" || generator == "Balanced";
         }
 
     }

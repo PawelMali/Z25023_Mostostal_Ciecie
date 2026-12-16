@@ -41,8 +41,8 @@
                 <CheckBox x:Name="chkEnableSerration" Content="Włącz Seratację (Tryb Progresywny)" IsChecked="False" Margin="0,0,0,15" FontWeight="Bold" Foreground="DarkGreen" />
 
                 <TextBlock Text="Generator SER:" Margin="0,0,0,5" FontWeight="SemiBold"/>
-                <ComboBox x:Name="cmbSerrationGenerator" Margin="0,0,0,10" Padding="4" SelectedValuePath="Tag" SelectedIndex="0"
-          IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                <ComboBox x:Name="cmbSerrationGenerator" Margin="0,0,0,10" Padding="4" SelectedValuePath="Tag" SelectedIndex="0" IsEnabled="{Binding IsChecked, ElementName=chkEnableSerration}">
+                    <ComboBoxItem Content="Pakietowy - klasyczny" Tag="Classic"/>
                     <ComboBoxItem Content="Automatyczny" Tag="Auto"/>
                     <ComboBoxItem Content="V3 - generator fazowy" Tag="V3"/>
                     <ComboBoxItem Content="Balanced - optymalizacja momentu" Tag="Balanced"/>
@@ -62,7 +62,7 @@
                         </StackPanel.Style>
 
                         <TextBlock Text="Balansowanie V3:" Margin="0,0,0,5" FontWeight="SemiBold"/>
-                        <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="1">
+                        <ComboBox x:Name="cmbPhaseBalanceMode" Margin="0,0,0,10" Padding="4" SelectedIndex="0">
                             <ComboBoxItem Content="Bez balansowania" Tag="None"/>
                             <ComboBoxItem Content="Równomierność siły" Tag="Force"/>
                             <ComboBoxItem Content="Wspólna poprawa siły i momentu" Tag="Joint"/>
@@ -76,7 +76,10 @@
                                 <Setter Property="Visibility" Value="Collapsed"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbSerrationGenerator}" Value="Balanced">
-                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedValue, ElementName=cmbSerrationGenerator}" Value="Classic">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
